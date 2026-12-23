@@ -131,3 +131,20 @@ Motion: añadir `motion` (única dependencia permitida). Hoy **no** está instal
 ## 5. Próximo paso
 
 Fase 1: instalar `motion`; tokens en `src/index.css` (+ remapeo); `@font-face` Onest (self-host en `public/fonts/`); `NocheScene`; eliminar capas opacas 1–9 y probarlo; `TopBar`/`Dock`/`MorePopover`; `PageTransition`/`Reveal`/`CountUp`; UI base; Dashboard completo con i18n ES/EN. Luego Playwright (1440/390, frames 100/400/900ms), type check, build, prueba add/edit/delete + recarga, commit y **parar para aprobación**.
+
+
+## Fase 1 — hecha, pendiente de aprobación (2026-12-23)
+
+Capturas en `screens/phase-1/` (`compare-*.png` junto a la referencia).
+
+- Shell: escena, barra superior, dock, "Más", transiciones y Dashboard completo en ES/EN. `motion` no se ha usado: se desinstaló.
+- Decisiones: "Todo" añadido a Hoy/Semana/Mes; en móvil, búsqueda, filtros, fechas, cuenta y ayuda viven en "Más"; los KPI conservan sus subtítulos.
+- Comprobado con datos de prueba: añadir/editar/borrar + recarga, 0/1/101 trades, 1440 y 390, reduced motion, sin errores de consola, máx. 9 blurs en pantalla, contraste AA.
+- Las demás pantallas solo han heredado escena, tipografía y cabecera; su contenido se rehace en las fases 2–4. Los modales siguen con el diseño antiguo y en español.
+
+### Bug anterior al rediseño: fechas en UTC
+`toISOString().slice(0,10)` sobre medianoche local devuelve el día anterior en zonas UTC+.
+- `dateRangeStore.ts` (`iso`): "Mes" y "Semana" incluyen un día de más (prueba: +€7,438 frente a +€6,761 del calendario).
+- `pages/Calendar/index.tsx` (`iso`): cada trade se pinta un día más tarde.
+- Mismo patrón en `calendarStore`, `AddTradeModal`, `Journal`, `recap`, `streaks`, `milestones`, `calculations`: por revisar.
+Sin tocar (regla 7): espera decisión.

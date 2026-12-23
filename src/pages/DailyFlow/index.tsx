@@ -8,8 +8,8 @@ import { StepCard, DF } from '../../components/DailyFlow/StepCard';
 import { STEP_META, describeStep } from '../../components/DailyFlow/steps';
 import { PreMarketModal, DisciplineModal, TradeRecapModal, DayWrapModal } from '../../components/DailyFlow/StepModals';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 

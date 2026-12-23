@@ -11,8 +11,8 @@ import { useToast } from './ToastProvider';
 import { nodeToPngBlob } from '../../utils/domImage';
 import { TradeDetailModal } from '../Modals/TradeDetailModal';
 
-const HEAD = "'Syne', sans-serif";
-const BODY = "'Space Grotesk', sans-serif";
+const HEAD = "var(--font)";
+const BODY = "var(--font)";
 const C = { bg: '#0d0d0f', panel: '#0d0d0f', card: '#15171d', border: '#1e2029', blue: '#4f8fff', red: '#ef4444', text: '#f7f8fa', text2: '#c8d4e8', muted: '#6b7280' };
 const tone = (t?: string) => t === 'blue' ? C.blue : t === 'red' ? C.red : C.text;
 

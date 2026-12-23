@@ -13,7 +13,7 @@ export interface ImageLightboxProps {
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 4;
 const ZOOM_STEP = 0.25;
-const fontBody = "'Space Grotesk', sans-serif";
+const fontBody = "var(--font)";
 
 const iconBtn: React.CSSProperties = {
   width: 40, height: 40, flexShrink: 0,

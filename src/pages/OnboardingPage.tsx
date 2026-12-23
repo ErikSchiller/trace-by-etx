@@ -17,7 +17,7 @@ const C = {
   dim:       '#4a4a5a',
 };
 
-const fontHead = "'Syne', sans-serif";
+const fontHead = "var(--font)";
 const fontBody = "'Inter', sans-serif";
 
 const STATS = [

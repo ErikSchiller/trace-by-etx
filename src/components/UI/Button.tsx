@@ -15,7 +15,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
   className?: string;
 }
 
-const fontBody = "'Space Grotesk', sans-serif";
+const fontBody = "var(--font)";
 
 const SIZE: Record<ButtonSize, CSSProperties> = {
   sm: { height: 28, padding: '0 12px', fontSize: '0.76rem', borderRadius: 7 },

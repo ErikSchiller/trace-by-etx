@@ -5,8 +5,8 @@ import type { Note } from '../../store/notebookStore';
 import { EditableText } from '../../pages/Notebook/NotebookBlocks';
 import { CoverBar, CoverImagePicker } from './CoverImagePicker';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', card: '#15171d', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
   blue: '#4f8fff', green: '#22c55e', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7280', faint: '#4a4a60',

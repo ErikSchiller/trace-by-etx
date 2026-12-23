@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { TraceBreakdown } from '../../utils/traceScore';
 
-const HEAD = "'Syne', sans-serif";
-const BODY = "'Space Grotesk', sans-serif";
-const C = { bg: '#0a0a0c', card: '#15171d', card2: '#131418', border: '#1e2029', blue: '#4f8fff', text: '#f7f8fa', text2: '#c8c8d8', muted: '#6b7280' };
+const HEAD = "var(--font)";
+const BODY = "var(--font)";
+const C = { bg: '#0a0a0c', card: 'var(--glass-inner)', card2: 'var(--glass-inner)', border: 'var(--line)', blue: '#4f8fff', text: '#f7f8fa', text2: '#c8c8d8', muted: 'var(--mut-card)' };
 
 export function TraceScoreModal({ open, onClose, breakdown }: { open: boolean; onClose: () => void; breakdown: TraceBreakdown }) {
   useEffect(() => {
@@ -14,9 +15,10 @@ export function TraceScoreModal({ open, onClose, breakdown }: { open: boolean; o
   }, [open, onClose]);
   if (!open) return null;
 
-  return (
+  // Portal: a glass card's backdrop-filter would trap position: fixed.
+  return createPortal(
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 340, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: BODY }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: '#111113', border: `1px solid ${C.border}`, borderRadius: 16, width: '100%', maxWidth: 720, maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--popover)', border: `1px solid ${C.border}`, borderRadius: 16, width: '100%', maxWidth: 720, maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' }}>
         {/* header */}
         <div style={{ padding: '22px 28px', borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -63,7 +65,8 @@ export function TraceScoreModal({ open, onClose, breakdown }: { open: boolean; o
           <button onClick={onClose} style={{ background: C.blue, color: '#fff', border: 'none', borderRadius: 9, padding: '10px 22px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: BODY }}>Cerrar</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 export const DF = {
   card: '#111113', border: '#1e2029', blue: '#4f8fff', red: '#ef4444', indigo: 'rgba(120,97,255,0.45)',
   text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7382', faint: '#4a4a60', tint: 'rgba(79,143,255,0.15)',

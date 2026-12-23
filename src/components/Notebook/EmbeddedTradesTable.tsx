@@ -7,8 +7,8 @@ import { Settings2, X, BarChart3 } from 'lucide-react';
 import type { TradesTableConfig } from '../../store/notebookStore';
 import type { Trade } from '../../store/tradeStore';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', card: '#15171d', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
   blue: '#4f8fff', red: '#ef4444', green: '#22c55e',

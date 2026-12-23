@@ -18,7 +18,7 @@ export function ProgressBar({
       {(label || showPercent) && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
           {label && <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{label}</span>}
-          {showPercent && <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontFamily: "'Space Grotesk', sans-serif" }}>{Math.round(pct)}%</span>}
+          {showPercent && <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontFamily: "var(--font)" }}>{Math.round(pct)}%</span>}
         </div>
       )}
       <div style={{ height, background: trackColor, borderRadius: 3, overflow: 'hidden' }}>

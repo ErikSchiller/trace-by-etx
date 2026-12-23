@@ -21,21 +21,21 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () =>
         position: 'fixed', inset: 0, zIndex: 300,
         background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "var(--font)",
       }}
     >
       <div
         onClick={e => e.stopPropagation()}
         style={{ background: '#111113', border: '1px solid #1e1e20', borderRadius: 14, padding: 24, width: '100%', maxWidth: 420, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' }}
       >
-        <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.1rem', color: '#fff', marginBottom: 16 }}>
+        <h2 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.1rem', color: '#fff', marginBottom: 16 }}>
           Atajos de teclado
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {SHORTCUTS.map(s => (
             <div key={s.keys} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.85rem', color: '#c8d4e8' }}>{s.desc}</span>
-              <kbd style={{ fontSize: '0.72rem', color: '#888898', background: '#0a0a0c', border: '1px solid #1e1e20', borderRadius: 6, padding: '3px 8px', fontFamily: "'Space Grotesk', sans-serif" }}>{s.keys}</kbd>
+              <kbd style={{ fontSize: '0.72rem', color: '#888898', background: '#0a0a0c', border: '1px solid #1e1e20', borderRadius: 6, padding: '3px 8px', fontFamily: "var(--font)" }}>{s.keys}</kbd>
             </div>
           ))}
         </div>

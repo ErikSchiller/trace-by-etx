@@ -84,7 +84,7 @@ export function EmojiPicker({ onSelect, onClose }: EmojiPickerProps) {
         autoFocus value={q} onChange={e => setQ(e.target.value)}
         onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
         placeholder="Buscar emoji..."
-        style={{ fontFamily: "'Space Grotesk', sans-serif", width: '100%', boxSizing: 'border-box', background: 'var(--card-2)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '6px 10px', fontSize: '0.75rem', color: 'var(--text-primary)', outline: 'none', marginBottom: 8 }}
+        style={{ fontFamily: "var(--font)", width: '100%', boxSizing: 'border-box', background: 'var(--card-2)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '6px 10px', fontSize: '0.75rem', color: 'var(--text-primary)', outline: 'none', marginBottom: 8 }}
       />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, maxHeight: 240, overflowY: 'auto' }}>
         {list.map(d => (

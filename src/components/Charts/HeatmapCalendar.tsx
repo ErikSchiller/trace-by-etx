@@ -34,7 +34,7 @@ export function HeatmapCalendar({ cells, selected, onSelect, formatValue, compac
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6, marginBottom: 6 }}>
         {WEEKDAYS.map(d => (
-          <div key={d} style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', fontFamily: "'Space Grotesk', sans-serif" }}>{compact ? d[0] : d}</div>
+          <div key={d} style={{ fontSize: 9, color: 'var(--text-muted)', textAlign: 'center', fontFamily: "var(--font)" }}>{compact ? d[0] : d}</div>
         ))}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
@@ -56,7 +56,7 @@ export function HeatmapCalendar({ cells, selected, onSelect, formatValue, compac
             >
               <div style={{ fontSize: compact ? 8 : 11, color: 'var(--text-muted)' }}>{c.day}</div>
               {has && !compact && (
-                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: text, fontFamily: "'Space Grotesk', sans-serif" }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: text, fontFamily: "var(--font)" }}>
                   {formatValue ? formatValue(c.pnl as number) : c.pnl}
                 </div>
               )}

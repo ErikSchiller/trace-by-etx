@@ -11,7 +11,7 @@ import { TradeDetailModal } from '../../components/Modals/TradeDetailModal';
 import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
 
 const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px 18px', minHeight: 120, transition: 'border-color 0.15s ease' };
-const mono: React.CSSProperties = { fontFamily: "'Space Grotesk', sans-serif" };
+const mono: React.CSSProperties = { fontFamily: "var(--font)" };
 const kpiLabel: React.CSSProperties = { fontSize: '0.62rem', color: '#3a3a55', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 };
 const kpiValue: React.CSSProperties = { ...mono, fontSize: '1.5rem', fontWeight: 500, color: '#fff', margin: '4px 0 2px', lineHeight: 1 };
 

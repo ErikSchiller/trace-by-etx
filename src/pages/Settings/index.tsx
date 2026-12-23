@@ -36,8 +36,8 @@ function resizeAvatar(dataUrl: string): Promise<string> {
   });
 }
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 
 type SectionKey = 'profile' | 'appearance' | 'trading' | 'plan' | 'notifications' | 'language' | 'security' | 'data' | 'danger';
 const SECTIONS: { id: SectionKey; label: string; icon: string }[] = [
@@ -356,7 +356,7 @@ export default function Settings() {
                     <Toggle checked={settings.soundsEnabled} onChange={v => settings.updateSettings({ soundsEnabled: v })} />
                     <div style={{ display: 'flex', gap: 6 }}>
                       {([['positive', 'Positivo'], ['alert', 'Alerta'], ['success', 'Completado']] as const).map(([type, lbl]) => (
-                        <button key={type} onClick={() => previewSound(type)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', borderRadius: 7, padding: '4px 9px', fontSize: '0.7rem', cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif" }}>{lbl} <span style={{ color: 'var(--blue)' }}>▶</span></button>
+                        <button key={type} onClick={() => previewSound(type)} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', borderRadius: 7, padding: '4px 9px', fontSize: '0.7rem', cursor: 'pointer', fontFamily: "var(--font)" }}>{lbl} <span style={{ color: 'var(--blue)' }}>▶</span></button>
                       ))}
                     </div>
                   </div>

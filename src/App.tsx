@@ -45,7 +45,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 
 function LoadingScreen() {
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#0a0a0c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <LogoMark symbolOnly size="xl" />
     </div>
   );

@@ -8,8 +8,8 @@ import { TradeDetailModal } from '../../components/Modals/TradeDetailModal';
 import { PnLCard, defaultOpts, type VariantId, type CardFormat } from '../../components/PnLCard';
 import { buildCardData } from '../../components/PnLCard/buildCardData';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 
 type FilterKey = 'all' | 'win' | 'loss';
 

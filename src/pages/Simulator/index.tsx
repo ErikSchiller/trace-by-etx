@@ -6,8 +6,8 @@ import { ProLock } from '../../components/UI/ProLock';
 import { Watermark } from '../../components/UI/Watermark';
 import { useAnimatedValue } from '../../components/UI/AnimatedNumber';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const card: React.CSSProperties = { background: '#161618', border: '1px solid #1e1e20', borderRadius: 12, padding: '18px 20px', position: 'relative' };
 const lab: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: 6 };
 const inp: React.CSSProperties = { background: '#0d0d0f', border: '1px solid #1e1e20', borderRadius: 8, padding: '9px 12px', color: '#e0e0e8', fontSize: '0.85rem', width: '100%', outline: 'none', fontFamily: fontBody, boxSizing: 'border-box' };
@@ -200,7 +200,7 @@ function Gauge({ pct, color }: { pct: number; color: string }) {
     <svg width="128" height="78" viewBox="0 0 128 78" style={{ flexShrink: 0 }}>
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="#1e1e20" strokeWidth="9" strokeLinecap="round" />
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${filled} ${circ}`} />
-      <text x={cx} y={cy - 8} textAnchor="middle" fontFamily="Syne" fontWeight="800" fontSize="26" fill="#fff">{Math.round(animPct)}%</text>
+      <text x={cx} y={cy - 8} textAnchor="middle" fontFamily="var(--font)" fontWeight="800" fontSize="26" fill="#fff">{Math.round(animPct)}%</text>
     </svg>
   );
 }

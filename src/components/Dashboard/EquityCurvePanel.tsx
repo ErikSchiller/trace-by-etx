@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import type { Trade } from '../../store/tradeStore';
 import { formatDate } from '../../utils/formatIntl';
 import { useInsightPanel } from '../../store/insightPanelStore';
-
-const HEAD = "'Syne', sans-serif";
-const BODY = "'Space Grotesk', sans-serif";
-const C = { card: '#15171d', border: '#1e2029', bg: '#0a0a0c', blue: '#4f8fff', red: '#ef4444', text: '#f7f8fa', text2: '#c8d4e8', muted: '#6b7280' };
+import { useTranslation } from '../../i18n/i18n';
+import { Card, EmptyState, Segmented } from '../noche/ui';
+import { CountUp, useEntryAnimation } from '../noche/motion';
+import { Icon } from '../noche/icons';
 
 type Range = 'all' | '1y' | '6m' | '3m' | '1m' | '1w';
-const RANGES: [Range, string, number | null][] = [['all', 'Todo', null], ['1y', '1A', 365], ['6m', '6M', 180], ['3m', '3M', 90], ['1m', '1M', 30], ['1w', '1S', 7]];
+const LOOKBACK: Record<Range, number | null> = { all: null, '1y': 365, '6m': 180, '3m': 90, '1m': 30, '1w': 7 };
+const RANGES = Object.keys(LOOKBACK) as Range[];
 
 interface Pt { date: string; equity: number; dayPnl: number; dayTrades: number; dayWins: number; prevEquity?: number }
 
@@ -26,14 +27,17 @@ function buildCurve(trades: Trade[], lookback: number | null): Pt[] {
 function compactMoney(n: number, sym: string): string {
   const s = n < 0 ? '-' : '';
   const a = Math.abs(n);
-  if (a >= 1000) return `${s}${sym}${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}K`;
+  if (a >= 1000) return `${s}${sym}${(a / 1000).toFixed(a >= 10000 || a % 1000 === 0 ? 0 : 1)}K`;
   return `${s}${sym}${Math.round(a)}`;
 }
 
-export function EquityCurvePanel({ trades, prevTrades, currencySymbol }: { trades: Trade[]; prevTrades?: Trade[] | null; currencySymbol: string }) {
+export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index }: { trades: Trade[]; prevTrades?: Trade[] | null; currencySymbol: string; index: number }) {
+  const { t } = useTranslation();
+  const chart = useRef<HTMLDivElement>(null);
+  const animate = useEntryAnimation();
   const [range, setRange] = useState<Range>('all');
   const [compare, setCompare] = useState(false);
-  const lookback = RANGES.find(r => r[0] === range)![2];
+  const lookback = LOOKBACK[range];
 
   const data = useMemo(() => {
     const cur = buildCurve(trades, lookback);
@@ -47,74 +51,95 @@ export function EquityCurvePanel({ trades, prevTrades, currencySymbol }: { trade
   const total = data.length ? data[data.length - 1].equity : 0;
   const prevTotal = useMemo(() => { if (!prevTrades?.length) return null; const p = buildCurve(prevTrades, lookback); return p.length ? p[p.length - 1].equity : 0; }, [prevTrades, lookback]);
   const deltaPct = prevTotal && prevTotal !== 0 ? ((total - prevTotal) / Math.abs(prevTotal)) * 100 : null;
-  const lineColor = total >= 0 ? C.blue : C.red;
+  const lineColor = total >= 0 ? 'var(--blue)' : 'var(--red)';
   const canCompare = !!(prevTrades && prevTrades.length);
+  const money = (n: number) => `${n >= 0 ? '+' : '-'}${currencySymbol}${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+  const hasCurve = data.length >= 2;
+
+  // Page entrance only: the line draws itself, then its area fades in.
+  useEffect(() => {
+    if (animate && hasCurve && chart.current) return drawCurve(chart.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: '20px 24px', minHeight: 380, display: 'flex', flexDirection: 'column', fontFamily: BODY }}>
-      {/* header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
+    <Card span={8} index={index} as="section" aria-label={t('dash.equity.title')} className="dash-equity">
+      <div className="n-sp dash-equity__head">
         <div>
-          <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: '0.95rem', color: C.text }}>Net PnL acumulado</div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
-            <span style={{ fontFamily: HEAD, fontWeight: 800, fontSize: '1.4rem', color: lineColor }}>{total >= 0 ? '+' : '-'}{currencySymbol}{Math.abs(total).toLocaleString('en-US')}</span>
-            {deltaPct !== null && <span style={{ fontSize: '0.72rem', color: deltaPct >= 0 ? C.blue : C.red }}>{deltaPct >= 0 ? '↗ +' : '↘ '}{deltaPct.toFixed(0)}% vs periodo anterior</span>}
-          </div>
+          <h2 className="n-card-title">{t('dash.equity.title')}</h2>
+          <p className={`n-big dash-equity__n ${total >= 0 ? 'n-pos' : 'n-neg'}`}><CountUp value={total} format={money} index={index} /></p>
+          {deltaPct !== null && <p className={`n-small ${deltaPct >= 0 ? 'n-pos' : 'n-neg'}`}>{t('dash.equity.vsPrev', { pct: `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(0)}%` })}</p>}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          {canCompare && (
-            <button onClick={() => setCompare(c => !c)} style={{ background: compare ? 'rgba(79,143,255,0.12)' : 'transparent', border: `1px solid ${compare ? 'rgba(79,143,255,0.3)' : C.border}`, color: compare ? C.blue : C.muted, borderRadius: 8, padding: '5px 10px', fontSize: '0.7rem', cursor: 'pointer', fontFamily: BODY }}>Comparar</button>
-          )}
-          <div style={{ display: 'flex', background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: 3, gap: 2 }}>
-            {RANGES.map(([r, l]) => (
-              <button key={r} onClick={() => setRange(r)} style={{ padding: '5px 9px', borderRadius: 6, fontSize: '0.68rem', fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: BODY, background: range === r ? 'rgba(79,143,255,0.14)' : 'transparent', color: range === r ? C.blue : C.muted }}>{l}</button>
-            ))}
-          </div>
+          {canCompare && <button type="button" className="n-seg__btn dash-toggle" aria-pressed={compare} onClick={() => setCompare(c => !c)}>{t('dash.equity.compare')}</button>}
+          <Segmented inner aria-label={t('dash.equity.rangeAria')} value={range} onChange={setRange} options={RANGES.map(r => ({ value: r, label: t(`dash.equity.ranges.${r}`) }))} className="dash-equity__seg" />
         </div>
       </div>
 
-      {/* chart */}
-      <div style={{ flex: 1, minHeight: 260 }}>
-        {data.length < 2 ? (
-          <div style={{ height: '100%', minHeight: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: C.muted }}>
-            <div style={{ fontSize: '0.9rem' }}>Añade tu primera operación para ver la curva</div>
-            <button onClick={() => window.dispatchEvent(new CustomEvent('trace:open-add-trade'))} style={{ background: C.blue, color: '#fff', border: 'none', borderRadius: 9, padding: '9px 18px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: BODY }}>＋ Añadir operación</button>
-          </div>
+      <div ref={chart} className="dash-equity__chart" role="img" aria-label={`${t('dash.equity.aria')}: ${money(total)}`}>
+        {!hasCurve ? (
+          <EmptyState icon={<Icon name="trend" size={24} />} title={t('dash.equity.empty')} />
         ) : (
-          <ResponsiveContainer width="100%" height="100%" minHeight={260}>
+          <ResponsiveContainer width="100%" height={310}>
             <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }} onClick={(st: { activeLabel?: string | number }) => { if (st && st.activeLabel) useInsightPanel.getState().open({ type: 'date', value: String(st.activeLabel) }); }} style={{ cursor: 'pointer' }}>
               <defs>
                 <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={lineColor} stopOpacity={0.18} />
+                  <stop offset="0%" stopColor={lineColor} stopOpacity={0.42} />
                   <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.045)" strokeDasharray="2 4" />
-              <XAxis dataKey="date" tickFormatter={d => formatDate(d, { day: 'numeric', month: 'short' })} tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11, fontFamily: BODY }} axisLine={false} tickLine={false} minTickGap={44} />
-              <YAxis tickFormatter={n => compactMoney(n, currencySymbol)} tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11, fontFamily: BODY }} axisLine={false} tickLine={false} width={56} />
-              <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" strokeDasharray="4 4" />
-              <Tooltip content={<EqTooltip sym={currencySymbol} />} cursor={{ stroke: 'rgba(255,255,255,0.22)', strokeDasharray: '3 3' }} />
-              {compare && <Area dataKey="prevEquity" type="monotone" stroke="rgba(255,255,255,0.32)" strokeWidth={1.5} strokeDasharray="5 4" fill="none" dot={false} isAnimationActive={false} />}
-              <Area dataKey="equity" type="monotone" stroke={lineColor} strokeWidth={2.5} fill="url(#eqFill)" dot={false} activeDot={{ r: 5, fill: lineColor, stroke: '#fff', strokeWidth: 2 }} isAnimationActive animationDuration={500} />
+              <XAxis dataKey="date" tickFormatter={d => formatDate(d, { day: 'numeric', month: 'short' })} tick={AXIS} axisLine={false} tickLine={false} minTickGap={44} />
+              <YAxis tickFormatter={n => compactMoney(n, currencySymbol)} tick={AXIS} axisLine={false} tickLine={false} width={56} />
+              <ReferenceLine y={0} stroke="var(--line)" />
+              <Tooltip content={<EqTooltip money={money} />} cursor={{ stroke: 'var(--edge)' }} />
+              {compare && <Area dataKey="prevEquity" type="monotone" stroke="var(--mut-card)" strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="5 4" fill="none" dot={false} isAnimationActive={false} />}
+              <Area className="eq-main" dataKey="equity" type="monotone" stroke={lineColor} strokeWidth={2.5} strokeLinecap="round" fill="url(#eqFill)" dot={false} activeDot={{ r: 5, fill: lineColor, stroke: 'var(--ink)', strokeWidth: 2 }} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
-function EqTooltip({ active, payload, sym }: { active?: boolean; payload?: Array<{ dataKey?: string | number; payload?: Pt }>; sym: string }) {
-  if (!active || !payload || !payload.length) return null;
-  const p = (payload.find(x => x.dataKey === 'equity') ?? payload[0])?.payload;
+const AXIS = { fill: 'var(--mut-card)', fontSize: 12 };
+
+/** Recharts mounts its paths after measuring, so wait for them (a few frames). */
+function drawCurve(root: HTMLElement): () => void {
+  let raf = 0;
+  const started = performance.now();
+  const running: Animation[] = [];
+  root.style.visibility = 'hidden';
+  const tick = () => {
+    const line = root.querySelector<SVGPathElement>('.eq-main .recharts-area-curve');
+    const area = root.querySelector<SVGPathElement>('.eq-main .recharts-area-area');
+    if (!line || !area) {
+      if (performance.now() - started > 1500) root.style.visibility = '';
+      else raf = requestAnimationFrame(tick);
+      return;
+    }
+    const n = line.getTotalLength();
+    running.push(
+      line.animate([{ strokeDasharray: `${n}`, strokeDashoffset: n }, { strokeDasharray: `${n}`, strokeDashoffset: 0 }], { duration: 1700, delay: 320, easing: 'cubic-bezier(.4,0,.1,1)', fill: 'backwards' }),
+      area.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 1100, fill: 'backwards' }),
+    );
+    root.style.visibility = '';
+  };
+  tick();
+  return () => { cancelAnimationFrame(raf); running.forEach(a => a.cancel()); root.style.visibility = ''; };
+}
+
+function EqTooltip({ active, payload, money }: { active?: boolean; payload?: Array<{ dataKey?: string | number; payload?: Pt }>; money: (n: number) => string }) {
+  const { t } = useTranslation();
+  const p = active && payload?.length ? (payload.find(x => x.dataKey === 'equity') ?? payload[0])?.payload : undefined;
   if (!p) return null;
   const wr = p.dayTrades ? Math.round((p.dayWins / p.dayTrades) * 100) : 0;
   return (
-    <div style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', fontSize: '0.78rem', boxShadow: '0 8px 20px rgba(0,0,0,0.4)', minWidth: 160 }}>
-      <div style={{ fontFamily: HEAD, fontWeight: 700, fontSize: '0.85rem', color: C.text, marginBottom: 5 }}>{formatDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-      <div style={{ color: p.equity >= 0 ? C.blue : C.red }}>Acumulado: {p.equity >= 0 ? '+' : '-'}{sym}{Math.abs(p.equity).toLocaleString('en-US')}</div>
-      <div style={{ color: p.dayPnl >= 0 ? C.blue : C.red }}>Ese día: {p.dayPnl >= 0 ? '+' : '-'}{sym}{Math.abs(Math.round(p.dayPnl)).toLocaleString('en-US')}</div>
-      <div style={{ color: C.text2, marginTop: 2 }}>{p.dayTrades} {p.dayTrades === 1 ? 'operación' : 'operaciones'} · {wr}% aciertos</div>
+    <div className="n-tooltip">
+      <b>{formatDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b>
+      <span className={p.equity >= 0 ? 'n-pos' : 'n-neg'}>{t('dash.equity.cum', { v: money(p.equity) })}</span>
+      <span className={p.dayPnl >= 0 ? 'n-pos' : 'n-neg'}>{t('dash.equity.day', { v: money(p.dayPnl) })}</span>
+      <span>{t('dash.equity.dayTrades', { count: p.dayTrades, wr })}</span>
     </div>
   );
 }

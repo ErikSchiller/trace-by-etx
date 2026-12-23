@@ -8,8 +8,8 @@ import { useRoutineStore, dayRatio } from '../../store/routineStore';
 import { useCalendarStore, useEventsInRange, EVENT_CATEGORY_COLOR, type EventCategory, type RepeatRule } from '../../store/calendarStore';
 import { useUserAccounts } from '../../store/propFirmStore';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', mid: '#0d0d0f', card: '#151519', card2: '#131418', border: '#1a1d26', borderEl: '#2a2c33',
   blue: '#4f8fff', red: '#ef4444', green: '#22c55e', gold: '#eab308', indigo: '#6366f1', orange: '#f59e0b',

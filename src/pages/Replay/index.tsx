@@ -4,7 +4,7 @@ import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { ProLock } from '../../components/UI/ProLock';
 import { Watermark } from '../../components/UI/Watermark';
 
-const fontHead = "'Syne', sans-serif";
+const fontHead = "var(--font)";
 const card: React.CSSProperties = {
   background: 'var(--card)', border: '1px solid var(--border)',
   borderRadius: 10, padding: '16px 18px', position: 'relative',
@@ -85,24 +85,24 @@ function CandleChart({ trade }: { trade: Trade }) {
       {/* entry line */}
       <line x1={0} x2={W} y1={y(entry)} y2={y(entry)} stroke="#4f8fff" strokeWidth={1} strokeDasharray="4 4" opacity={0.7} />
       <circle cx={30 + entryIdx * cw + cw / 2} cy={y(entry)} r={4} fill="#4f8fff" />
-      <text x={W - 6} y={y(entry) - 5} textAnchor="end" fontSize={10} fill="#4f8fff" fontFamily="Space Grotesk">
+      <text x={W - 6} y={y(entry) - 5} textAnchor="end" fontSize={10} fill="#4f8fff" fontFamily="var(--font)">
         Entrada €{entry.toLocaleString('en-US')}
       </text>
       {/* exit line */}
       <line x1={0} x2={W} y1={y(exit)} y2={y(exit)} stroke={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} strokeWidth={1} strokeDasharray="4 4" opacity={0.7} />
       <circle cx={30 + exitIdx * cw + cw / 2} cy={y(exit)} r={4} fill={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} />
-      <text x={W - 6} y={y(exit) - 5} textAnchor="end" fontSize={10} fill={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} fontFamily="Space Grotesk">
+      <text x={W - 6} y={y(exit) - 5} textAnchor="end" fontSize={10} fill={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} fontFamily="var(--font)">
         Salida €{exit.toLocaleString('en-US')}
       </text>
       {/* SL if set */}
       {trade.stopLoss > 0 && trade.stopLoss > min && trade.stopLoss < max && (
         <>
           <line x1={0} x2={W} y1={y(trade.stopLoss)} y2={y(trade.stopLoss)} stroke="#ef4444" strokeWidth={1} strokeDasharray="2 4" opacity={0.5} />
-          <text x={6} y={y(trade.stopLoss) - 4} fontSize={9} fill="#ef4444" fontFamily="Space Grotesk">SL €{trade.stopLoss}</text>
+          <text x={6} y={y(trade.stopLoss) - 4} fontSize={9} fill="#ef4444" fontFamily="var(--font)">SL €{trade.stopLoss}</text>
         </>
       )}
       {/* direction marker */}
-      <text x={6} y={20} fontSize={10} fill={isLong ? '#4f8fff' : '#ef4444'} fontFamily="Syne" fontWeight={700}>
+      <text x={6} y={20} fontSize={10} fill={isLong ? '#4f8fff' : '#ef4444'} fontFamily="var(--font)" fontWeight={700}>
         {isLong ? '▲ LONG' : '▼ SHORT'}
       </text>
     </svg>
@@ -163,7 +163,7 @@ export default function Replay() {
                   textAlign: 'left', background: active ? 'rgba(79,143,255,0.06)' : 'var(--card)',
                   border: '1px solid', borderColor: active ? 'var(--blue)' : 'var(--border)',
                   borderRadius: 8, padding: '10px 12px', cursor: 'pointer',
-                  fontFamily: "'Space Grotesk', sans-serif",
+                  fontFamily: "var(--font)",
                 }}
               >
                 <div style={{ fontSize: 10, color: '#4a4a60' }}>{t.date} · {t.time}</div>
@@ -346,6 +346,6 @@ function navBtn(disabled: boolean): React.CSSProperties {
     color: disabled ? '#33334a' : '#888898',
     borderRadius: 6, padding: '5px 12px', fontSize: 12,
     cursor: disabled ? 'default' : 'pointer',
-    fontFamily: "'Space Grotesk', sans-serif",
+    fontFamily: "var(--font)",
   };
 }

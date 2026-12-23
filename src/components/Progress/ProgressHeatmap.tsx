@@ -3,8 +3,8 @@ import { useRoutineStore, dayRatio } from '../../store/routineStore';
 import { useUserTrades } from '../../store/tradeStore';
 import { useInsightPanel } from '../../store/insightPanelStore';
 
-const HEAD = "'Syne', sans-serif";
-const BODY = "'Space Grotesk', sans-serif";
+const HEAD = "var(--font)";
+const BODY = "var(--font)";
 const C = { card: '#15171d', border: '#1e2029', bg: '#0a0a0c', blue: '#4f8fff', red: '#ef4444', text: '#f7f8fa', text2: '#c8d4e8', muted: '#6b7280' };
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

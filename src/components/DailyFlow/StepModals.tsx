@@ -9,8 +9,8 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { celebrate } from '../../utils/celebrate';
 import { playSound } from '../../utils/sounds';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   card: '#111113', field: '#1a1d26', border: '#1e2029', borderEl: '#22252e',
   blue: '#4f8fff', red: '#ef4444', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7382', faint: '#4a4a60',

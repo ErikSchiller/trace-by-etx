@@ -1,32 +1,23 @@
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+import { useTranslation } from '../../i18n/i18n';
+import { Btn, Card } from '../noche/ui';
+import { Icon } from '../noche/icons';
 
 export function openWeeklyRecap() {
   window.dispatchEvent(new CustomEvent('trace:open-weekly-recap'));
 }
 
-/**
- * Prompt card inviting the user to generate their weekly recap.
- * Used on the Dashboard (gated by trading activity) and in Reportes.
- */
-export function RecapPrompt({ compact }: { compact?: boolean }) {
+/** Card inviting the user to generate their weekly recap (Dashboard, Reportes). */
+export function RecapPrompt({ index }: { compact?: boolean; index?: number }) {
+  const { t } = useTranslation();
   return (
-    <div style={{
-      background: 'linear-gradient(90deg, rgba(79,143,255,0.08), rgba(79,143,255,0.02))',
-      border: '1px solid rgba(79,143,255,0.18)', borderRadius: 12,
-      padding: compact ? '14px 18px' : '18px 22px',
-      display: 'flex', alignItems: 'center', gap: 16,
-    }}>
-      <span style={{ fontSize: 26, flexShrink: 0 }}>📅</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Genera tu recap semanal</div>
-        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>Revisa cómo te fue esta semana en un vistazo.</div>
+    <Card span={12} index={index} className="n-banner">
+      <span className="n-empty__icon" style={{ margin: 0 }} aria-hidden="true"><Icon name="calendar" size={24} /></span>
+      <div className="n-banner__text">
+        <h2 className="n-card-title">{t('dash.recap.title')}</h2>
+        <p className="n-mut n-small">{t('dash.recap.text')}</p>
       </div>
-      <button
-        onClick={openWeeklyRecap}
-        style={{ flexShrink: 0, background: 'var(--blue)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', fontFamily: fontBody }}
-      >Ver recap →</button>
-    </div>
+      <Btn variant="secondary" onClick={openWeeklyRecap}>{t('dash.recap.cta')}</Btn>
+    </Card>
   );
 }
 

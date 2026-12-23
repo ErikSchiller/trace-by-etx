@@ -47,15 +47,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{ push }}>
       {children}
       <div style={{
-        position: 'fixed', bottom: 20, right: 20, zIndex: 1000,
+        position: 'fixed', bottom: 'var(--float-bottom)', right: 20, zIndex: 1000,
         display: 'flex', flexDirection: 'column-reverse', gap: 10, pointerEvents: 'none',
       }}>
         {toasts.map(t => (
           <div
             key={t.id}
             style={{
-              background: 'var(--card)', border: '1px solid var(--border-subtle)',
-              borderRadius: 10, padding: '12px 16px', minWidth: 280, maxWidth: 380,
+              background: 'var(--popover)',
+              borderRadius: 18, padding: '12px 16px', minWidth: 'min(280px, calc(100vw - 40px))', maxWidth: 380,
               display: 'flex', alignItems: 'flex-start', gap: 10,
               boxShadow: '0 12px 30px rgba(0,0,0,0.4)',
               animation: 'traceToastIn 0.25s ease-out', pointerEvents: 'auto',
@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <KindIcon kind={t.kind} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', fontFamily: "'Space Grotesk', sans-serif" }}>{t.title}</div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', fontFamily: "var(--font)" }}>{t.title}</div>
               {t.description && <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: 2 }}>{t.description}</div>}
             </div>
           </div>

@@ -6,8 +6,8 @@ import { useUserAccounts, getActiveAccounts } from '../../store/propFirmStore';
 import { useToast } from '../UI/ToastProvider';
 import { Button } from '../UI/Button';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const label: React.CSSProperties = { fontSize: '0.62rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8, display: 'block' };
 
 const DIRECTIONS: { v: Direction; l: string }[] = [{ v: 'long', l: 'Long' }, { v: 'short', l: 'Short' }];

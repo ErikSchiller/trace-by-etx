@@ -1,50 +1,69 @@
-/* Fonts are loaded once via <link> in index.html (Syne + Space Grotesk). */
+/* UI font: Onest (self-hosted, see styles/noche.css). Syne stays for the logo,
+   the exportable PnL cards and the marketing site (index.html <link>). */
 @import "tailwindcss";
+@import "./styles/noche.css";
 
 :root {
-  /* Primary system — unchanged logic (blue positive, red negative, NO green) */
+  /* ── Noche tokens (design/trace-noche/PROMPT.md §3) ── */
+  --ink: #f4f7fd;                       /* primary text */
+  --mut: #b4c0d8;                       /* secondary text on the scene */
+  --mut-card: #aab6ce;                  /* secondary text on glass */
+  --glass: rgba(11,17,34,.56);
+  --glass-inner: rgba(150,180,255,.09); /* controls and tiles inside a card */
+  --glass-solid: rgba(11,17,34,.78);    /* long-reading surfaces (Notebook) */
+  --popover: rgba(15,22,42,.95);        /* modals and popovers */
+  --line: rgba(160,190,255,.13);        /* row separators inside cards */
+  --edge: rgba(190,212,255,.16);        /* 1px top highlight */
+  --blue-text: color-mix(in srgb, var(--blue) 82%, white); /* #6ea3ff with the default accent */
   --blue: #4f8fff;
+  --on-blue: #04112b;
+  --red-text: #ff7b7b;
   --red: #ef4444;
+  --active: #f4f7fd;
+  --on-active: #0a1020;
+  --win-tile: color-mix(in srgb, var(--blue) 30%, transparent);
+  --loss-tile: rgba(239,68,68,.26);
+  --radius: 22px;
+  --shadow: 0 24px 60px -20px rgba(0,4,20,.6);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --font: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Extended palette — accents & states */
-  --blue-secondary: #2c5bff;   /* deeper blue for pressed/active */
-  --indigo: #7861ff;           /* special badges: Pro, NEW, high-verdict */
+  /* Extended palette — accents & states (no green anywhere) */
+  --blue-secondary: #3d7aee;
+  --indigo: #7861ff;           /* TRACE IA and Pro AI only */
   --warning: #f5b942;          /* warnings only, never success */
-  --danger: #ff5c5c;           /* softer red for destructive UI */
+  --danger: var(--red-text);
 
-  /* Surface hierarchy */
-  --bg: #0a0a0c;               /* main background */
-  --card: #15171d;             /* card / surface */
-  --card-2: #1a1c22;           /* elevated card */
-  --border: #252936;           /* card edges */
-  --border-subtle: #1e2029;    /* internal dividers */
+  /* ── Legacy names remapped onto Noche so untouched screens follow ── */
+  --bg: #05070d;               /* dark fallback on <html> only */
+  --card: rgba(13,20,38,.88);  /* solid-enough surface where no blur is applied */
+  --card-2: var(--glass-inner);
+  --border: var(--line);
+  --border-subtle: rgba(160,190,255,.09);
+  --divider: var(--line);
 
-  /* Text hierarchy */
-  --text-primary: #f7f8fa;
-  --text-secondary: #a1a1b8;   /* brand-guide value (spec's #a1ab88 was an olive typo) */
-  --text-tertiary: #6b7280;
-  --text-muted: #4a4a60;
+  --text-primary: var(--ink);
+  --text-secondary: var(--mut-card);
+  --text-tertiary: #8f9bb6;
+  --text-muted: #8591ad;
 
-  /* Tints */
-  --blue-dim: rgba(79,143,255,0.10);
-  --blue-dim2: rgba(79,143,255,0.06);
-  --red-dim: rgba(239,68,68,0.09);
-  --indigo-dim: rgba(120,97,255,0.12);
+  --blue-dim: rgba(79,143,255,0.14);
+  --blue-dim2: rgba(79,143,255,0.08);
+  --red-dim: rgba(239,68,68,0.14);
+  --indigo-dim: rgba(120,97,255,0.14);
   --warning-dim: rgba(245,185,66,0.12);
 
-  /* ── Legacy aliases → map old names onto the new palette so existing
-        components keep working while we migrate hardcoded colors. ── */
   --bg2: var(--card);
   --bg3: var(--card-2);
   --text: var(--text-primary);
   --text-2: var(--text-secondary);
   --text-3: var(--text-muted);
-  --text-4: #33334a;
-  --text-5: #1e1e20;
-  --dim: var(--border);
-  --dim2: var(--card-2);
+  --text-4: #7f8ba6;
+  --text-5: var(--line);
+  --dim: var(--line);
+  --dim2: var(--glass-inner);
   --muted: var(--text-muted);
-  --border2: var(--border);
+  --border2: var(--line);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,35 +72,31 @@ html, body, #root {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  height: 100%;            /* the app shell's 100vh flex layout relies on this */
   color: var(--text);
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 14px;
+  font-family: var(--font);
+  font-size: 14px;          /* rem base (density setting scales this) */
 }
 
-html { background-color: var(--bg); }
+/* Only <html> paints: a dark fallback under the fixed Noche scene. Everything
+   between <html> and the cards stays transparent. */
+html { background-color: var(--bg); color-scheme: dark; }
 
-/* Page depth — DIAGNOSTIC strength (deliberately obvious). Fixed to the
-   viewport; everything above body (#root, app shell, <main>, page roots) is
-   transparent, only cards and panels paint solid backgrounds. */
 body {
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0d0d0f !important;
-  background-image:
-    radial-gradient(ellipse 1400px 900px at 50% -200px, rgba(79, 143, 255, 0.25), transparent 70%),
-    radial-gradient(ellipse 900px 700px at 90% 15%, rgba(120, 97, 255, 0.15), transparent 60%) !important;
-  background-attachment: fixed !important;
-  background-repeat: no-repeat !important;
+  overflow-x: clip;
 }
 
 #root { background: transparent; }
 
-.syne { font-family: 'Syne', sans-serif; }
-.font-syne { font-family: 'Syne', sans-serif; }
-.font-grotesk { font-family: 'Space Grotesk', sans-serif; }
-.text-pos { color: var(--blue); }
-.text-neg { color: var(--red); }
+.syne, .font-syne { font-family: var(--font); font-weight: 600; }
+.font-grotesk { font-family: var(--font); }
+.text-pos { color: var(--blue-text); }
+.text-neg { color: var(--red-text); }
 
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -92,12 +107,12 @@ body {
 .trace-app input,
 .trace-app textarea,
 .trace-app select {
-  background: var(--card);
-  border: 1px solid var(--border-subtle);
+  background: var(--glass-inner);
+  border: 1px solid transparent;
   color: var(--text-primary);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 10px 14px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font);
   font-size: 0.9rem;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -112,7 +127,7 @@ body {
 .trace-app textarea::placeholder {
   color: var(--text-4);
 }
-.trace-app select option { background: var(--bg2); color: var(--text); }
+.trace-app select option { background: #0f162a; color: var(--text); }
 
 /* Card hover */
 .trace-app .panel,
@@ -125,15 +140,15 @@ body {
   position: absolute;
   bottom: 6px;
   right: 10px;
-  font-family: 'Syne', sans-serif;
-  font-weight: 800;
+  font-family: var(--font);
+  font-weight: 700;
   font-size: 0.6rem;
-  color: #1e1e20;
+  color: rgba(160,190,255,.10);
   letter-spacing: 0.06em;
   pointer-events: none;
   user-select: none;
 }
-.panel-wm .caret { color: #252535; }
+.panel-wm .caret { color: rgba(160,190,255,.14); }
 
 @keyframes traceFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: traceFadeIn 0.3s ease; }

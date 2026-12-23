@@ -3,48 +3,38 @@ interface RadarChartProps {
   values: number[];
   labels: string[];
   size?: number;
-  centerLabel?: string | number;
+  /** Grow the shape from its centre (page entrance). */
+  animate?: boolean;
   /** When set, axis labels become clickable (passes the axis index). */
   onAxisClick?: (index: number) => void;
 }
 
-/** Hex/radar for TRACE Score dimensions. Subtle rings, blue polygon, outside labels. */
-export function RadarChart({ values, labels, size = 200, centerLabel, onAxisClick }: RadarChartProps) {
+/** Hexagonal radar for the TRACE Score dimensions. */
+export function RadarChart({ values, labels, size = 240, animate, onAxisClick }: RadarChartProps) {
   const cx = size / 2, cy = size / 2;
-  const rMax = size * 0.35;
-  const n = labels.length;
-  const angles = labels.map((_, i) => (2 * Math.PI / n) * i - Math.PI / 2);
-  const ring = (f: number) => angles.map(a => `${cx + rMax * f * Math.cos(a)},${cy + rMax * f * Math.sin(a)}`).join(' ');
-  const pts = angles.map((a, i) => {
-    const v = Math.max(0, Math.min(1, values[i] ?? 0));
-    return [cx + rMax * v * Math.cos(a), cy + rMax * v * Math.sin(a)] as const;
-  });
-  const poly = pts.map(p => p.join(',')).join(' ');
+  const rMax = size * 0.36;
+  const angles = labels.map((_, i) => (2 * Math.PI / labels.length) * i - Math.PI / 2);
+  const at = (a: number, r: number) => `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+  const ring = (f: number) => angles.map(a => at(a, rMax * f)).join(' ');
+  const poly = angles.map((a, i) => at(a, rMax * Math.max(0, Math.min(1, values[i] ?? 0)))).join(' ');
 
   return (
-    <svg width="100%" height={size} viewBox={`0 0 ${size} ${size}`}>
-      {[0.33, 0.66, 1].map(f => (
-        <polygon key={f} points={ring(f)} fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
-      ))}
-      {angles.map((a, i) => (
-        <line key={i} x1={cx} y1={cy} x2={cx + rMax * Math.cos(a)} y2={cy + rMax * Math.sin(a)} stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
-      ))}
-      <polygon points={poly} fill="rgba(79,143,255,0.15)" stroke="var(--blue)" strokeWidth="1.5" strokeLinejoin="round" />
-      {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.5" fill="var(--blue)" />)}
+    <svg width="100%" viewBox={`0 0 ${size} ${size}`} style={{ maxWidth: size, display: 'block', margin: '0 auto', overflow: 'visible' }}>
+      {[0.34, 0.67, 1].map(f => <polygon key={f} points={ring(f)} fill="none" stroke="var(--line)" strokeWidth="1.2" />)}
+      <polygon points={poly} className={animate ? 'n-radar' : undefined} fill="var(--blue)" fillOpacity=".5" stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" />
       {angles.map((a, i) => {
-        const lx = cx + (rMax + 16) * Math.cos(a), ly = cy + (rMax + 16) * Math.sin(a);
+        const c = Math.cos(a);
+        const act = onAxisClick ? () => onAxisClick(i) : undefined;
         return (
-          <text key={i} x={lx} y={ly} fontSize="7.5" fill={onAxisClick ? 'var(--text-secondary)' : 'var(--text-muted)'}
-            fontFamily="'Space Grotesk', sans-serif" textAnchor="middle" dominantBaseline="middle"
-            onClick={onAxisClick ? () => onAxisClick(i) : undefined} style={onAxisClick ? { cursor: 'pointer' } : undefined}>
+          <text key={labels[i]} x={cx + (rMax + 12) * c} y={cy + (rMax + 16) * Math.sin(a)} fontSize="13" fill="var(--mut-card)"
+            textAnchor={Math.abs(c) < 0.1 ? 'middle' : c > 0 ? 'start' : 'end'} dominantBaseline="middle"
+            onClick={act} role={act ? 'button' : undefined} tabIndex={act ? 0 : undefined}
+            onKeyDown={act ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } } : undefined}
+            style={act ? { cursor: 'pointer' } : undefined}>
             {labels[i]}
           </text>
         );
       })}
-      {centerLabel !== undefined && (
-        <text x={cx} y={cy + 5} fontSize={size * 0.11} fill="var(--text-primary)"
-          fontFamily="'Syne', sans-serif" fontWeight="800" textAnchor="middle">{centerLabel}</text>
-      )}
     </svg>
   );
 }

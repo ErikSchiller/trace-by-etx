@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useToast } from './ToastProvider';
 import { joinAiWaitlist } from '../../config/tracer-ai-content';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const INDIGO = '#7861ff';
 
 /** Small email-capture modal for the TRACE IA waitlist. */

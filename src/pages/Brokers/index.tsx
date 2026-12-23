@@ -4,7 +4,7 @@ import { useToast } from '../../components/UI/ToastProvider';
 import { useTradeStore, type NewTradeInput } from '../../store/tradeStore';
 import { parseCSV } from '../../utils/export';
 
-const fontHead = "'Syne', sans-serif";
+const fontHead = "var(--font)";
 const card: React.CSSProperties = {
   background: 'var(--card)', border: '1px solid var(--border)',
   borderRadius: 10, padding: '18px 20px', position: 'relative',
@@ -159,7 +159,7 @@ export default function Brokers() {
                         border: '1px solid', borderColor: joined ? 'var(--border)' : 'rgba(79,143,255,0.25)',
                         borderRadius: 6, padding: '4px 10px', fontSize: 11, fontWeight: 600,
                         cursor: joined ? 'default' : 'pointer',
-                        fontFamily: "'Space Grotesk', sans-serif",
+                        fontFamily: "var(--font)",
                       }}
                     >{joined ? '✓ En lista' : 'Notificarme'}</button>
                   </div>
@@ -218,7 +218,7 @@ export default function Brokers() {
           <button onClick={downloadTemplate} style={{
             background: 'transparent', border: 'none', color: 'var(--blue)',
             fontSize: 12, cursor: 'pointer', marginTop: 12, padding: 0,
-            fontFamily: "'Space Grotesk', sans-serif",
+            fontFamily: "var(--font)",
           }}>⬇ Descargar plantilla CSV</button>
         </div>
       </div>

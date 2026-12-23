@@ -1,5 +1,18 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { shellEs, shellEn } from './locales/shell';
+import { dashboardEs, dashboardEn } from './locales/dashboard';
+
+type Tree = { [k: string]: string | Tree };
+/** Deep-merge surface modules into the base resources (later wins). */
+function merge(...parts: Tree[]): Tree {
+  const out: Tree = {};
+  for (const p of parts) for (const [k, v] of Object.entries(p)) {
+    const cur = out[k];
+    out[k] = typeof v === 'object' && typeof cur === 'object' ? merge(cur, v) : v;
+  }
+  return out;
+}
 
 /**
  * App i18n (react-i18next). Migrated in tranches, namespaced by surface.
@@ -10,7 +23,7 @@ const es = {
   translation: {
     section: { principal: 'PRINCIPAL', analisis: 'ANÁLISIS', config: 'CONFIG' },
     nav: {
-      dashboard: 'Dashboard', dailyFlow: 'Daily Flow', journal: 'Diario Diario', trades: 'Operaciones', notebook: 'Notebook', calendar: 'Calendario',
+      dashboard: 'Dashboard', dailyFlow: 'Daily Flow', journal: 'Daily Journal', trades: 'Operaciones', notebook: 'Notebook', calendar: 'Calendario',
       reports: 'Reportes', progress: 'Progress Tracker', replay: 'Trade Replay', simulator: 'Simulador',
       propFirms: 'Prop Firms', gallery: 'Galería', brokers: 'Brokers', settings: 'Ajustes',
     },
@@ -104,7 +117,10 @@ function initialLang(): 'es' | 'en' {
 
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
-    resources: { es, en },
+    resources: {
+      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree) },
+      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree) },
+    },
     lng: initialLang(),
     fallbackLng: 'es',
     interpolation: { escapeValue: false },

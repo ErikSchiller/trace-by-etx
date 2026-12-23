@@ -27,7 +27,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           background: 'var(--card)',
           border: `1px solid ${error ? 'var(--danger)' : 'var(--border-subtle)'}`,
           borderRadius: 8, padding: '10px 14px',
-          color: 'var(--text-primary)', fontFamily: "'Space Grotesk', sans-serif",
+          color: 'var(--text-primary)', fontFamily: "var(--font)",
           fontSize: '0.9rem', outline: 'none',
           transition: 'border-color 0.15s, box-shadow 0.15s',
           ...style,

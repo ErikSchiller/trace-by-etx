@@ -66,7 +66,7 @@ export function LineChart({
       ))}
       {yTicks.map((v, i) => (
         <text key={i} x={padL - 6} y={[16, height / 2, height - 12][i]} textAnchor="end"
-          fontSize="7.5" fill="var(--text-muted)" fontFamily="'Space Grotesk', sans-serif">
+          fontSize="7.5" fill="var(--text-muted)" fontFamily="var(--font)">
           {Math.round(v)}
         </text>
       ))}
@@ -86,8 +86,8 @@ export function LineChart({
       )}
       {showXLabels && (
         <>
-          <text x={padL} y={height} fontSize="7.5" fill="var(--text-muted)" fontFamily="'Space Grotesk', sans-serif">{data[0].label}</text>
-          <text x={W} y={height} textAnchor="end" fontSize="7.5" fill="var(--text-muted)" fontFamily="'Space Grotesk', sans-serif">{data[data.length - 1].label}</text>
+          <text x={padL} y={height} fontSize="7.5" fill="var(--text-muted)" fontFamily="var(--font)">{data[0].label}</text>
+          <text x={W} y={height} textAnchor="end" fontSize="7.5" fill="var(--text-muted)" fontFamily="var(--font)">{data[data.length - 1].label}</text>
         </>
       )}
     </svg>

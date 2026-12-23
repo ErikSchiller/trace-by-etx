@@ -24,7 +24,7 @@ export function Tabs<T extends string>({ items, value, onChange }: TabsProps<T>)
             onClick={() => onChange(item.value)}
             style={{
               padding: '10px 16px', background: 'transparent', border: 'none', cursor: 'pointer',
-              fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.82rem', fontWeight: active ? 600 : 500,
+              fontFamily: "var(--font)", fontSize: '0.82rem', fontWeight: active ? 600 : 500,
               color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
               borderBottom: `2px solid ${active ? 'var(--blue)' : 'transparent'}`,
               marginBottom: -1, transition: 'color 0.15s, border-color 0.15s',

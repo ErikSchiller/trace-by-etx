@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useToast } from '../../components/UI/ToastProvider';
 import { getAffiliateCode, isAffiliateVisible, trackAffiliateEvent } from '../../config/affiliates';
 
-const fontBody = "'Space Grotesk', sans-serif";
-const fontHead = "'Syne', sans-serif";
+const fontBody = "var(--font)";
+const fontHead = "var(--font)";
 
 function copyCode(code: string, firm: string, push: (t: { kind: 'success'; text: string }) => void) {
   const done = () => { trackAffiliateEvent('copy', firm); push({ kind: 'success', text: 'Código copiado' }); };

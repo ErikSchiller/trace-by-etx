@@ -38,7 +38,7 @@ export function ConfirmDialog({
         position: 'fixed', inset: 0, zIndex: 300,
         background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "var(--font)",
       }}
     >
       <div
@@ -49,7 +49,7 @@ export function ConfirmDialog({
           boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
         }}
       >
-        <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.1rem', color: '#fff', marginBottom: description ? 8 : 16 }}>
+        <h2 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.1rem', color: '#fff', marginBottom: description ? 8 : 16 }}>
           {title}
         </h2>
         {description && (

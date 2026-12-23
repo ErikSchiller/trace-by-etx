@@ -15,8 +15,8 @@ import { DIMS } from '../PnLCard/shared';
 import { buildCardData } from '../PnLCard/buildCardData';
 import { PnLCard, VARIANTS, defaultOpts, isCurrentVariant, type CardData, type CardOpts } from '../PnLCard';
 
-const HEAD = "'Syne', sans-serif";
-const BODY = "'Space Grotesk', sans-serif";
+const HEAD = "var(--font)";
+const BODY = "var(--font)";
 
 interface Props { open: boolean; onClose: () => void; trade: Trade | null; initialOpts?: Partial<CardOpts>; }
 

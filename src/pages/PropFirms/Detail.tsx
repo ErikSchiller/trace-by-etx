@@ -14,8 +14,8 @@ import { DeleteAccountDialog } from './AccountModals';
 import { useToast } from '../../components/UI/ToastProvider';
 import { usePageTitle } from '../../hooks/usePageTitle';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const card: React.CSSProperties = { background: '#161618', border: '1px solid #1e1e20', borderRadius: 12, padding: '18px 20px', position: 'relative' };
 const lab: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 };
 

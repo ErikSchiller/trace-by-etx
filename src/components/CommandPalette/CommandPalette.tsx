@@ -7,7 +7,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { TradeDetailModal } from '../Modals/TradeDetailModal';
 import { openWeeklyRecap } from '../WeeklyRecap/RecapPrompt';
 
-const fontBody = "'Space Grotesk', sans-serif";
+const fontBody = "var(--font)";
 const RECENT_KEY = 'cmd_palette_recent';
 const ACCENTS = ['#4f8fff', '#7861ff', '#06b6d4', '#8b5cf6', '#f59e0b', '#ef4444'];
 

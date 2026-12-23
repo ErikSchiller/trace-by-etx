@@ -1,49 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SOCIAL } from '../../config/social';
+import { useTranslation } from '../../i18n/i18n';
+import { Icon } from '../noche/icons';
 
+/** Floating help button: FAQ, support email, Discord and the quick start guide. */
 export function SupportWidget() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const go = (to: string) => { setOpen(false); navigate(to); };
 
-  const item: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', gap: 10,
-    padding: '9px 10px', borderRadius: 8, fontSize: '0.82rem',
-    color: '#c8d4e8', textDecoration: 'none', cursor: 'pointer',
-    background: 'transparent', border: 'none', width: '100%', textAlign: 'left',
-    fontFamily: "'Space Grotesk', sans-serif",
-  };
-  const hov = (e: React.MouseEvent<HTMLElement>, on: boolean) => {
-    e.currentTarget.style.background = on ? 'rgba(255,255,255,0.03)' : 'transparent';
-  };
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
 
   return (
-    <div style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 90, fontFamily: "'Space Grotesk', sans-serif" }}>
+    <div ref={root} className="n-help">
       {open && (
-        <div style={{
-          position: 'absolute', bottom: 60, right: 0, width: 240,
-          background: '#161618', border: '1px solid #1e1e20', borderRadius: 12,
-          padding: 12, boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
-        }}>
-          <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: '0.9rem', color: '#fff', padding: '4px 10px 10px' }}>
-            ¿Necesitas ayuda?
-          </div>
-          <button style={item} onClick={() => { setOpen(false); navigate('/faq'); }} onMouseEnter={e => hov(e, true)} onMouseLeave={e => hov(e, false)}>📚 Ver FAQ</button>
-          <a style={item} href={`mailto:${SOCIAL.email.support}`} onMouseEnter={e => hov(e, true)} onMouseLeave={e => hov(e, false)}>📧 Contactar soporte</a>
-          <a style={item} href={SOCIAL.discord} target="_blank" rel="noreferrer" onMouseEnter={e => hov(e, true)} onMouseLeave={e => hov(e, false)}>💬 Discord</a>
-          <button style={item} onClick={() => { setOpen(false); navigate('/funciones'); }} onMouseEnter={e => hov(e, true)} onMouseLeave={e => hov(e, false)}>📖 Guía de inicio rápido</button>
+        <div className="n-pop" role="menu" aria-label={t('shell.help.title')}>
+          <p className="n-pop__label">{t('shell.help.title')}</p>
+          <button type="button" role="menuitem" className="n-pop__item" onClick={() => go('/faq')}><Icon name="help" />{t('shell.help.faq')}</button>
+          <a role="menuitem" className="n-pop__item" href={`mailto:${SOCIAL.email.support}`}><Icon name="user" />{t('shell.help.contact')}</a>
+          <a role="menuitem" className="n-pop__item" href={SOCIAL.discord} target="_blank" rel="noreferrer"><Icon name="chat" />Discord</a>
+          <button type="button" role="menuitem" className="n-pop__item" onClick={() => go('/funciones')}><Icon name="spark" />{t('shell.help.guide')}</button>
         </div>
       )}
-      <button
-        aria-label="Ayuda y soporte"
-        onClick={() => setOpen(o => !o)}
-        style={{
-          width: 50, height: 50, borderRadius: '50%',
-          background: '#4f8fff', color: '#fff', border: 'none',
-          cursor: 'pointer', fontSize: 20, boxShadow: '0 8px 24px rgba(79,143,255,0.35)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >{open ? '✕' : '?'}</button>
+      <button type="button" className="n-btn n-btn--glass n-btn--icon" aria-label={t('shell.help.aria')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <Icon name="help" />
+      </button>
     </div>
   );
 }

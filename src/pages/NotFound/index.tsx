@@ -10,12 +10,12 @@ export default function NotFound() {
   return (
     <div style={{
       minHeight: '100vh', background: '#0a0a0c', color: '#e0e0e8',
-      fontFamily: "'Space Grotesk', sans-serif",
+      fontFamily: "var(--font)",
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       padding: 24, textAlign: 'center', position: 'relative',
     }}>
-      <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '8rem', color: 'rgba(79,143,255,0.1)', lineHeight: 1 }}>404</div>
-      <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: '1.5rem', color: '#fff', marginTop: 8, marginBottom: 10 }}>
+      <div style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '8rem', color: 'rgba(79,143,255,0.1)', lineHeight: 1 }}>404</div>
+      <h1 style={{ fontFamily: "var(--font)", fontWeight: 700, fontSize: '1.5rem', color: '#fff', marginTop: 8, marginBottom: 10 }}>
         Esta página no existe
       </h1>
       <p style={{ fontSize: '0.92rem', color: '#888898', marginBottom: 28 }}>

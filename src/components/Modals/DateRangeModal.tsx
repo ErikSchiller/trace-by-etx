@@ -4,8 +4,8 @@ import { useDateRangeStore, resolveRange, PRESET_LABEL, type DatePreset } from '
 import { useToast } from '../UI/ToastProvider';
 import { Button } from '../UI/Button';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 
 const PRESETS: DatePreset[] = ['today', 'yesterday', 'this_week', 'this_month', 'last_30', 'last_90', 'this_year', 'all', 'custom'];
 

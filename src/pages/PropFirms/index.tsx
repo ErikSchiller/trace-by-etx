@@ -17,8 +17,8 @@ import { useToast } from '../../components/UI/ToastProvider';
 import { MarkFundedModal, DeleteAccountDialog } from './AccountModals';
 import { AffiliateCodeCard, AffiliatePill } from './AffiliateCode';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const card: React.CSSProperties = { background: '#161618', border: '1px solid #1e1e20', borderRadius: 12, padding: '20px 22px', position: 'relative' };
 const kLabel: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 600 };
 const kVal: React.CSSProperties = { fontFamily: fontHead, fontWeight: 800, fontSize: '1.6rem', lineHeight: 1, marginTop: 6 };

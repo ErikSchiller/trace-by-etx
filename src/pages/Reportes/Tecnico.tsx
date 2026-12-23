@@ -307,7 +307,7 @@ function DonutMini({ pct }: { pct: number }) {
     <svg width={84} height={84} viewBox="0 0 84 84" style={{ flexShrink: 0 }}>
       <circle cx={mid} cy={mid} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={9} />
       <circle cx={mid} cy={mid} r={r} fill="none" stroke="var(--blue)" strokeWidth={9} strokeLinecap="round" strokeDasharray={`${pct * c} ${c}`} transform={`rotate(-90 ${mid} ${mid})`} />
-      <text x={mid} y={mid + 5} textAnchor="middle" fontFamily="'Syne',sans-serif" fontWeight="800" fontSize="18" fill="#fff">{Math.round(pct * 100)}%</text>
+      <text x={mid} y={mid + 5} textAnchor="middle" fontFamily="var(--font)" fontWeight="800" fontSize="18" fill="#fff">{Math.round(pct * 100)}%</text>
     </svg>
   );
 }

@@ -8,7 +8,7 @@ import { AddTradeModal } from './AddTradeModal';
 import { ConfirmDialog } from '../UI/ConfirmDialog';
 import { ImageLightbox } from '../UI/ImageLightbox';
 
-const mono: React.CSSProperties = { fontFamily: "'Space Grotesk', sans-serif" };
+const mono: React.CSSProperties = { fontFamily: "var(--font)" };
 function firmColor(firm: string) {
   const colors = ['#3b82f6', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444', '#eab308'];
   let h = 0; for (const ch of firm) h = (h * 31 + ch.charCodeAt(0)) | 0;
@@ -101,7 +101,7 @@ export function TradeDetailModal({ trade, onClose }: { trade: Trade | null; onCl
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h2 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 18, color: '#fff' }}>
+            <h2 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: 18, color: '#fff' }}>
               {trade.asset}
             </h2>
             <span style={{ color: trade.direction === 'long' ? 'var(--blue)' : 'var(--red)', fontWeight: 700, fontSize: 12 }}>
@@ -254,8 +254,8 @@ export function TradeDetailModal({ trade, onClose }: { trade: Trade | null; onCl
         {/* Delete: grouped → radio modal, else simple confirm */}
         {confirmDelete && isGrouped ? (
           <div onClick={() => setConfirmDelete(false)} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "'Space Grotesk', sans-serif", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
-              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Esta operación está agrupada</div>
+            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "var(--font)", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+              <div style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Esta operación está agrupada</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14 }}>¿Qué quieres eliminar?</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
                 {([['one', 'Solo esta'], ['group', `Todas las del grupo (${groupMembers.length} operaciones)`]] as const).map(([sc, lbl]) => (
@@ -288,8 +288,8 @@ export function TradeDetailModal({ trade, onClose }: { trade: Trade | null; onCl
         {/* Copy to other accounts */}
         {copyOpen && (
           <div onClick={() => setCopyOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "'Space Grotesk', sans-serif", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
-              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Copiar a otras cuentas</div>
+            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "var(--font)", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+              <div style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Copiar a otras cuentas</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14 }}>Se creará una copia de esta operación en las cuentas seleccionadas.</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                 {copyTargets.map(a => {

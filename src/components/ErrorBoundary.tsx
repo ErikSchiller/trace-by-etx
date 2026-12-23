@@ -23,12 +23,12 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div style={{
         minHeight: '100vh', background: '#0a0a0c', color: '#e0e0e8',
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "var(--font)",
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
       }}>
         <div style={{ maxWidth: 460, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><LogoMark symbolOnly size="xl" /></div>
-          <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.5rem', color: '#fff', marginBottom: 10 }}>
+          <h1 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.5rem', color: '#fff', marginBottom: 10 }}>
             Algo no ha ido como esperábamos
           </h1>
           <p style={{ fontSize: '0.9rem', color: '#888898', marginBottom: 24, lineHeight: 1.6 }}>
@@ -65,7 +65,7 @@ function btn(primary: boolean): React.CSSProperties {
     color: primary ? '#fff' : '#e0e0e8',
     border: primary ? 'none' : '1px solid #1e1e20',
     borderRadius: 8, padding: '10px 20px', fontSize: '0.85rem', fontWeight: 600,
-    cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif",
+    cursor: 'pointer', fontFamily: "var(--font)",
   };
 }
 

@@ -15,8 +15,8 @@ import { useGoalsStore } from '../../store/goalsStore';
 import { EmbeddedTradesTable } from '../../components/Notebook/EmbeddedTradesTable';
 import { GoalBlockView } from '../../components/Notebook/GoalDetail';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', card: '#151519', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
   blue: '#4f8fff', red: '#ef4444',
@@ -303,7 +303,7 @@ function BlockRow(p: BlockRowProps) {
             value={b.content.text ?? ''} placeholder="Código…" multiline
             onChange={t => p.onChange({ ...b, content: { ...b.content, text: t } })}
             onBackspaceEmpty={p.onDelete} registerFocus={p.registerFocus}
-            style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: '16px 20px', fontFamily: "ui-monospace, 'Space Grotesk', monospace", fontSize: '0.85rem', color: C.text2, margin: '24px 0', overflowX: 'auto' }}
+            style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 8, padding: '16px 20px', fontFamily: "ui-monospace, monospace", fontSize: '0.85rem', color: C.text2, margin: '24px 0', overflowX: 'auto' }}
           />
         );
       case 'quote':

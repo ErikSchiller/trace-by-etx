@@ -36,7 +36,7 @@ export function Badge({ children, variant = 'neutral', className, style }: Badge
       className={className}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
-        fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700,
+        fontFamily: "var(--font)", fontWeight: 700,
         fontSize: '0.68rem', padding: '3px 8px', borderRadius: 6,
         lineHeight: 1.3, whiteSpace: 'nowrap',
         ...STYLES[variant],

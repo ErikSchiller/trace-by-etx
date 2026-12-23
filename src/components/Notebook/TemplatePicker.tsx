@@ -7,8 +7,8 @@ import {
 } from '../../data/noteTemplates';
 import { useNotebookStore, type Block, type NoteCover, type NoteProperties } from '../../store/notebookStore';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', card: '#151519', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
   blue: '#4f8fff', red: '#ef4444', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7280', faint: '#4a4a60',

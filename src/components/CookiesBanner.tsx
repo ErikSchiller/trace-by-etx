@@ -28,7 +28,7 @@ export function CookiesBanner() {
   const ghost: React.CSSProperties = {
     background: 'transparent', border: `1px solid ${C.border}`, color: C.text2,
     borderRadius: 7, padding: '7px 12px', fontSize: '0.74rem', cursor: 'pointer',
-    fontFamily: "'Space Grotesk', sans-serif",
+    fontFamily: "var(--font)",
   };
 
   return (
@@ -64,7 +64,7 @@ export function CookiesBanner() {
           <button style={ghost} onClick={() => setCustomize(true)}>Personalizar</button>
         )}
         <button
-          style={{ background: C.blue, color: '#fff', border: 'none', borderRadius: 7, padding: '7px 14px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif" }}
+          style={{ background: C.blue, color: '#fff', border: 'none', borderRadius: 7, padding: '7px 14px', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', fontFamily: "var(--font)" }}
           onClick={() => save({ essential: true, preferences: true, analytics: true })}
         >Aceptar todas</button>
       </div>

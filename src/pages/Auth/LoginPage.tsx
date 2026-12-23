@@ -36,7 +36,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell tagline="El journal de trading más completo en español">
-      <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.4rem', color: '#fff', marginBottom: 6, letterSpacing: '-0.01em' }}>
+      <h1 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.4rem', color: '#fff', marginBottom: 6, letterSpacing: '-0.01em' }}>
         Bienvenido de vuelta
       </h1>
       <p style={{ fontSize: '0.82rem', color: '#4a4a60', marginBottom: 28 }}>

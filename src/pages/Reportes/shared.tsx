@@ -2,8 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import { getProfitFactor, type Trade } from '../../store/tradeStore';
 import { LineChart } from '../../components/Charts/LineChart';
 
-export const fontHead = "'Syne', sans-serif";
-export const fontBody = "'Space Grotesk', sans-serif";
+export const fontHead = "var(--font)";
+export const fontBody = "var(--font)";
 
 export const card: React.CSSProperties = {
   background: 'var(--card)', border: '1px solid var(--border)',

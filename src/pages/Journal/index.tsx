@@ -9,8 +9,8 @@ import { Button } from '../../components/UI/Button';
 import { TradeDetailModal } from '../../components/Modals/TradeDetailModal';
 import { useToast } from '../../components/UI/ToastProvider';
 
-const syne: React.CSSProperties = { fontFamily: "'Syne', sans-serif" };
-const body: React.CSSProperties = { fontFamily: "'Space Grotesk', sans-serif" };
+const syne: React.CSSProperties = { fontFamily: "var(--font)" };
+const body: React.CSSProperties = { fontFamily: "var(--font)" };
 const cardStyle: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border-subtle)', borderRadius: 12, transition: 'border-color 0.15s ease' };
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -284,7 +284,7 @@ function DayNoteCard({ note, editing, editorRef, onEdit, onSave, onCancel, onCre
           </div>
         </div>
         <div ref={editorRef} contentEditable suppressContentEditableWarning className="nb-editor" data-placeholder="Escribe tu reflexión del día..."
-          style={{ minHeight: 120, fontSize: '0.9rem', lineHeight: 1.7, color: 'var(--text)', outline: 'none', fontFamily: "'Space Grotesk', sans-serif" }} />
+          style={{ minHeight: 120, fontSize: '0.9rem', lineHeight: 1.7, color: 'var(--text)', outline: 'none', fontFamily: "var(--font)" }} />
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <Button variant="primary" size="sm" onClick={onSave}>Guardar</Button>
           <Button variant="ghost" size="sm" onClick={onCancel}>Cancelar</Button>
@@ -299,12 +299,12 @@ function DayNoteCard({ note, editing, editorRef, onEdit, onSave, onCancel, onCre
           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Nota del día</div>
           <button onClick={onEdit} style={{ background: 'transparent', border: 'none', color: 'var(--blue)', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600 }}>Editar</button>
         </div>
-        <div className="nb-editor" style={{ fontSize: '0.9rem', lineHeight: 1.7, color: 'var(--text)', fontFamily: "'Space Grotesk', sans-serif" }} dangerouslySetInnerHTML={{ __html: note.content }} />
+        <div className="nb-editor" style={{ fontSize: '0.9rem', lineHeight: 1.7, color: 'var(--text)', fontFamily: "var(--font)" }} dangerouslySetInnerHTML={{ __html: note.content }} />
       </div>
     );
   }
   return (
-    <button onClick={onCreate} style={{ alignSelf: 'flex-start', background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-muted)', borderRadius: 8, padding: '9px 14px', fontSize: '0.75rem', cursor: 'pointer', fontFamily: "'Space Grotesk', sans-serif" }}
+    <button onClick={onCreate} style={{ alignSelf: 'flex-start', background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-muted)', borderRadius: 8, padding: '9px 14px', fontSize: '0.75rem', cursor: 'pointer', fontFamily: "var(--font)" }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--blue)'; e.currentTarget.style.color = 'var(--blue)'; }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-muted)'; }}>{buttonLabel}</button>
   );

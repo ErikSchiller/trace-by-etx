@@ -12,8 +12,8 @@ import { celebrateRoutineComplete, celebrateStreakMilestone } from '../../utils/
 import { computeStreaks, detectStreakEvents, STREAK_META, type StreakInfo, type StreakKey } from '../../utils/streaks';
 import { ProgressHeatmap } from '../../components/Progress/ProgressHeatmap';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: '16px 18px', position: 'relative' };
 const label: React.CSSProperties = { fontSize: '0.62rem', color: 'var(--text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 };
 

@@ -282,7 +282,7 @@ function CostsBlock({ accounts }: { accounts: PropFirmAccount[] }) {
               acc += frac;
               return el;
             })}
-            <text x={75} y={80} textAnchor="middle" fontFamily="'Syne',sans-serif" fontWeight="800" fontSize="16" fill="#fff">{fmtPlain(total === 1 && evalFees + activationFees + resetFees === 0 ? 0 : evalFees + activationFees + resetFees)}</text>
+            <text x={75} y={80} textAnchor="middle" fontFamily="var(--font)" fontWeight="800" fontSize="16" fill="#fff">{fmtPlain(total === 1 && evalFees + activationFees + resetFees === 0 ? 0 : evalFees + activationFees + resetFees)}</text>
           </svg>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {slices.map(s => (

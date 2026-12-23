@@ -4,8 +4,8 @@ import type { Note, Folder, Attachment, NoteStatus, PropertyValue, PropertyValue
 import { useUserGoals, useGoalsStore, goalProgress, type Goal } from '../../store/goalsStore';
 import { processImageForUpload } from '../../utils/imageProcessing';
 
-const fontBody = "'Space Grotesk', sans-serif";
-const fontHead = "'Syne', sans-serif";
+const fontBody = "var(--font)";
+const fontHead = "var(--font)";
 const C = {
   card: '#15171d', border: '#1e2029', rowBorder: '#1a1d26', borderEl: '#22252e', bg: '#0d0d0f',
   blue: '#4f8fff', green: '#22c55e', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7382', faint: '#4a4a60',

@@ -33,8 +33,8 @@ import { nodeToPngBlob } from '../../utils/domImage';
 import { BlockList, EditableText } from './NotebookBlocks';
 import { NotebookIcon, IconPicker } from './icons';
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const C = {
   bg: '#0a0a0c', mid: '#0d0d0f', card: '#151519', card2: '#131418',
   borderSubtle: '#16181d', border: '#1e2029', borderEl: '#2a2c33',

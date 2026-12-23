@@ -25,7 +25,7 @@ export function DonutChart({ value, size = 100, centerValue, label, color = 'var
           transform={`rotate(-90 ${mid} ${mid})`} style={{ transition: 'stroke-dasharray 0.5s ease' }} />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-        <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: size * 0.24, color: 'var(--text-primary)', lineHeight: 1 }}>
+        <span style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: size * 0.24, color: 'var(--text-primary)', lineHeight: 1 }}>
           {centerValue ?? `${Math.round(pct * 100)}%`}
         </span>
         {label && <span style={{ fontSize: size * 0.1, color: 'var(--text-muted)' }}>{label}</span>}

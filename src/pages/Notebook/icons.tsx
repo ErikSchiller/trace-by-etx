@@ -65,7 +65,7 @@ export function IconPicker({ onSelect, onClose, current }: { onSelect: (name: st
         <div style={{ position: 'relative', marginBottom: 8 }}>
           <Search size={13} color="#6b7280" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
           <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar icono…"
-            style={{ width: '100%', boxSizing: 'border-box', background: '#0d0d0f', border: '1px solid #1e2029', borderRadius: 8, padding: '7px 10px 7px 30px', fontSize: '0.76rem', color: '#f7f8fa', outline: 'none', fontFamily: "'Space Grotesk', sans-serif" }} />
+            style={{ width: '100%', boxSizing: 'border-box', background: '#0d0d0f', border: '1px solid #1e2029', borderRadius: 8, padding: '7px 10px 7px 30px', fontSize: '0.76rem', color: '#f7f8fa', outline: 'none', fontFamily: "var(--font)" }} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4, maxHeight: 220, overflowY: 'auto' }}>
           {names.map(n => {

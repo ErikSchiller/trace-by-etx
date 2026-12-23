@@ -68,8 +68,8 @@ const TONES: Record<Tone, { fg: string; bg: string; bd: string }> = {
   red:       { fg: '#ef4444', bg: 'rgba(239,68,68,0.08)', bd: 'rgba(239,68,68,0.4)' },
 };
 
-const fontHead = "'Syne', sans-serif";
-const fontBody = "'Space Grotesk', sans-serif";
+const fontHead = "var(--font)";
+const fontBody = "var(--font)";
 const MODE_KEY = 'trace_addtrade_mode';
 
 // Palette (bluer dark per the redesign)

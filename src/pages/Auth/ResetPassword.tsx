@@ -7,7 +7,7 @@ export default function ResetPassword() {
   usePageTitle('Recuperar contraseña');
   return (
     <AuthShell tagline="Recupera el acceso a tu cuenta.">
-      <h1 style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: '1.4rem', color: '#fff', marginBottom: 6 }}>
+      <h1 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.4rem', color: '#fff', marginBottom: 6 }}>
         Recuperar contraseña
       </h1>
       <p style={{ fontSize: '0.85rem', color: '#888898', lineHeight: 1.6, marginBottom: 24 }}>

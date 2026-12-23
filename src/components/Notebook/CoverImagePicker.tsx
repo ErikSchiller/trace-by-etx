@@ -3,8 +3,8 @@ import { Image as ImageIcon, Move, RefreshCw, Trash2, Upload, Link2, LayoutGrid,
 import { processImageForUpload } from '../../utils/imageProcessing';
 import type { NoteCover } from '../../store/notebookStore';
 
-const fontBody = "'Space Grotesk', sans-serif";
-const fontHead = "'Syne', sans-serif";
+const fontBody = "var(--font)";
+const fontHead = "var(--font)";
 const C = {
   card: '#151519', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
   blue: '#4f8fff', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7280',
