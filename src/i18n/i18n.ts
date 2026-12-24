@@ -5,6 +5,9 @@ import { dashboardEs, dashboardEn } from './locales/dashboard';
 import { diaryEs, diaryEn } from './locales/diary';
 import { propEs, propEn } from './locales/prop';
 import { reportsEs, reportsEn } from './locales/reports';
+import { accountEs, accountEn } from './locales/account';
+import { dialogsEs, dialogsEn } from './locales/dialogs';
+import { moreEs, moreEn } from './locales/more';
 import { notebookEs, notebookEn } from './locales/notebook';
 
 type Tree = { [k: string]: string | Tree };
@@ -122,8 +125,8 @@ function initialLang(): 'es' | 'en' {
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
     resources: {
-      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree, diaryEs as Tree, propEs as Tree, reportsEs as Tree, notebookEs as unknown as Tree) },
-      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree, diaryEn as Tree, propEn as Tree, reportsEn as Tree, notebookEn as unknown as Tree) },
+      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree, diaryEs as Tree, propEs as Tree, reportsEs as Tree, notebookEs as unknown as Tree, moreEs as unknown as Tree, accountEs as unknown as Tree, dialogsEs as unknown as Tree) },
+      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree, diaryEn as Tree, propEn as Tree, reportsEn as Tree, notebookEn as unknown as Tree, moreEn as unknown as Tree, accountEn as unknown as Tree, dialogsEn as unknown as Tree) },
     },
     lng: initialLang(),
     fallbackLng: 'es',

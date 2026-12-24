@@ -90,11 +90,13 @@ export function AppLayout() {
   // Apply appearance preferences globally (scales rem-based UI, persists across reloads)
   const compactMode = useSettingsStore(s => s.compactMode);
   const density = useSettingsStore(s => s.density);
+  const bigNumbers = useSettingsStore(s => s.syneNumbers);
   useEffect(() => {
     const el = document.documentElement;
     el.classList.toggle('compact-mode', compactMode);
     el.dataset.density = density;
-  }, [compactMode, density]);
+    el.classList.toggle('plain-numbers', !bigNumbers);
+  }, [compactMode, density, bigNumbers]);
 
   const latestCreatedAt = useMemo(() => trades[0]?.createdAt ?? null, [trades]);
   const [, setTick] = useState(0);

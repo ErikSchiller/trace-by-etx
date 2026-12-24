@@ -269,10 +269,10 @@ function UserMenuItems(p: TopBarProps & { close: () => void }) {
         </div>
       </div>
       <div className="n-pop__sep" />
-      <Item icon="user" onClick={() => go('/settings')}>{t('userMenu.profile')}</Item>
-      <Item icon="spark" onClick={() => go('/settings')}>{t('userMenu.appearance')}</Item>
-      <Item icon="cards" onClick={() => go('/settings')}>{t('userMenu.plan')}</Item>
-      <Item icon="rep" onClick={() => go('/settings')}>{t('userMenu.data')}</Item>
+      <Item icon="user" onClick={() => go('/settings?s=profile')}>{t('userMenu.profile')}</Item>
+      <Item icon="spark" onClick={() => go('/settings?s=appearance')}>{t('userMenu.appearance')}</Item>
+      <Item icon="cards" onClick={() => go('/settings?s=plan')}>{t('userMenu.plan')}</Item>
+      <Item icon="rep" onClick={() => go('/settings?s=data')}>{t('userMenu.data')}</Item>
       <Item icon="settings" onClick={() => go('/settings')}>{t('userMenu.settings')}</Item>
       <div className="n-sp" style={{ padding: '6px 12px', minHeight: 44 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Icon name="globe" />{t('shell.language')}</span>

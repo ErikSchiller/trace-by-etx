@@ -13,13 +13,7 @@ export interface StreakInfo {
   last7: boolean[]; // oldest → newest, true = qualifying day
 }
 
-export const STREAK_META: { key: StreakKey; icon: string; name: string }[] = [
-  { key: 'routine', icon: '🔥', name: 'Rutina completa' },
-  { key: 'profitable', icon: '📈', name: 'Días profitable' },
-  { key: 'noBlowup', icon: '🛡', name: 'Sin blowup' },
-  { key: 'disciplined', icon: '🎯', name: 'Disciplina' },
-  { key: 'journal', icon: '✍️', name: 'Journal diario' },
-];
+export const STREAK_KEYS: StreakKey[] = ['routine', 'profitable', 'noBlowup', 'disciplined', 'journal'];
 
 function iso(d: Date) { return localDateKey(d); }
 function todayKey() { return iso(new Date()); }
@@ -93,15 +87,7 @@ export interface StreakEvent {
   key: StreakKey;
   kind: 'milestone' | 'record' | 'broken';
   value: number;
-  message: string;
 }
-
-const RUNG_MESSAGE: Record<number, string> = {
-  3: 'Racha de 3 días 🔥',
-  7: '¡Una semana completa!',
-  14: 'Dos semanas seguidas',
-  30: 'Un mes entero. Increíble.',
-};
 
 /**
  * Compares current streaks against the last saved snapshot and returns
@@ -129,14 +115,14 @@ export function detectStreakEvents(streaks: Record<StreakKey, StreakInfo>): Stre
     let crossedRung = false;
     if (cur > prev.current) {
       for (const rung of [3, 7, 14, 30]) {
-        if (prev.current < rung && cur >= rung) { events.push({ key: k, kind: 'milestone', value: rung, message: RUNG_MESSAGE[rung] }); crossedRung = true; }
+        if (prev.current < rung && cur >= rung) { events.push({ key: k, kind: 'milestone', value: rung }); crossedRung = true; }
       }
     }
     if (!crossedRung && cur > prev.best && cur >= 3) {
-      events.push({ key: k, kind: 'record', value: cur, message: `¡Nuevo récord! ${cur} días` });
+      events.push({ key: k, kind: 'record', value: cur });
     }
     if (prev.current >= 3 && cur === 0) {
-      events.push({ key: k, kind: 'broken', value: 0, message: 'Racha rota. Empieza otra mañana.' });
+      events.push({ key: k, kind: 'broken', value: 0 });
     }
   }
 

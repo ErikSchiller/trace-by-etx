@@ -179,6 +179,7 @@
 html.compact-mode .n-card, html[data-density='compact'] .n-card { padding: 16px; }
 html.compact-mode .n-grid, html[data-density='compact'] .n-grid { gap: 10px; }
 html[data-density='comfortable'] .n-card { padding: 26px; }
+html.plain-numbers .n-big { font-size: 26px; }
 
 /* Draw-on checkmark */
 .n-check { width: 24px; height: 24px; border-radius: 8px; flex: none; background: var(--glass-inner); display: grid; place-items: center; transition: background .35s var(--ease); }
@@ -371,7 +372,7 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
 .n-tradeline__time { width: 40px; flex: none; }
 .n-tradeline__pnl { margin-left: auto; padding-left: 8px; white-space: nowrap; }
 .n-flip { transform: rotate(180deg); }
-.n-tradeline__when { width: 118px; flex: none; }
+.n-tradeline__when { width: var(--when, 118px); flex: none; }
 
 /* Tables */
 .n-scroll { overflow-x: auto; margin-top: 6px; }
@@ -387,3 +388,51 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
 .n-table tr[data-on] th:first-child { box-shadow: -10px 0 0 -7px var(--blue); }
 .n-table tbody th button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 @media (max-width: 899px) { .n-table { font-size: 14px; } .n-table th, .n-table td { padding: 0 8px; } }
+
+/* ── Toasts and undo ── */
+.n-toasts { position: fixed; z-index: 1000; right: 20px; bottom: calc(var(--float-bottom) + 58px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.n-toast { display: flex; align-items: center; gap: 12px; max-width: min(400px, calc(100vw - 32px)); padding: 12px 18px 12px 12px; border-radius: 18px; background: var(--popover); color: var(--ink); font: 500 15px/1.35 var(--font); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); animation: n-rise .5s var(--ease); }
+.n-toast > i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--blue-dim); color: var(--blue-text); font: 700 14px/1 var(--font); }
+.n-toast[data-kind='error'] > i { background: var(--red-dim); color: var(--red-text); }
+.n-toast[data-kind='warning'] > i { background: var(--warning-dim); color: var(--warning); }
+.n-toast b { font-weight: 600; } .n-toast div span { display: block; font-size: 14px; color: var(--mut-card); }
+.n-undo { position: fixed; z-index: 200; left: 50%; bottom: var(--float-bottom); translate: -50% 0; padding: 8px 18px; white-space: nowrap; }
+.n-undo .n-link { min-height: 40px; }
+@keyframes n-rise { from { opacity: 0; transform: translateY(16px); } }
+@media (max-width: 899px) { .n-toasts { left: 16px; right: 16px; align-items: center; } }
+
+/* ── Pro lock ── */
+.n-lock { position: relative; overflow: hidden; border-radius: var(--radius); }
+.n-lock__in { opacity: .35; user-select: none; }
+.n-lock__over { position: absolute; inset: 0; display: grid; place-items: start center; padding: clamp(16px, 8%, 90px) 16px 16px; }
+.n-lock__card { width: min(320px, 100%); display: grid; justify-items: center; gap: 8px; padding: 26px; border-radius: var(--radius); background: var(--popover); text-align: center; box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+.n-lock__card > svg { color: var(--blue-text); } .n-lock__card b { font-size: 18px; font-weight: 600; } .n-lock__card p { margin: 0 0 8px; }
+
+/* ── 404 ── */
+.n-404 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.n-404 > span { font-size: clamp(96px, 20vw, 210px); font-weight: 500; line-height: 1; letter-spacing: -.04em; }
+.n-404 > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+@media (prefers-reduced-motion: reduce) { .n-toast { animation: none; } }
+
+/* ── CSV drop zone, switch ── */
+.n-drop { width: 100%; min-height: 164px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; padding: 24px; border: 0; color: inherit; font: inherit; text-align: center; }
+button.n-drop { cursor: pointer; transition: background .25s; }
+button.n-drop:hover, .n-drop[data-over] { background: rgba(79,143,255,.2); }
+.n-drop__go { display: flex; gap: 10px; }
+.n-toggle { width: 50px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 99px; background: rgba(150,180,255,.2); cursor: pointer; position: relative; transition: background .35s var(--ease); }
+.n-toggle i { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); transition: transform .35s var(--ease); }
+.n-toggle[aria-checked='true'] { background: var(--blue); } .n-toggle[aria-checked='true'] i { transform: translateX(20px); }
+.n-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.n-toggle::after { content: ''; position: absolute; inset: -7px 0; }
+
+kbd { padding: 5px 10px; border-radius: 9px; background: var(--glass-inner); color: var(--mut-card); font: 500 13px/1.2 var(--font); white-space: nowrap; }
+
+/* ── Cookies, crash screen ── */
+.n-cookies { position: fixed; z-index: 150; left: 20px; bottom: 20px; width: min(460px, calc(100vw - 32px)); padding: 22px; border-radius: var(--radius); background: var(--popover); color: var(--ink); font: 400 16px/1.5 var(--font); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+.n-cookies p { margin: 6px 0 0; }
+.n-cookies__opts { display: grid; margin-top: 10px; } .n-cookies label { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; } .n-cookies input { width: 20px; height: 20px; accent-color: var(--blue); }
+.n-cookies__go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.n-crash { background: #050b1a; } .n-crash > p { max-width: 52ch; }
+.n-crash details { max-width: min(680px, 100%); margin-top: 24px; text-align: left; } .n-crash summary { cursor: pointer; color: var(--mut); text-align: center; }
+.n-crash pre { margin-top: 12px; padding: 16px; border-radius: 16px; background: rgba(150,180,255,.08); color: var(--red-text); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 899px) { .n-cookies { left: 16px; bottom: calc(var(--float-bottom) + 0px); } }

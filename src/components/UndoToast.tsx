@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { useUndoStore } from '../store/undoStore';
 import { useTranslation } from '../i18n/i18n';
+import { undoText } from '../i18n/labels';
+import { modKey } from '../utils/platform';
 import { useToast } from './UI/ToastProvider';
+import { Icon } from './noche/icons';
 import { playSound } from '../utils/sounds';
-
-const fontBody = "var(--font)";
 
 function isTyping(el: EventTarget | null) {
   const t = el as HTMLElement | null;
@@ -18,7 +19,6 @@ function isTyping(el: EventTarget | null) {
  */
 export function UndoToast() {
   const actions = useUndoStore(s => s.actions);
-  const undoLast = useUndoStore(s => s.undoLast);
   const { t } = useTranslation();
   const { push } = useToast();
   const current = actions[actions.length - 1];
@@ -41,37 +41,12 @@ export function UndoToast() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [push, t]);
-  // undoLast referenced for lint completeness; store getState is used inside handler.
-  void undoLast;
 
   if (!current) return null;
-
   return (
-    <div
-      key={current.id}
-      style={{
-        position: 'fixed', bottom: 'var(--float-bottom)', left: '50%', transform: 'translateX(-50%)',
-        background: 'var(--popover)', borderRadius: 18,
-        padding: '10px 16px', boxShadow: 'inset 0 1px 0 var(--edge), var(--shadow)',
-        display: 'flex', alignItems: 'center', gap: 14, zIndex: 200,
-        fontFamily: fontBody, animation: 'traceUndoIn 0.22s ease-out',
-      }}
-    >
-      <span style={{ color: 'var(--mut-card)', fontSize: 15 }}>↩</span>
-      <span style={{ fontSize: '0.82rem', color: 'var(--ink)' }}>{current.message}</span>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
-        <button
-          onClick={doUndo}
-          style={{ background: 'transparent', border: 'none', color: 'var(--blue-text)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: fontBody, padding: 0 }}
-        >{t('shell.undo')}</button>
-        <span style={{ fontSize: 12, color: 'var(--mut-card)' }}>⌘Z</span>
-      </div>
-      <style>{`
-        @keyframes traceUndoIn {
-          from { transform: translate(-50%, 12px); opacity: 0; }
-          to { transform: translate(-50%, 0); opacity: 1; }
-        }
-      `}</style>
+    <div key={current.id} className="n-toast n-undo" role="status">
+      <Icon name="reset" size={16} /><b>{undoText(t, current.message)}</b>
+      <button type="button" className="n-link" title={`${modKey} Z`} onClick={doUndo}>{t('shell.undo')}</button>
     </div>
   );
 }

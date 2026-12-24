@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '../noche/icons';
 import { useTranslation } from '../../i18n/i18n';
 
 export interface ImageLightboxProps {
@@ -15,13 +16,12 @@ export interface ImageLightboxProps {
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 4;
 const ZOOM_STEP = 0.25;
-const fontBody = "var(--font)";
 
 const iconBtn: React.CSSProperties = {
   width: 44, height: 44, flexShrink: 0,
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 8,
-  color: '#fff', fontSize: 16, cursor: 'pointer', fontFamily: fontBody, lineHeight: 1,
+  background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 99,
+  color: '#fff', fontSize: 16, cursor: 'pointer', fontFamily: 'var(--font)', lineHeight: 1,
   transition: 'background 0.12s',
 };
 
@@ -178,9 +178,9 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       onWheel={onWheel}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(4px)',
+        background: 'rgba(3,7,18,0.95)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        animation: 'traceLbFade 0.2s ease', outline: 'none', fontFamily: fontBody, userSelect: 'none',
+        animation: 'traceLbFade 0.2s ease', outline: 'none', fontFamily: 'var(--font)', userSelect: 'none',
       }}
     >
       <style>{`@keyframes traceLbFade{from{opacity:0}to{opacity:1}} .trace-lb-icon:hover{background:rgba(255,255,255,0.15)!important}`}</style>
@@ -191,14 +191,14 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
         className="trace-lb-bar"
         style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 12, zIndex: 2 }}
       >
-        <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, minWidth: 60 }}>{multiple ? `${index + 1} / ${count}` : ''}</div>
-        <div style={{ flex: 1, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
+        <div style={{ color: 'var(--mut)', fontSize: 15, minWidth: 60 }}>{multiple ? `${index + 1} / ${count}` : ''}</div>
+        <div style={{ flex: 1, textAlign: 'center', color: 'var(--ink)', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.download')} (D)`} aria-label={t('lb.download')} onClick={download}>⬇</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.download')} (D)`} aria-label={t('lb.download')} onClick={download}><Icon name="chevron" size={18} /></button>
           <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.out')} (-)`} aria-label={t('lb.out')} onClick={() => zoomBy(-ZOOM_STEP)}>−</button>
           <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.in')} (+)`} aria-label={t('lb.in')} onClick={() => zoomBy(ZOOM_STEP)}>+</button>
-          <button className="trace-lb-icon" style={{ ...iconBtn, width: 'auto', padding: '0 10px', fontSize: 12 }} title={`${t('lb.reset')} (0)`} aria-label={t('lb.reset')} onClick={resetView}>{Math.round(zoom * 100)}%</button>
-          <button className="trace-lb-icon" style={iconBtn} title={`${t('lbl.close')} (Esc)`} aria-label={t('lbl.close')} onClick={onClose}>✕</button>
+          <button className="trace-lb-icon" style={{ ...iconBtn, width: 'auto', padding: '0 10px', fontSize: 14 }} title={`${t('lb.reset')} (0)`} aria-label={t('lb.reset')} onClick={resetView}>{Math.round(zoom * 100)}%</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lbl.close')} (Esc)`} aria-label={t('lbl.close')} onClick={onClose}><Icon name="close" size={18} /></button>
         </div>
       </div>
 
@@ -210,13 +210,13 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
             onClick={e => { e.stopPropagation(); go(-1); }}
             disabled={index === 0}
             style={{ ...iconBtn, position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', width: 48, height: 48, background: 'rgba(255,255,255,0.1)', fontSize: 22, opacity: index === 0 ? 0.3 : 1, cursor: index === 0 ? 'default' : 'pointer', zIndex: 2 }}
-          >←</button>
+          ><Icon name="chevron" size={20} className="n-icon n-rot-l" /></button>
           <button
             className="trace-lb-icon" aria-label={t('cal.next')}
             onClick={e => { e.stopPropagation(); go(1); }}
             disabled={index === count - 1}
             style={{ ...iconBtn, position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', width: 48, height: 48, background: 'rgba(255,255,255,0.1)', fontSize: 22, opacity: index === count - 1 ? 0.3 : 1, cursor: index === count - 1 ? 'default' : 'pointer', zIndex: 2 }}
-          >→</button>
+          ><Icon name="chevron" size={20} className="n-icon n-rot-r" /></button>
         </>
       )}
 
@@ -250,14 +250,14 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       {multiple && (
         <div
           onClick={e => e.stopPropagation()}
-          style={{ position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.4)', borderRadius: 10, maxWidth: 'calc(100vw - 40px)', overflowX: 'auto', zIndex: 2 }}
+          style={{ position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8, padding: '8px 10px', background: 'rgba(10,20,44,0.7)', borderRadius: 22, maxWidth: 'calc(100vw - 40px)', overflowX: 'auto', zIndex: 2 }}
         >
           {images.map((img, i) => (
             <button
               key={i}
               aria-label={t('tm.viewShot', { n: i + 1 })}
               onClick={() => { setIndex(i); resetView(); }}
-              style={{ width: 60, height: 60, flexShrink: 0, padding: 0, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: 'transparent', border: i === index ? '2px solid var(--blue)' : '2px solid transparent', opacity: i === index ? 1 : 0.6 }}
+              style={{ width: 60, height: 60, flexShrink: 0, padding: 0, borderRadius: 14, overflow: 'hidden', cursor: 'pointer', background: 'transparent', border: i === index ? '2px solid var(--blue)' : '2px solid transparent', opacity: i === index ? 1 : 0.6 }}
             >
               <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} draggable={false} />
             </button>

@@ -88,7 +88,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'complete', emoji: '🌟', title: 'Rutina completa',
-    description: 'Combina lo mejor de todas — para traders serios.',
+    description: 'Combina lo mejor de todas, para traders serios.',
     habits: [
       'Revisé el economic calendar antes de abrir mercado',
       'Identifiqué mis niveles clave y escribí mi plan',

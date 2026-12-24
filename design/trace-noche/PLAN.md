@@ -15,10 +15,10 @@ Herramientas de verificación (fuera del repo, no se commitean): `C:\Users\erikh
 | Fase | Estado |
 |---|---|
 | 0. Plan, auditoría, capturas "antes" | **Hecha** |
-| 1. Tokens, fuentes, fondo, dock, motion, UI base, Dashboard | Siguiente → parar para aprobación |
-| 2. Daily Flow, Calendario, Trades, Diario, modal Añadir trade (+ detalle, filtros, fechas) | Hecha (24 dic 2026). Capturas en `screens/phase-2/` |
-| 3. Prop Firms, Reportes, Notebook | Pendiente |
-| 4. Resto de pantallas + limpieza total | Pendiente |
+| 1. Tokens, fuentes, fondo, dock, motion, UI base, Dashboard | **Hecha** |
+| 2. Daily Flow, Calendario, Trades, Diario, modal Añadir trade (+ detalle, filtros, fechas) | **Hecha**. Capturas en `screens/phase-2/` |
+| 3. Prop Firms, Reportes, Notebook | **Hecha** |
+| 4. Resto de pantallas + limpieza total | **Hecha**. Capturas en `screens/phase-4/` |
 
 ---
 
@@ -130,10 +130,9 @@ Motion: añadir `motion` (única dependencia permitida). Hoy **no** está instal
 
 ## 5. Próximo paso
 
-Fase 1: instalar `motion`; tokens en `src/index.css` (+ remapeo); `@font-face` Onest (self-host en `public/fonts/`); `NocheScene`; eliminar capas opacas 1–9 y probarlo; `TopBar`/`Dock`/`MorePopover`; `PageTransition`/`Reveal`/`CountUp`; UI base; Dashboard completo con i18n ES/EN. Luego Playwright (1440/390, frames 100/400/900ms), type check, build, prueba add/edit/delete + recarga, commit y **parar para aprobación**.
+Revisar la vista previa de `redesign/noche` y decidir cuándo pasa a `main` (producción).
 
-
-## Fase 1 — hecha, pendiente de aprobación (2026-12-23)
+## Fase 1 — hecha, aprobada (2026-12-23)
 
 Capturas en `screens/phase-1/` (`compare-*.png` junto a la referencia).
 
@@ -167,3 +166,15 @@ Sin tocar (regla 7): espera decisión.
 - **Portadas verdes, moradas y naranjas** ya guardadas se muestran en azul; el dato guardado no cambia.
 - **Imagen de una nota**: ahora incluye portada, fotos y la tipografía, sin botones.
 - Los textos que la app guarda en español (colecciones, plantillas, metas de ejemplo) se traducen solo al mostrarlos.
+
+## Fase 4: todo lo demás y limpieza (2026-12-24)
+
+- **Pantallas**: Progress Tracker, Simulador, Trade Replay, PnL Cards, Brokers, Ajustes, acceso, registro, onboarding y 404. Las seis cards exportables no se tocan.
+- **Ventanas**: PnL Card, TRACE Score, planes, lista de TRACE IA, atajos, recap semanal, buscador, visor de imágenes, avisos, deshacer, cookies, bloqueo Pro y pantalla de error.
+- **Importar CSV en Ajustes** solo contaba filas; ahora importa, con confirmación previa.
+- **Ajustes que no hacían nada**: "Diseño por defecto" ofrecía cards retiradas (ahora las seis actuales) y "Números destacados" no cambiaba nada (ahora agranda las cifras principales).
+- **Datos inventados retirados**: cifras de comunidad del onboarding y el registro, y la tarjeta Visa de ejemplo. El límite del plan gratuito se lee del plan (60, no 30).
+- **Trade Replay**: las velas son ilustrativas y ahora lo dice.
+- **Borrado**: 38 archivos del prototipo de julio que nada importaba, y su CSS.
+- Fuera de alcance: páginas de marketing y legales (sin cambios salvo el aviso de cookies).
+- Sin decidir: las cinco valoraciones del prototipo (sueño, calma, foco, paciencia, energía) no se han añadido.

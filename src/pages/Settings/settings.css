@@ -1,0 +1,46 @@
+.set { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 14px; align-items: start; }
+.set-nav.n-card { position: sticky; top: 92px; display: grid; gap: 2px; padding: 10px; }
+.set-nav button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: none; color: var(--mut-card); font: 500 16px/1 var(--font); text-align: left; cursor: pointer; transition: background .25s, color .25s; }
+.set-nav button:hover { color: var(--ink); background: var(--glass-inner); }
+.set-nav button[aria-current] { background: var(--active); color: var(--on-active); }
+.set-nav button[data-danger]:not([aria-current]) { color: var(--red-text); }
+.set-nav .n-link { padding: 10px 16px; justify-self: start; }
+.set-title { font-size: 24px; margin: 0 0 4px; }
+.set-body { margin-top: 14px; max-width: 860px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 10px 40px; align-items: center; padding: 16px 0; min-height: 76px; }
+.set-row + .set-row, .set-snd + .set-row { border-top: 1px solid var(--line); }
+.set-row[data-wide] { grid-template-columns: minmax(0, 1fr) auto; }
+.set-row b { font-weight: 600; } .set-row p { margin: 2px 0 0; }
+.set-row__c { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.set-row__c > .n-input, .set-row__c > .n-select, .set-num { flex: 1; min-width: 0; }
+.set-num { position: relative; } .set-num span { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--mut-card); } .set-num span + .n-input { padding-left: 32px; }
+.set-ro { color: var(--mut-card) !important; }
+.set-ava { width: 56px; height: 56px; flex: none; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: rgba(79,143,255,.22); font-weight: 600; font-size: 19px; }
+.set-colors { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+.set-colors button, .set-colors input { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.set-colors button[aria-pressed='true'] { box-shadow: 0 0 0 3px #0b1630, 0 0 0 5px var(--ink); }
+.set-colors input { overflow: hidden; background: conic-gradient(#ef4444, #f59e0b, #06b6d4, #4f8fff, #8b5cf6, #ec4899, #ef4444) !important; }
+.set-colors input::-webkit-color-swatch-wrapper { padding: 9px; } .set-colors input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.set-h { margin: 26px 0 10px; }
+.set-add { display: flex; gap: 8px; margin-top: 14px; max-width: 420px; }
+.set .n-chip svg { margin-left: 6px; opacity: .7; }
+.set-plan { display: grid; gap: 16px; padding: 22px; justify-items: start; margin-top: 8px; }
+.set-plan > div:not(.n-chips) { width: 100%; } .set-plan p { margin: 0; }
+.set-snd { padding: 0 0 16px; }
+.set-typed { margin: 8px 0 16px; overflow-wrap: anywhere; }
+.set-save { position: fixed; z-index: 60; left: 50%; bottom: var(--float-bottom); translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; border-radius: 99px; background: var(--popover); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); animation: n-rise .5s var(--ease); white-space: nowrap; }
+.set-save span { margin-right: 8px; }
+@media (max-width: 899px) {
+  .set { grid-template-columns: minmax(0, 1fr); }
+  .set-nav.n-card { position: relative; top: 0; display: flex; gap: 4px; padding: 4px; border-radius: 99px; overflow-x: auto; scrollbar-width: none; }
+  .set-nav.n-card::-webkit-scrollbar { display: none; }
+  .set-nav button { flex: none; border-radius: 99px; } .set-nav .n-link { flex: none; align-self: center; }
+  .set-row, .set-row[data-wide] { grid-template-columns: minmax(0, 1fr); }
+  .set-row:has(.n-toggle) { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+  .set-row__c, .set-colors { justify-content: flex-start; }
+  .set-row__c .n-btn, .set-save .n-btn { height: 44px; } .set-row__c .n-seg { width: 100%; }
+  .set-colors button, .set-colors input { width: 40px; height: 40px; }
+  .set-save { width: calc(100vw - 28px); font-size: 15px; padding: 6px 6px 6px 18px; gap: 6px; white-space: normal; line-height: 1.25; } .set-save span { flex: 1; margin: 0; }
+  .set:has(.set-save) { padding-bottom: 70px; }
+}
+@media (prefers-reduced-motion: reduce) { .set-save { animation: none; } }

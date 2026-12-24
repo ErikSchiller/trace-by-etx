@@ -1,0 +1,35 @@
+.sim { display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 14px; align-items: start; }
+.sim-in, .sim-out { display: grid; gap: 14px; }
+.sim-out { position: sticky; top: 92px; }
+.sim-in > .n-btn { position: relative; z-index: 1; }
+.sim-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; align-items: end; }
+.sim-real { margin: 14px 0 8px; }
+.sim-firm { margin: 14px 0; }
+.sim-help { margin: 14px 0 0; }
+.sim-range { display: block; margin: 14px 0 16px; }
+.sim-range input { appearance: none; width: 100%; height: 28px; margin: 0; padding: 0; background: none; border: 0; cursor: pointer; }
+.sim-range input::-webkit-slider-runnable-track { height: 8px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) var(--p), rgba(150,180,255,.16) var(--p)); }
+.sim-range input::-moz-range-track { height: 8px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) var(--p), rgba(150,180,255,.16) var(--p)); }
+.sim-range input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: var(--ink); }
+.sim-range input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ink); }
+.sim-prob { display: flex; align-items: center; gap: 28px; }
+.sim-prob b { display: block; font-size: 52px; font-weight: 500; line-height: 1.1; }
+.sim-prob p { margin: 6px 0 0; max-width: 46ch; }
+.sim-prob .n-ring { flex: none; }
+.sim-prob:has(b.n-neg) .n-ring__v { stroke: var(--red); }
+.sim-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.sim-stats b { display: block; font-size: 19px; font-weight: 600; }
+.sim-stats span { font-size: 14px; }
+.sim-chart { position: relative; margin-top: 18px; }
+.sim-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.sim-chart path { fill: none; vector-effect: non-scaling-stroke; }
+.sim-many { stroke: rgba(120,165,255,.13); stroke-width: 1; }
+.sim-med { stroke: var(--blue); stroke-width: 3; stroke-linejoin: round; }
+.sim-chart line { vector-effect: non-scaling-stroke; stroke-width: 1.5; stroke-dasharray: 5 6; }
+.sim-zero { stroke: var(--line); stroke-dasharray: none !important; } .sim-t { stroke: var(--blue-text); } .sim-d { stroke: var(--red-text); }
+.sim-chart > span { position: absolute; left: 0; transform: translateY(5px); padding: 2px 9px; border-radius: 8px; background: rgba(8,14,30,.82); font-size: 13px; font-weight: 600; }
+.sim-chart > span[data-up] { transform: translateY(calc(-100% - 5px)); }
+.sim-days { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 22px 0 0; }
+.sim-days dt { font-size: 14px; color: var(--mut-card); } .sim-days dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; }
+@media (max-width: 1080px) { .sim { grid-template-columns: minmax(0, 1fr); } .sim-out { position: static; } }
+@media (max-width: 899px) { .sim-prob { gap: 18px; } .sim-prob .n-ring { width: 84px !important; height: 84px !important; } .sim-prob b { font-size: 42px; } .sim-stats { grid-template-columns: 1fr 1fr; } }

@@ -1,441 +1,260 @@
-import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { nanoid } from 'nanoid';
+import { useTranslation } from '../../i18n/i18n';
+import { routineText } from '../../i18n/labels';
+import { localDateKey, shiftDateKey } from '../../utils/dates';
 import { useFilteredTrades, getWinRate, getCumulativePnL, type Trade } from '../../store/tradeStore';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
-import { useRoutineStore, TEMPLATES, SUGGESTED_HABITS, type Template, type Habit } from '../../store/routineStore';
-import { ProLock } from '../../components/UI/ProLock';
-import { Button } from '../../components/UI/Button';
-import { AnimatedNumber } from '../../components/UI/AnimatedNumber';
-import { useToast } from '../../components/UI/ToastProvider';
+import { useRoutineStore, TEMPLATES, SUGGESTED_HABITS, type Habit } from '../../store/routineStore';
 import { useUserNotes } from '../../store/notebookStore';
 import { celebrateRoutineComplete, celebrateStreakMilestone } from '../../utils/milestones';
-import { computeStreaks, detectStreakEvents, STREAK_META, type StreakInfo, type StreakKey } from '../../utils/streaks';
+import { computeStreaks, detectStreakEvents, STREAK_KEYS, type StreakInfo } from '../../utils/streaks';
+import { ProLock } from '../../components/UI/ProLock';
+import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
+import { useToast } from '../../components/UI/ToastProvider';
 import { ProgressHeatmap } from '../../components/Progress/ProgressHeatmap';
+import { Bar, Btn, Card, CardHeader, Check, Input, Modal, ModalHead, Select } from '../../components/noche/ui';
+import { CountUp } from '../../components/noche/motion';
+import { Icon } from '../../components/noche/icons';
+import { fmtMoney } from '../Dashboard/format';
+import './progress.css';
 
-const fontHead = "var(--font)";
-const fontBody = "var(--font)";
-const card: React.CSSProperties = { background: 'var(--card)', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: '16px 18px', position: 'relative' };
-const label: React.CSSProperties = { fontSize: '0.62rem', color: 'var(--text-muted)', letterSpacing: '0.08em', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 };
-
-interface Goal { id: string; type: 'pnl' | 'winrate' | 'maxops' | 'streak'; label: string; target: number }
-const GOAL_TYPES: { type: Goal['type']; label: string; unit: string }[] = [
-  { type: 'pnl', label: 'Net PnL mensual objetivo', unit: '€' },
-  { type: 'winrate', label: 'Win rate objetivo', unit: '%' },
-  { type: 'maxops', label: 'Operaciones máx. por día', unit: 'ops' },
-  { type: 'streak', label: 'Días seguidos con rutina', unit: 'días' },
-];
-
-function todayKey() { return localDateKey(); }
+type GoalType = 'pnl' | 'winrate' | 'maxops' | 'streak';
+interface Goal { id: string; type: GoalType; label: string; target: number }
+const GOAL_TYPES: GoalType[] = ['pnl', 'winrate', 'maxops', 'streak'];
+const MAX_HABITS = 15;
 function loadGoals(u: string): Goal[] { try { return JSON.parse(localStorage.getItem(`trace_goals_${u}`) || '[]'); } catch { return []; } }
-function saveGoals(u: string, g: Goal[]) { localStorage.setItem(`trace_goals_${u}`, JSON.stringify(g)); }
 
 export default function Progress() {
+  const { t } = useTranslation();
   const userId = useAuthStore(s => s.user?.id) ?? 'anon';
   const trades = useFilteredTrades();
-  const { push } = useToast();
-  const routine = useRoutineStore(s => s.routine);
-  const completions = useRoutineStore(s => s.completions);
-  const setRoutine = useRoutineStore(s => s.setRoutine);
-  const toggleHabit = useRoutineStore(s => s.toggleHabit);
-
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [goals, setGoals] = useState<Goal[]>(() => loadGoals(userId));
-  const [showGoalForm, setShowGoalForm] = useState(false);
-  useEffect(() => { saveGoals(userId, goals); }, [goals, userId]);
-
   const notes = useUserNotes();
+  const { push } = useToast();
+  const { routine, completions, setRoutine, toggleHabit } = useRoutineStore();
   const dailyLossLimit = useSettingsStore(s => s.dailyLossLimit);
   const notifyStreak = useSettingsStore(s => s.notifyStreak);
-  const allStreaks = useMemo(
-    () => computeStreaks({ routine, completions, trades, notes, dailyLossLimit }),
-    [routine, completions, trades, notes, dailyLossLimit]
-  );
-  const streaks = allStreaks.routine;
-  const insights = useMemo(() => buildInsights(trades, streaks.current), [trades, streaks.current]);
+  const sym = useSettingsStore(s => s.currencySymbol);
+  const [modal, setModal] = useState<'tpl' | 'new' | 'edit' | null>(null);
+  const [goals, setGoals] = useState<Goal[]>(() => loadGoals(userId));
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { localStorage.setItem(`trace_goals_${userId}`, JSON.stringify(goals)); }, [goals, userId]);
 
-  // Fire toasts / celebrations when a streak reaches a milestone, sets a record, or breaks.
+  const streaks = useMemo(() => computeStreaks({ routine, completions, trades, notes, dailyLossLimit }), [routine, completions, trades, notes, dailyLossLimit]);
+  const current = streaks.routine.current;
+  const insights = useMemo(() => buildInsights(t, trades, current, sym), [t, trades, current, sym]);
+
+  // A streak that reaches a milestone, sets a record or breaks is announced once.
   useEffect(() => {
-    const events = detectStreakEvents(allStreaks);
-    if (events.length === 0) return;
-    const nameOf = (k: StreakKey) => STREAK_META.find(m => m.key === k)?.name ?? '';
-    for (const ev of events) {
-      if (notifyStreak) {
-        push({ kind: ev.kind === 'broken' ? 'info' : 'success', title: ev.message, description: nameOf(ev.key) });
-      }
-      if (ev.kind !== 'broken') celebrateStreakMilestone(ev.key, allStreaks[ev.key].current);
+    for (const ev of detectStreakEvents(streaks)) {
+      if (notifyStreak) push({ kind: ev.kind === 'broken' ? 'info' : 'success', title: ev.kind === 'milestone' ? t(`pg.ev.${ev.value}`) : t(`pg.ev.${ev.kind}`, { n: ev.value }), description: t(`pg.streak.${ev.key}`) });
+      if (ev.kind !== 'broken') celebrateStreakMilestone(ev.key, streaks[ev.key].current);
     }
-  }, [allStreaks, notifyStreak, push]);
+  }, [streaks, notifyStreak, push, t]);
 
-  const applyTemplate = (t: Template) => { setRoutine(t.title, t.habits); setTemplatesOpen(false); push({ kind: 'success', text: 'Rutina creada' }); };
-  const applyCustom = (name: string, habits: string[]) => { setRoutine(name, habits); setCustomOpen(false); push({ kind: 'success', text: 'Rutina creada' }); };
-
-  // ── EMPTY STATE ──
-  if (!routine) {
-    return (
-      <div style={{ padding: '48px 24px', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ maxWidth: 720, width: '100%', textAlign: 'center' }}>
-          <h1 style={{ ...syne(800), fontSize: '1.6rem', color: 'var(--text-primary)', margin: '0 0 12px' }}>Construye la rutina que te hará mejor trader</h1>
-          <p style={{ fontFamily: fontBody, fontSize: '0.95rem', color: 'var(--text-secondary)', maxWidth: 480, margin: '0 auto 32px', lineHeight: 1.6 }}>
-            El Progress Tracker te ayuda a construir hábitos consistentes. Marca cada día lo que has hecho — el chart te muestra tu racha y patrones.
-          </p>
-          <div className="prog-paths" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            <PathCard emoji="📋" title="Plantillas" desc="Rutinas ya diseñadas para day traders, swing traders y prop firm traders." cta="Ver plantillas →" onClick={() => setTemplatesOpen(true)} />
-            <PathCard emoji="✏️" title="Personalizada" desc="Diseña tu propia rutina desde cero con los hábitos que tú elijas." cta="Crear rutina →" onClick={() => setCustomOpen(true)} />
-          </div>
+  const create = (name: string, habits: string[]) => { setRoutine(name, habits); setModal(null); push({ kind: 'success', text: t('pg.m.ok') }); };
+  const modals = (
+    <>
+      <Modal open={modal === 'tpl'} onClose={() => setModal(null)} label={t('pg.m.tpl')} width={620} className="n-modal--tall">
+        <ModalHead title={t('pg.m.tpl')} onClose={() => setModal(null)} closeLabel={t('lbl.close')} />
+        <div className="n-modal__body pg-tpls">
+          {TEMPLATES.map(x => (
+            <article key={x.id} className="n-inner">
+              <div className="n-sp"><h3 className="n-card-title">{routineText(t, x.title)}</h3><Btn size="sm" onClick={() => create(routineText(t, x.title), x.habits.map(h => routineText(t, h)))}>{t('pg.m.use')}</Btn></div>
+              <p className="n-mut-card">{routineText(t, x.description)}</p>
+              <ul>{x.habits.slice(0, 3).map(h => <li key={h}>{routineText(t, h)}</li>)}{x.habits.length > 3 && <li className="n-pos">{t('pg.m.plus', { n: x.habits.length - 3 })}</li>}</ul>
+            </article>
+          ))}
         </div>
-        <TemplatesModal open={templatesOpen} onClose={() => setTemplatesOpen(false)} onUse={applyTemplate} />
-        <CustomRoutineModal open={customOpen} onClose={() => setCustomOpen(false)} onCreate={applyCustom} />
-        <style>{`@media (max-width:700px){ .prog-paths{ grid-template-columns:1fr !important; } }`}</style>
+      </Modal>
+      <Modal open={modal === 'new'} onClose={() => setModal(null)} label={t('pg.m.own')} width={540} className="n-modal--tall">
+        <RoutineForm title={t('pg.m.own')} name={t('pg.m.def')} habits={[{ id: 'first', text: '' }]} ideas onClose={() => setModal(null)} onSave={(n, h) => create(n, h.map(x => x.text))} />
+      </Modal>
+      {routine && (
+        <Modal open={modal === 'edit'} onClose={() => setModal(null)} label={t('pg.edit')} width={540} className="n-modal--tall">
+          <EditRoutine onClose={() => setModal(null)} />
+        </Modal>
+      )}
+    </>
+  );
+
+  if (!routine) {
+    const path = (icon: 'flow' | 'plus', title: string, text: string, cta: string, go: () => void, i: number) => (
+      <Card span={6} index={i} className="pg-path"><span className="n-empty__icon"><Icon name={icon} size={22} /></span><h2 className="n-card-title">{title}</h2><p className="n-mut-card">{text}</p><Btn variant={i === 2 ? 'primary' : 'secondary'} onClick={go}>{cta}</Btn></Card>
+    );
+    return (
+      <div className="pg-start">
+        <div className="pg-start__t n-scrim"><h2>{t('pg.introT')}</h2><p className="n-mut">{t('pg.introD')}</p></div>
+        <div className="n-grid">
+          {path('flow', t('pg.tplT'), t('pg.tplD'), t('pg.tplGo'), () => setModal('tpl'), 2)}
+          {path('plus', t('pg.ownT'), t('pg.ownD'), t('pg.ownGo'), () => setModal('new'), 3)}
+        </div>
+        {modals}
       </div>
     );
   }
 
-  // ── MAIN VIEW ──
-  const today = todayKey();
-  const doneToday = completions[today] ?? [];
-  const habitIds = new Set(routine.habits.map(h => h.id));
-  const doneCount = doneToday.filter(id => habitIds.has(id)).length;
-  const allDone = doneCount === routine.habits.length && routine.habits.length > 0;
-
-  const handleToggleHabit = (habitId: string) => {
-    toggleHabit(today, habitId);
-    const done = useRoutineStore.getState().completions[today] ?? [];
-    const count = done.filter(id => habitIds.has(id)).length;
-    if (count === routine.habits.length && routine.habits.length > 0) celebrateRoutineComplete(today);
+  const today = localDateKey();
+  const done = new Set(completions[today] ?? []);
+  const n = routine.habits.length, nDone = routine.habits.filter(h => done.has(h.id)).length;
+  const toggle = (id: string) => {
+    toggleHabit(today, id);
+    const now = useRoutineStore.getState().completions[today] ?? [];
+    if (n > 0 && routine.habits.every(h => now.includes(h.id))) celebrateRoutineComplete(today);
   };
 
   return (
-    <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Today's checklist hero */}
-      <div style={{ ...card, background: 'linear-gradient(135deg, rgba(79,143,255,0.06), var(--card) 60%)', borderColor: 'rgba(79,143,255,0.15)', padding: '24px 28px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ ...syne(700), fontSize: '1rem', color: 'var(--text-primary)' }}>Rutina de hoy — {routine.name}</div>
-          <button onClick={() => setEditOpen(true)} style={{ background: 'transparent', border: 'none', color: 'var(--blue)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600, fontFamily: fontBody }}>Editar rutina</button>
+    <div className="pg">
+      <Card as="section" index={1} aria-label={t('pg.today')}>
+        <CardHeader title={<>{t('pg.today')} <span className="n-mut-card pg-name">{routineText(t, routine.name)}</span></>} aside={<button type="button" className="n-link" onClick={() => setModal('edit')}>{t('pg.edit')}</button>} />
+        <div className="pg-prog"><Bar pct={n ? (nDone / n) * 100 : 0} /><b>{t('pg.doneOf', { d: nDone, n })}</b></div>
+        <div className="pg-habits" data-two={n > 5 || undefined}>
+          {routine.habits.map(h => <button key={h.id} type="button" role="checkbox" aria-checked={done.has(h.id)} onClick={() => toggle(h.id)}><Check on={done.has(h.id)} /><span>{routineText(t, h.text)}</span></button>)}
         </div>
-        <div style={{ height: 3, background: 'var(--border-subtle)', borderRadius: 2, overflow: 'hidden', marginBottom: 16 }}>
-          <div style={{ width: `${(doneCount / routine.habits.length) * 100}%`, height: '100%', background: 'var(--blue)', transition: 'width 0.3s' }} />
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: routine.habits.length > 5 ? '1fr 1fr' : '1fr', gap: 8 }}>
-          {routine.habits.map(h => {
-            const checked = doneToday.includes(h.id);
-            return (
-              <button key={h.id} onClick={() => handleToggleHabit(h.id)} style={{
-                display: 'flex', alignItems: 'center', gap: 12, background: 'transparent', border: 'none',
-                padding: '8px 6px', cursor: 'pointer', textAlign: 'left', fontFamily: fontBody,
-              }}>
-                <span style={{
-                  width: 24, height: 24, borderRadius: 5, flexShrink: 0,
-                  border: checked ? 'none' : '1px solid #2a2a35', background: checked ? 'var(--blue)' : 'transparent',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13,
-                }}>{checked ? '✓' : ''}</span>
-                <span style={{ fontSize: '0.88rem', color: checked ? 'var(--text-muted)' : 'var(--text-primary)', textDecoration: checked ? 'line-through' : 'none' }}>{h.text}</span>
-              </button>
-            );
-          })}
-        </div>
-        {allDone && (
-          <div style={{ marginTop: 14, textAlign: 'center', color: 'var(--blue)', fontFamily: fontHead, fontWeight: 700, fontSize: '0.9rem' }}>
-            ¡Día perfecto! 🎉 Racha: {streaks.current} días
-          </div>
-        )}
-      </div>
+        {n > 0 && nDone === n && <p className="pg-perfect" role="status"><b className="n-pos">{t('pg.perfect')}</b> <span className="n-mut-card">{t('pg.perfectText', { count: current })}</span></p>}
+      </Card>
 
-      <ProLock feature="Progress Tracker completo" description="Rachas, heatmap anual, objetivos e insights">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Streak cards */}
-          <div className="prog-streaks" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: 12 }}>
-            {STREAK_META.map(m => <StreakCard key={m.key} icon={m.icon} name={m.name} info={allStreaks[m.key]} />)}
-          </div>
-
-          {/* Routine activity heatmap */}
-          <ProgressHeatmap />
-
-          {/* Goals */}
-          <div style={card}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <div style={{ ...syne(700), fontSize: '0.85rem', color: 'var(--text-primary)' }}>Objetivos personales</div>
-              <Button size="sm" variant="primary" onClick={() => setShowGoalForm(s => !s)}>＋ Añadir objetivo</Button>
-            </div>
-            {showGoalForm && <GoalForm onAdd={g => { setGoals(gs => [...gs, g]); setShowGoalForm(false); push({ kind: 'success', text: 'Objetivo creado' }); }} />}
-            {goals.length === 0 && !showGoalForm ? (
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '12px 0' }}>Define tu primer objetivo para hacer seguimiento de tu progreso.</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
-                {goals.map(g => <GoalRow key={g.id} goal={g} trades={trades} streak={streaks.current} onDelete={() => { setGoals(gs => gs.filter(x => x.id !== g.id)); push({ kind: 'success', text: 'Objetivo eliminado' }); }} />)}
-              </div>
+      <ProLock feature={t('pg.lock')} description={t('pg.lockText')}>
+        <div className="pg">
+          <Card index={2} className="pg-streaks">{STREAK_KEYS.map((k, i) => <Streak key={k} name={t(`pg.streak.${k}`)} info={streaks[k]} index={i} />)}</Card>
+          <ProgressHeatmap index={3} />
+          <div className="n-grid">
+            <Card as="section" span={insights.length ? 7 : 12} index={4} aria-label={t('pg.goals')}>
+              <CardHeader title={t('pg.goals')} aside={<Btn variant="ghost" size="sm" aria-expanded={adding} onClick={() => setAdding(v => !v)}><Icon name="plus" size={16} />{t('pg.addGoal')}</Btn>} />
+              {adding && <GoalForm onAdd={g => { setGoals(gs => [...gs, g]); setAdding(false); push({ kind: 'success', text: t('pg.goalOk') }); }} />}
+              {goals.length === 0 && !adding && <p className="n-mut-card pg-gap">{t('pg.noGoals')}</p>}
+              {goals.map(g => <GoalRow key={g.id} goal={g} trades={trades} streak={current} onDelete={() => { setGoals(gs => gs.filter(x => x.id !== g.id)); push({ kind: 'success', text: t('pg.goalRm') }); }} />)}
+            </Card>
+            {insights.length > 0 && (
+              <Card as="section" span={5} index={5} aria-label={t('pg.ins')}>
+                <CardHeader title={t('pg.ins')} />
+                {insights.map(x => <div key={x.title} className="pg-ins"><span className="n-empty__icon"><Icon name={x.icon} /></span><div><b>{x.title}</b><p className="n-mut-card n-small">{x.desc}</p></div></div>)}
+              </Card>
             )}
           </div>
-
-          {/* Insights */}
-          {insights.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={label}>Insights de comportamiento</div>
-              {insights.map((ins, i) => (
-                <div key={i} style={{ ...card, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 18 }}>{ins.icon}</span>
-                  <div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 600 }}>{ins.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{ins.desc}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </ProLock>
-
-      <EditRoutineModal open={editOpen} onClose={() => setEditOpen(false)} routineName={routine.name} habits={routine.habits} />
-      <style>{`@media (max-width:700px){ .prog-streaks{ grid-template-columns:1fr !important; } }`}</style>
+      {modals}
     </div>
   );
 }
 
-function syne(w: number): React.CSSProperties { return { fontFamily: fontHead, fontWeight: w }; }
-
-function PathCard({ emoji, title, desc, cta, onClick }: { emoji: string; title: string; desc: string; cta: string; onClick: () => void }) {
+function Streak({ name, info, index }: { name: string; info: StreakInfo; index: number }) {
+  const { t } = useTranslation();
   return (
-    <div style={{ ...card, padding: '28px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-      <div style={{ fontSize: 34 }}>{emoji}</div>
-      <div style={{ ...syne(700), fontSize: '1.05rem', color: 'var(--text-primary)' }}>{title}</div>
-      <div style={{ fontFamily: fontBody, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 6 }}>{desc}</div>
-      <Button variant="primary" onClick={onClick}>{cta}</Button>
+    <div>
+      <span className="n-mut-card">{name}</span>
+      <b className={info.current > 0 ? 'n-pos' : ''}><CountUp value={info.current} format={v => String(Math.round(v))} index={index} /></b>
+      <span className="pg-dots" role="img" aria-label={t('pg.last7', { n: info.last7.filter(Boolean).length })}>{info.last7.map((on, i) => <i key={i} data-on={on || undefined} />)}</span>
+      <span className="n-mut-card n-small">{t('pg.best', { n: info.best })}</span>
     </div>
   );
 }
 
-function StreakCard({ icon, name, info }: { icon: string; name: string; info: StreakInfo }) {
-  const { current, best, last7 } = info;
-  const trophy = current > 30;
-  const glow = current > 14;
-  const flame = current > 7;
+function RoutineForm({ title, name: initName, habits, ideas, onClose, onSave, onDelete }: { title: string; name: string; habits: Habit[]; ideas?: boolean; onClose: () => void; onSave: (name: string, habits: Habit[]) => void; onDelete?: () => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initName);
+  const [items, setItems] = useState(habits);
+  const clean = items.map(h => ({ ...h, text: h.text.trim() })).filter(h => h.text);
+  const add = (text = '') => setItems(it => {
+    if (it.length >= MAX_HABITS) return it;
+    const empty = text ? it.findIndex(h => !h.text.trim()) : -1;
+    return empty >= 0 ? it.map((h, i) => (i === empty ? { ...h, text } : h)) : [...it, { id: nanoid(), text }];
+  });
   return (
-    <div style={{
-      ...card, padding: '18px 20px',
-      borderColor: glow ? 'rgba(79,143,255,0.45)' : 'var(--border-subtle)',
-      boxShadow: current > 30 ? '0 0 24px rgba(79,143,255,0.25)' : glow ? '0 0 14px rgba(79,143,255,0.15)' : 'none',
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-          <span style={{ fontSize: 15 }}>{icon}</span>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-        </div>
-        <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>Récord: {best}</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 10 }}>
-        <span style={{ ...syne(800), fontSize: '2rem', color: current > 0 ? 'var(--blue)' : 'var(--text-primary)', lineHeight: 1 }}>
-          <AnimatedNumber value={current} />
-        </span>
-        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>días</span>
-        {flame && <span style={{ fontSize: 16, marginLeft: 2 }}>🔥</span>}
-        {trophy && <span style={{ fontSize: 16 }}>🏆</span>}
-      </div>
-      <div style={{ display: 'flex', gap: 4, marginTop: 12 }}>
-        {last7.map((on, i) => (
-          <span key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: on ? 'var(--blue)' : 'var(--border)', flexShrink: 0 }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ── Templates modal ── */
-function ModalShell({ open, onClose, title, maxWidth = 560, children }: { open: boolean; onClose: () => void; title: string; maxWidth?: number; children: React.ReactNode }) {
-  if (!open) return null;
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '50px 20px', overflowY: 'auto' }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, width: '100%', maxWidth, fontFamily: fontBody, color: 'var(--text)', boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
-        <div style={{ background: 'var(--card-2)', borderBottom: '1px solid var(--border-subtle)', padding: '14px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ ...syne(800), fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} aria-label="Cerrar" style={{ width: 28, height: 28, borderRadius: 6, background: 'transparent', border: '1px solid var(--border-subtle)', color: 'var(--text-muted)', cursor: 'pointer' }}>✕</button>
-        </div>
-        <div style={{ padding: '18px 22px' }}>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function TemplatesModal({ open, onClose, onUse }: { open: boolean; onClose: () => void; onUse: (t: Template) => void }) {
-  return (
-    <ModalShell open={open} onClose={onClose} title="Plantillas de rutina">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {TEMPLATES.map(t => (
-          <div key={t.id} style={{ background: 'var(--card-2)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: '18px 20px', transition: 'border-color 0.15s' }}
-            onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(79,143,255,0.3)')}
-            onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border-subtle)')}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <div>
-                <div style={{ ...syne(700), fontSize: '1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}><span>{t.emoji}</span>{t.title}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 4 }}>{t.description}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.6 }}>
-                  {t.habits.slice(0, 3).map((h, i) => <div key={i}>☐ {h}</div>)}
-                  {t.habits.length > 3 && <div style={{ color: 'var(--blue)' }}>+ {t.habits.length - 3} más</div>}
-                </div>
-              </div>
-              <Button size="sm" variant="primary" onClick={() => onUse(t)}>Usar →</Button>
+    <>
+      <ModalHead title={title} onClose={onClose} closeLabel={t('lbl.close')} />
+      <div className="n-modal__body pg-form">
+        <div><Input label={t('pg.m.name')} value={name} onChange={e => setName(e.target.value)} /></div>
+        <div>
+          <span className="n-field-label">{t('pg.m.habits')}</span>
+          {items.map((h, i) => (
+            <div key={h.id} className="pg-form__row">
+              <Input aria-label={t('pg.m.habit', { n: i + 1 })} placeholder={t('pg.m.habit', { n: i + 1 })} value={h.text} onChange={e => setItems(it => it.map(x => (x.id === h.id ? { ...x, text: e.target.value } : x)))} />
+              {items.length > 1 && <Btn variant="ghost" icon aria-label={t('pg.m.rm', { n: i + 1 })} onClick={() => setItems(it => it.filter(x => x.id !== h.id))}><Icon name="close" size={16} /></Btn>}
             </div>
-          </div>
-        ))}
+          ))}
+          {items.length < MAX_HABITS && <button type="button" className="n-link" onClick={() => add()}>{t('pg.m.add')}</button>}
+        </div>
+        {ideas && <div><span className="n-field-label">{t('pg.m.ideas')}</span><div className="n-chips">{SUGGESTED_HABITS.map(s => { const x = routineText(t, s); return <button key={s} type="button" className="n-chip" onClick={() => add(x)}>{x}</button>; })}</div></div>}
       </div>
-    </ModalShell>
+      <div className="n-modal__foot">
+        {onDelete && <Btn variant="danger" style={{ marginRight: 'auto' }} onClick={onDelete}>{t('pg.m.del')}</Btn>}
+        <Btn variant="ghost" onClick={onClose}>{t('lbl.cancel')}</Btn>
+        <Btn disabled={!clean.length} onClick={() => onSave(name.trim() || t('pg.m.def'), clean)}>{t('lbl.save')}</Btn>
+      </div>
+    </>
   );
 }
 
-function CustomRoutineModal({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (name: string, habits: string[]) => void }) {
-  const [name, setName] = useState('Mi rutina');
-  const [habits, setHabits] = useState<string[]>(['']);
-  const setHabit = (i: number, v: string) => setHabits(h => h.map((x, j) => j === i ? v : x));
-  const addHabit = (text = '') => setHabits(h => h.length >= 15 ? h : [...h, text]);
-  const removeHabit = (i: number) => setHabits(h => h.filter((_, j) => j !== i));
-  const create = () => {
-    const clean = habits.map(h => h.trim()).filter(Boolean);
-    if (!clean.length) return;
-    onCreate(name.trim() || 'Mi rutina', clean);
-  };
-  const inp: React.CSSProperties = { fontFamily: fontBody, background: 'var(--card-2)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '9px 12px', color: 'var(--text-primary)', fontSize: '0.85rem', outline: 'none', width: '100%', boxSizing: 'border-box' };
-  return (
-    <ModalShell open={open} onClose={onClose} title="Crea tu rutina">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <label style={label}>Nombre</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Mi rutina de mañana" style={inp} />
-        </div>
-        <div>
-          <label style={label}>Hábitos</label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {habits.map((h, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ width: 18, height: 18, borderRadius: 5, border: '1px solid #2a2a35', flexShrink: 0 }} />
-                <input value={h} onChange={e => setHabit(i, e.target.value)} placeholder={`Hábito ${i + 1}`} style={inp} />
-                {habits.length > 1 && <button onClick={() => removeHabit(i)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 15 }}>✕</button>}
-              </div>
-            ))}
-          </div>
-          {habits.length < 15 && <button onClick={() => addHabit()} style={{ marginTop: 8, background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-tertiary)', borderRadius: 7, padding: '7px 12px', fontSize: '0.76rem', cursor: 'pointer', fontFamily: fontBody }}>＋ Añadir hábito</button>}
-        </div>
-        <div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 8 }}>¿Necesitas inspiración?</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {SUGGESTED_HABITS.map(s => (
-              <button key={s} onClick={() => addHabit(s)} style={{ fontFamily: fontBody, background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 14, padding: '4px 11px', fontSize: '0.72rem', cursor: 'pointer' }}>{s}</button>
-            ))}
-          </div>
-        </div>
-        <Button variant="primary" fullWidth onClick={create}>Crear rutina</Button>
-      </div>
-    </ModalShell>
-  );
-}
-
-function EditRoutineModal({ open, onClose, routineName, habits }: { open: boolean; onClose: () => void; routineName: string; habits: Habit[] }) {
-  const updateRoutine = useRoutineStore(s => s.updateRoutine);
-  const clearRoutine = useRoutineStore(s => s.clearRoutine);
+function EditRoutine({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const { push } = useToast();
-  const [name, setName] = useState(routineName);
-  const [items, setItems] = useState<Habit[]>(habits);
-  useEffect(() => { if (open) { setName(routineName); setItems(habits); } }, [open, routineName, habits]);
-  const inp: React.CSSProperties = { fontFamily: fontBody, background: 'var(--card-2)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '9px 12px', color: 'var(--text-primary)', fontSize: '0.85rem', outline: 'none', width: '100%', boxSizing: 'border-box' };
-  const save = () => {
-    const clean = items.map(h => ({ ...h, text: h.text.trim() })).filter(h => h.text);
-    if (!clean.length) return;
-    updateRoutine(name.trim() || 'Mi rutina', clean);
-    onClose(); push({ kind: 'success', text: 'Rutina actualizada' });
-  };
+  const { routine, updateRoutine, clearRoutine } = useRoutineStore();
+  const [ask, setAsk] = useState(false);
+  if (!routine) return null;
   return (
-    <ModalShell open={open} onClose={onClose} title="Editar rutina">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <label style={label}>Nombre</label>
-          <input value={name} onChange={e => setName(e.target.value)} style={inp} />
-        </div>
-        <div>
-          <label style={label}>Hábitos</label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {items.map((h, i) => (
-              <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input value={h.text} onChange={e => setItems(it => it.map((x, j) => j === i ? { ...x, text: e.target.value } : x))} style={inp} />
-                {items.length > 1 && <button onClick={() => setItems(it => it.filter((_, j) => j !== i))} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 15 }}>✕</button>}
-              </div>
-            ))}
-          </div>
-          {items.length < 15 && <button onClick={() => setItems(it => [...it, { id: Math.random().toString(36).slice(2), text: '' }])} style={{ marginTop: 8, background: 'transparent', border: '1px dashed var(--border)', color: 'var(--text-tertiary)', borderRadius: 7, padding: '7px 12px', fontSize: '0.76rem', cursor: 'pointer', fontFamily: fontBody }}>＋ Añadir hábito</button>}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <button onClick={() => { clearRoutine(); onClose(); push({ kind: 'success', text: 'Rutina eliminada' }); }} style={{ background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.78rem', fontFamily: fontBody }}>Eliminar rutina</button>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancelar</Button>
-            <Button variant="primary" size="sm" onClick={save}>Guardar</Button>
-          </div>
-        </div>
-      </div>
-    </ModalShell>
+    <>
+      <RoutineForm title={t('pg.edit')} name={routineText(t, routine.name)} habits={routine.habits.map(h => ({ ...h, text: routineText(t, h.text) }))} onClose={onClose} onDelete={() => setAsk(true)}
+        onSave={(n, h) => { updateRoutine(n, h); onClose(); push({ kind: 'success', text: t('pg.m.upd') }); }} />
+      <ConfirmDialog open={ask} title={t('pg.m.delT')} description={t('pg.m.delD')} confirmText={t('lbl.delete')} destructive onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); onClose(); clearRoutine(); push({ kind: 'success', text: t('pg.m.gone') }); }} />
+    </>
   );
 }
 
 function GoalForm({ onAdd }: { onAdd: (g: Goal) => void }) {
-  const [type, setType] = useState<Goal['type']>('pnl');
+  const { t } = useTranslation();
+  const [type, setType] = useState<GoalType>('pnl');
   const [target, setTarget] = useState('');
-  const meta = GOAL_TYPES.find(g => g.type === type)!;
+  const n = parseFloat(target);
+  const label = t('pg.target', { u: t(`pg.u.${type}`) });
   return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-      <select value={type} onChange={e => setType(e.target.value as Goal['type'])} style={{ flex: 1, minWidth: 180 }}>
-        {GOAL_TYPES.map(g => <option key={g.type} value={g.type}>{g.label}</option>)}
-      </select>
-      <input type="number" value={target} onChange={e => setTarget(e.target.value)} placeholder={`Objetivo (${meta.unit})`} style={{ width: 140 }} />
-      <Button size="sm" variant="primary" onClick={() => { const t = parseFloat(target); if (!isFinite(t) || t <= 0) return; onAdd({ id: String(Date.now()), type, label: meta.label, target: t }); setTarget(''); }}>Crear</Button>
-    </div>
+    <form className="pg-goalform" onSubmit={e => { e.preventDefault(); if (n > 0) onAdd({ id: String(Date.now()), type, label: t(`pg.g.${type}`), target: n }); }}>
+      <Select aria-label={t('pg.goalType')} value={type} onChange={e => setType(e.target.value as GoalType)}>{GOAL_TYPES.map(g => <option key={g} value={g}>{t(`pg.g.${g}`)}</option>)}</Select>
+      <Input type="number" step="any" min="0" aria-label={label} placeholder={label} value={target} onChange={e => setTarget(e.target.value)} />
+      <Btn type="submit" disabled={!(n > 0)}>{t('pg.create')}</Btn>
+    </form>
   );
 }
 
 function GoalRow({ goal, trades, streak, onDelete }: { goal: Goal; trades: Trade[]; streak: number; onDelete: () => void }) {
+  const { t } = useTranslation();
   const beCountsAsWin = useSettingsStore(s => s.beCountsAsWin);
+  const sym = useSettingsStore(s => s.currencySymbol);
   const current = useMemo(() => {
-    const now = new Date();
-    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const monthTrades = trades.filter(t => t.date.startsWith(monthKey));
-    switch (goal.type) {
-      case 'pnl': return getCumulativePnL(monthTrades);
-      case 'winrate': return getWinRate(trades, beCountsAsWin);
-      case 'maxops': { const byDay: Record<string, number> = {}; monthTrades.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + 1; }); return Math.max(0, ...Object.values(byDay)); }
-      case 'streak': return streak;
-    }
+    const month = trades.filter(x => x.date.startsWith(localDateKey().slice(0, 7)));
+    if (goal.type === 'pnl') return getCumulativePnL(month);
+    if (goal.type === 'winrate') return getWinRate(trades, beCountsAsWin);
+    if (goal.type === 'streak') return streak;
+    const byDay: Record<string, number> = {};
+    month.forEach(x => { byDay[x.date] = (byDay[x.date] || 0) + 1; });
+    return Math.max(0, ...Object.values(byDay));
   }, [goal, trades, streak, beCountsAsWin]);
-  const inverted = goal.type === 'maxops';
-  const pct = inverted ? Math.max(0, Math.min(100, 100 - ((current - goal.target) / goal.target) * 100)) : Math.max(0, Math.min(100, (current / goal.target) * 100));
-  const status = pct >= 100 ? 'Conseguido' : pct >= 75 ? 'Cerca' : pct >= 40 ? 'En camino' : 'Lejos';
-  const statusColor = pct >= 100 ? 'var(--blue)' : pct >= 75 ? 'var(--warning)' : 'var(--text-secondary)';
+  const limit = goal.type === 'maxops';
+  const over = limit && current > goal.target;
+  const pct = Math.max(0, Math.min(100, (current / goal.target) * 100));
+  const status = limit ? (over ? 'over' : 'within') : pct >= 100 ? 'done' : pct >= 75 ? 'near' : pct >= 40 ? 'way' : 'far';
+  const show = (v: number) => (goal.type === 'pnl' ? fmtMoney(v, sym).replace('+', '') : `${Math.round(v)}${goal.type === 'winrate' ? '%' : ''}`);
+  const name = t(`pg.g.${goal.type}`);
   return (
-    <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '10px 14px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>{goal.label}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, color: statusColor, fontWeight: 600 }}>{status}</span>
-          <button onClick={onDelete} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 }}>×</button>
-        </div>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ flex: 1, height: 5, background: 'var(--border-subtle)', borderRadius: 3, overflow: 'hidden' }}>
-          <div style={{ width: `${pct}%`, height: '100%', background: 'var(--blue)', transition: 'width 0.3s' }} />
-        </div>
-        <span style={{ fontSize: 11, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{Math.round(current)} / {goal.target}</span>
-      </div>
+    <div className="pg-goal">
+      <div className="n-sp"><span>{name}</span><span className={`n-small ${over ? 'n-neg' : status === 'done' || status === 'within' ? 'n-pos' : 'n-mut-card'}`}>{t(`pg.s.${status}`)}</span></div>
+      <div className="pg-prog"><Bar pct={pct} negative={over} /><b>{show(current)} / {show(goal.target)}</b><Btn variant="ghost" size="sm" icon aria-label={t('pg.rmGoal', { v: name })} onClick={onDelete}><Icon name="close" size={14} /></Btn></div>
     </div>
   );
 }
 
-function buildInsights(trades: Trade[], streak: number) {
-  const out: { icon: string; title: string; desc: string }[] = [];
-  if (trades.length === 0) return out;
+function buildInsights(t: TFunction, trades: Trade[], streak: number, sym: string) {
+  const out: { icon: 'goal' | 'flame' | 'check'; title: string; desc: string }[] = [];
   const bySetup = new Map<string, Trade[]>();
-  for (const t of trades) { const k = t.setup || 'Sin setup'; if (!bySetup.has(k)) bySetup.set(k, []); bySetup.get(k)!.push(t); }
-  let bestSetup: { name: string; wr: number; n: number } | null = null;
-  for (const [name, list] of bySetup) { if (list.length < 3) continue; const wr = (list.filter(t => t.pnl > 0).length / list.length) * 100; if (!bestSetup || wr > bestSetup.wr) bestSetup = { name, wr, n: list.length }; }
-  if (bestSetup && bestSetup.wr >= 60) out.push({ icon: '🎯', title: `Tu mejor setup es ${bestSetup.name}`, desc: `${bestSetup.wr.toFixed(0)}% win rate en ${bestSetup.n} trades` });
-  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
-  const fomo = trades.filter(t => t.errorTags.includes('FOMO') && new Date(`${t.date}T00:00:00`) >= weekAgo);
-  if (fomo.length >= 2) { const pnl = fomo.reduce((s, t) => s + t.pnl, 0); out.push({ icon: '⚠️', title: `${fomo.length} trades con FOMO esta semana`, desc: `Net ${pnl >= 0 ? '+' : '-'}€${Math.abs(Math.round(pnl))} — vigila tus impulsos` }); }
-  if (streak >= 3) out.push({ icon: '✅', title: `Llevas ${streak} días siguiendo tu rutina`, desc: 'Sigue así — la consistencia es lo que separa a los rentables' });
+  for (const x of trades) if (x.setup) bySetup.set(x.setup, [...(bySetup.get(x.setup) ?? []), x]);
+  const best = [...bySetup].filter(([, l]) => l.length >= 3).map(([name, l]) => ({ name, n: l.length, wr: (l.filter(x => x.pnl > 0).length / l.length) * 100 })).sort((a, b) => b.wr - a.wr)[0];
+  if (best && best.wr >= 60) out.push({ icon: 'goal', title: t('pg.i.setup', { v: best.name }), desc: t('pg.i.setupD', { wr: best.wr.toFixed(0), n: best.n }) });
+  const weekAgo = shiftDateKey(localDateKey(), -7);
+  const fomo = trades.filter(x => x.errorTags.includes('FOMO') && x.date >= weekAgo);
+  if (fomo.length >= 2) out.push({ icon: 'flame', title: t('pg.i.fomo', { n: fomo.length }), desc: t('pg.i.fomoD', { v: fmtMoney(getCumulativePnL(fomo), sym) }) });
+  if (streak >= 3) out.push({ icon: 'check', title: t('pg.i.str', { n: streak }), desc: t('pg.i.strD') });
   return out;
 }

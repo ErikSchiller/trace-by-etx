@@ -1,351 +1,137 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from '../../i18n/i18n';
+import { dayMonth, errorLabel, sessionLabel, shortDate } from '../../i18n/labels';
 import { useUserTrades, type Trade } from '../../store/tradeStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { ProLock } from '../../components/UI/ProLock';
-import { Watermark } from '../../components/UI/Watermark';
+import { ImageLightbox } from '../../components/UI/ImageLightbox';
+import { Btn, Card, EmptyState, Input, Segmented } from '../../components/noche/ui';
+import { DirTag, TradeLine } from '../../components/noche/trade';
+import { Icon } from '../../components/noche/icons';
+import { fmtMoney } from '../Dashboard/format';
+import './replay.css';
 
-const fontHead = "var(--font)";
-const card: React.CSSProperties = {
-  background: 'var(--card)', border: '1px solid var(--border)',
-  borderRadius: 10, padding: '16px 18px', position: 'relative',
-};
+const PAGE = 40;
+type Tab = 'data' | 'notes' | 'shots';
+const price = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 5 });
 
-const SESSION_LABEL: Record<string, string> = {
-  london: 'Londres', new_york: 'Nueva York', asia: 'Asia', premarket: 'Pre-market',
-};
-const EXIT_LABEL: Record<string, string> = { sl_hit: 'SL tocado', tp_hit: 'TP tocado', manual: 'Manual' };
-const EMOJIS: Record<number, string> = { 1: '😌', 2: '🙂', 3: '😐', 4: '😟', 5: '😰' };
-
-function fmt(n: number) {
-  return `${n >= 0 ? '+' : '-'}€${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-}
-
-/* Deterministic pseudo-random from a string seed */
+/* Deterministic pseudo-random, so a trade always draws the same candles. */
 function seededRandom(seed: string) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (Math.imul(31, h) + seed.charCodeAt(i)) | 0;
-  return () => {
-    h = (Math.imul(48271, h) + 1) % 2147483647;
-    return (h & 0x7fffffff) / 2147483647;
-  };
+  return () => { h = (Math.imul(48271, h) + 1) % 2147483647; return (h & 0x7fffffff) / 2147483647; };
 }
 
-/* Mock candle chart representing the trade visually */
+/** Candles are illustrative (TRACE has no market data); entry, exit and stop are real. */
 function CandleChart({ trade }: { trade: Trade }) {
-  const W = 640, H = 280, N = 24;
-  const rand = seededRandom(trade.id);
-  const isLong = trade.direction === 'long';
-  const entry = trade.entryPrice, exit = trade.exitPrice;
-  const lo = Math.min(entry, exit), hi = Math.max(entry, exit);
-  const pad = Math.max((hi - lo) * 0.6, Math.abs(entry) * 0.002 || 1);
-  const min = lo - pad, max = hi + pad;
-  const y = (p: number) => H - 30 - ((p - min) / (max - min)) * (H - 60);
-
-  // Generate candles: drift from entry-ish to exit-ish
-  const entryIdx = 6, exitIdx = 18;
-  const candles: { o: number; c: number; h: number; l: number }[] = [];
-  let price = entry + (rand() - 0.5) * pad * 0.8;
-  for (let i = 0; i < N; i++) {
-    let target = price;
-    if (i < entryIdx) target = entry + (rand() - 0.5) * pad * 0.5;
-    else if (i <= exitIdx) {
-      const prog = (i - entryIdx) / (exitIdx - entryIdx);
-      target = entry + (exit - entry) * prog + (rand() - 0.5) * pad * 0.35;
-    } else target = exit + (rand() - 0.5) * pad * 0.4;
-    const o = price;
-    const c = target;
-    const wick = pad * 0.18;
-    candles.push({ o, c, h: Math.max(o, c) + rand() * wick, l: Math.min(o, c) - rand() * wick });
-    price = c;
-  }
-
-  const cw = (W - 60) / N;
+  const { t } = useTranslation();
+  const W = 700, H = 320, N = 24, IN = 6, OUT = 18;
+  const { entryPrice: entry, exitPrice: exit, stopLoss: sl } = trade;
+  const pad = Math.max(Math.abs(exit - entry) * 0.6, Math.abs(entry) * 0.0005 || 1);
+  const min = Math.min(entry, exit) - pad, max = Math.max(entry, exit) + pad;
+  const y = (p: number) => H - 26 - ((p - min) / (max - min)) * (H - 52);
+  const candles = useMemo(() => {
+    const rand = seededRandom(trade.id);
+    let last = entry + (rand() - 0.5) * pad * 0.8;
+    return Array.from({ length: N }, (_, i) => {
+      const o = last;
+      const c = i < IN ? entry + (rand() - 0.5) * pad * 0.5 : i <= OUT ? entry + (exit - entry) * ((i - IN) / (OUT - IN)) + (rand() - 0.5) * pad * 0.35 : exit + (rand() - 0.5) * pad * 0.4;
+      last = c;
+      return { o, c, h: Math.max(o, c) + rand() * pad * 0.18, l: Math.min(o, c) - rand() * pad * 0.18 };
+    });
+  }, [trade.id, entry, exit, pad]);
+  const cw = W / N, x = (i: number) => i * cw + cw / 2;
+  const win = trade.pnl >= 0;
+  const level = (p: number, label: string, tone: 'win' | 'loss', right?: boolean) => <span className="rpl-lvl" data-tone={tone} data-right={right || undefined} style={{ top: `${(y(p) / H) * 100}%` }}>{label} {price(p)}</span>;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
-      {/* grid */}
-      {[0.25, 0.5, 0.75].map(p => (
-        <line key={p} x1={0} x2={W} y1={30 + p * (H - 60)} y2={30 + p * (H - 60)} stroke="rgba(255,255,255,0.04)" strokeDasharray="3 5" />
-      ))}
-      {/* candles */}
-      {candles.map((c, i) => {
-        const x = 30 + i * cw + cw / 2;
-        const up = c.c >= c.o;
-        const color = up ? '#4f8fff' : '#ef4444';
-        return (
-          <g key={i}>
-            <line x1={x} x2={x} y1={y(c.h)} y2={y(c.l)} stroke={color} strokeWidth={1} />
-            <rect
-              x={x - cw * 0.3} width={cw * 0.6}
-              y={y(Math.max(c.o, c.c))} height={Math.max(2, Math.abs(y(c.o) - y(c.c)))}
-              fill={color} rx={1}
-            />
-          </g>
-        );
-      })}
-      {/* entry line */}
-      <line x1={0} x2={W} y1={y(entry)} y2={y(entry)} stroke="#4f8fff" strokeWidth={1} strokeDasharray="4 4" opacity={0.7} />
-      <circle cx={30 + entryIdx * cw + cw / 2} cy={y(entry)} r={4} fill="#4f8fff" />
-      <text x={W - 6} y={y(entry) - 5} textAnchor="end" fontSize={10} fill="#4f8fff" fontFamily="var(--font)">
-        Entrada €{entry.toLocaleString('en-US')}
-      </text>
-      {/* exit line */}
-      <line x1={0} x2={W} y1={y(exit)} y2={y(exit)} stroke={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} strokeWidth={1} strokeDasharray="4 4" opacity={0.7} />
-      <circle cx={30 + exitIdx * cw + cw / 2} cy={y(exit)} r={4} fill={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} />
-      <text x={W - 6} y={y(exit) - 5} textAnchor="end" fontSize={10} fill={trade.pnl >= 0 ? '#4f8fff' : '#ef4444'} fontFamily="var(--font)">
-        Salida €{exit.toLocaleString('en-US')}
-      </text>
-      {/* SL if set */}
-      {trade.stopLoss > 0 && trade.stopLoss > min && trade.stopLoss < max && (
-        <>
-          <line x1={0} x2={W} y1={y(trade.stopLoss)} y2={y(trade.stopLoss)} stroke="#ef4444" strokeWidth={1} strokeDasharray="2 4" opacity={0.5} />
-          <text x={6} y={y(trade.stopLoss) - 4} fontSize={9} fill="#ef4444" fontFamily="var(--font)">SL €{trade.stopLoss}</text>
-        </>
-      )}
-      {/* direction marker */}
-      <text x={6} y={20} fontSize={10} fill={isLong ? '#4f8fff' : '#ef4444'} fontFamily="var(--font)" fontWeight={700}>
-        {isLong ? '▲ LONG' : '▼ SHORT'}
-      </text>
-    </svg>
+    <figure className="rpl-chart">
+      <div>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('rpl.aria', { a: trade.asset, e: price(entry), x: price(exit) })}>
+          {candles.map((c, i) => <g key={i} className={c.c >= c.o ? 'rpl-up' : 'rpl-dn'}><line x1={x(i)} x2={x(i)} y1={y(c.h)} y2={y(c.l)} /><rect x={x(i) - cw * 0.28} width={cw * 0.56} y={y(Math.max(c.o, c.c))} height={Math.max(2, Math.abs(y(c.o) - y(c.c)))} rx={2} /></g>)}
+          <line x2={W} y1={y(entry)} y2={y(entry)} className="rpl-l" />
+          <line x2={W} y1={y(exit)} y2={y(exit)} className={`rpl-l ${win ? '' : 'rpl-l--neg'}`} />
+          {sl > min && sl < max && <line x2={W} y1={y(sl)} y2={y(sl)} className="rpl-l rpl-l--neg" />}
+          <path d={`M${x(IN)} ${y(entry)}L${x(OUT)} ${y(exit)}`} className={`rpl-move ${win ? '' : 'rpl-l--neg'}`} />
+          <circle cx={x(IN)} cy={y(entry)} r={6} className="rpl-dot" /><circle cx={x(OUT)} cy={y(exit)} r={6} className="rpl-dot" />
+        </svg>
+        {level(entry, t('rpl.entry'), 'win')}
+        {level(exit, t('rpl.exit'), win ? 'win' : 'loss', true)}
+        {sl > min && sl < max && level(sl, 'SL', 'loss')}
+      </div>
+      <figcaption className="n-mut-card n-small">{t('rpl.note')}</figcaption>
+    </figure>
   );
 }
 
 export default function Replay() {
+  const { t } = useTranslation();
   const trades = useUserTrades();
-  const [searchParams] = useSearchParams();
-  const preselect = searchParams.get('trade');
-
-  const [selectedId, setSelectedId] = useState<string | null>(preselect);
+  const sym = useSettingsStore(s => s.currencySymbol);
+  const [params] = useSearchParams();
+  const [id, setId] = useState<string | null>(params.get('trade'));
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'datos' | 'notas' | 'capturas'>('datos');
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [tab, setTab] = useState<Tab>('data');
+  const [shot, setShot] = useState<number | null>(null);
 
-  const filtered = useMemo(() => {
-    let list = trades;
-    if (search.trim()) {
-      const q = search.trim().toUpperCase();
-      list = list.filter(t => t.asset.includes(q));
-    }
-    return list;
-  }, [trades, search]);
-
-  const selected = trades.find(t => t.id === selectedId) ?? null;
-  const idx = selected ? filtered.findIndex(t => t.id === selected.id) : -1;
-
-  const go = (delta: number) => {
-    const next = filtered[idx + delta];
-    if (next) { setSelectedId(next.id); setTab('datos'); }
-  };
+  const list = useMemo(() => { const q = search.trim().toUpperCase(); return q ? trades.filter(x => x.asset.toUpperCase().includes(q)) : trades; }, [trades, search]);
+  const sel = trades.find(x => x.id === id) ?? null;
+  const at = sel ? list.findIndex(x => x.id === sel.id) : -1;
+  const open = (next?: Trade) => { if (next) { setId(next.id); setTab('data'); } };
 
   return (
-    <ProLock feature="Trade Replay" description="Revive y analiza cada operación visualmente">
-      <div style={{ display: 'flex', minHeight: '100%' }}>
-        {/* LEFT — trade list */}
-        <div style={{
-          width: 260, flexShrink: 0, background: 'var(--bg2)',
-          borderRight: '1px solid var(--border)', padding: 12,
-          display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto',
-        }}>
-          <input
-            value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Buscar activo…"
-            style={{ width: '100%' }}
-          />
-          {filtered.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#33334a', textAlign: 'center', padding: 20 }}>
-              Sin operaciones
-            </div>
-          ) : filtered.map(t => {
-            const active = t.id === selectedId;
-            return (
-              <button
-                key={t.id} onClick={() => { setSelectedId(t.id); setTab('datos'); }}
-                style={{
-                  textAlign: 'left', background: active ? 'rgba(79,143,255,0.06)' : 'var(--card)',
-                  border: '1px solid', borderColor: active ? 'var(--blue)' : 'var(--border)',
-                  borderRadius: 8, padding: '10px 12px', cursor: 'pointer',
-                  fontFamily: "var(--font)",
-                }}
-              >
-                <div style={{ fontSize: 10, color: '#4a4a60' }}>{t.date} · {t.time}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
-                  <span style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>{t.asset}</span>
-                  <span style={{
-                    fontSize: 9, padding: '1px 6px', borderRadius: 4, fontWeight: 700,
-                    background: t.direction === 'long' ? 'rgba(79,143,255,0.1)' : 'rgba(239,68,68,0.1)',
-                    color: t.direction === 'long' ? 'var(--blue)' : 'var(--red)',
-                  }}>{t.direction.toUpperCase()}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: t.pnl >= 0 ? 'var(--blue)' : 'var(--red)' }}>{fmt(t.pnl)}</span>
-                  {t.setup && <span style={{ fontSize: 9, color: 'var(--blue)', background: 'rgba(79,143,255,0.06)', border: '1px solid rgba(79,143,255,0.15)', padding: '1px 7px', borderRadius: 10 }}>{t.setup}</span>}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+    <ProLock feature={t('rpl.lock')} description={t('rpl.lockText')}>
+      <div className="rpl" data-open={!!sel || undefined}>
+        <Card as="section" index={1} className="rpl-list" aria-label={t('rpl.list')}>
+          <Input type="search" aria-label={t('rpl.search')} placeholder={t('rpl.search')} value={search} onChange={e => { setSearch(e.target.value); setLimit(PAGE); }} />
+          {list.length === 0 && <EmptyState title={t('rpl.none')} text={trades.length ? undefined : t('rpl.noneText')} action={trades.length === 0 && <Btn variant="secondary" size="sm" onClick={() => window.dispatchEvent(new CustomEvent('trace:open-add-trade'))}>{t('gal.add')}</Btn>} />}
+          <div className="rpl-rows">{list.slice(0, limit).map(x => <div key={x.id} data-on={x.id === id || undefined}><TradeLine trade={x} symbol={sym} when={dayMonth(x.date)} onOpen={() => open(x)} /></div>)}</div>
+          {list.length > limit && <Btn variant="ghost" block onClick={() => setLimit(n => n + PAGE)}>{t('rpl.more')}</Btn>}
+        </Card>
 
-        {/* RIGHT — viewer */}
-        <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {!selected ? (
-            <div style={{ ...card, padding: 60, textAlign: 'center', marginTop: 40 }}>
-              <div style={{ fontSize: 30, marginBottom: 12 }}>▶</div>
-              <div style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '1rem', color: '#fff', marginBottom: 6 }}>
-                Selecciona una operación para reproducirla
-              </div>
-              <div style={{ fontSize: 13, color: '#4a4a60' }}>
-                Elige un trade de la lista para ver su replay visual.
-              </div>
-            </div>
-          ) : (
+        <div className="rpl-main">
+          {!sel ? <Card index={2}><EmptyState icon={<Icon name="replay" size={24} />} title={t('rpl.pickT')} text={t('rpl.pickD')} /></Card> : (
             <>
-              {/* Toolbar */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.4rem', color: '#fff' }}>{selected.asset}</span>
-                <span style={{
-                  fontSize: 11, padding: '3px 10px', borderRadius: 5, fontWeight: 700,
-                  background: selected.direction === 'long' ? 'rgba(79,143,255,0.1)' : 'rgba(239,68,68,0.1)',
-                  color: selected.direction === 'long' ? 'var(--blue)' : 'var(--red)',
-                }}>{selected.direction.toUpperCase()}</span>
-                <span style={{ fontSize: 12, color: '#4a4a60' }}>{selected.date} · {selected.time}</span>
-                <span style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.1rem', color: selected.pnl >= 0 ? 'var(--blue)' : 'var(--red)' }}>
-                  {fmt(selected.pnl)}
-                </span>
-                <span style={{ fontSize: 12, color: '#888898' }}>R:R {selected.realRR.toFixed(2)}</span>
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-                  <button onClick={() => go(1)} disabled={idx >= filtered.length - 1} style={navBtn(idx >= filtered.length - 1)}>← Anterior</button>
-                  <button onClick={() => go(-1)} disabled={idx <= 0} style={navBtn(idx <= 0)}>Siguiente →</button>
-                </div>
-              </div>
-
-              {/* Chart */}
-              <div style={card}>
-                {selected.inputMode === 'direct' ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                    <div style={{ fontSize: 26, marginBottom: 10 }}>⚡</div>
-                    <div style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '1rem', color: '#fff', marginBottom: 6 }}>
-                      Operación en modo PnL directo
-                    </div>
-                    <div style={{ fontSize: 13, color: '#4a4a60', marginBottom: 14 }}>
-                      No hay precios de entrada/salida para reconstruir el gráfico.
-                    </div>
-                    <div style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '2rem', color: selected.pnl >= 0 ? 'var(--blue)' : 'var(--red)' }}>
-                      {fmt(selected.pnl)}
-                    </div>
+              <Card index={2} as="section" aria-label={sel.asset}>
+                <div className="rpl-head">
+                  <Btn variant="ghost" size="sm" className="rpl-back" onClick={() => setId(null)}><Icon name="chevron" size={16} className="n-icon n-rot-l" />{t('rpl.back')}</Btn>
+                  <div className="rpl-id"><h2>{sel.asset}</h2><DirTag direction={sel.direction} /><span className="n-mut-card">{shortDate(sel.date)}, {sel.time}</span></div>
+                  <div className="rpl-nav">
+                    <Btn variant="ghost" size="sm" disabled={at < 0 || at >= list.length - 1} onClick={() => open(list[at + 1])}>{t('rpl.prev')}</Btn>
+                    <Btn variant="ghost" size="sm" disabled={at <= 0} onClick={() => open(list[at - 1])}>{t('rpl.next')}</Btn>
                   </div>
-                ) : (
+                </div>
+                <p className="rpl-pnl"><b className={sel.pnl >= 0 ? 'n-pos' : 'n-neg'}>{fmtMoney(sel.pnl, sym)}</b><span className="n-mut-card">R:R {(sel.realRR ?? 0).toFixed(2)}</span></p>
+                {sel.inputMode === 'direct' ? <EmptyState title={t('rpl.directT')} text={t('rpl.directD')} /> : (
                   <>
-                    <CandleChart trade={selected} />
-                    {/* Timeline */}
-                    <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {[
-                        { t: selected.time, txt: `Entrada en €${selected.entryPrice.toLocaleString('en-US')}`, c: 'var(--blue)' },
-                        { t: '—', txt: `PnL flotante: ${fmt(selected.grossPnl)}`, c: '#888898' },
-                        { t: '—', txt: `Salida en €${selected.exitPrice.toLocaleString('en-US')} (${EXIT_LABEL[selected.exitType]})`, c: selected.pnl >= 0 ? 'var(--blue)' : 'var(--red)' },
-                      ].map((r, i) => (
-                        <div key={i} style={{ display: 'flex', gap: 12, fontSize: 12 }}>
-                          <span style={{ color: '#33334a', width: 44 }}>{r.t}</span>
-                          <span style={{ color: r.c }}>{r.txt}</span>
-                        </div>
-                      ))}
-                    </div>
+                    <CandleChart trade={sel} />
+                    <ol className="rpl-steps">
+                      <li><span className="n-mut-card">{sel.time}</span>{t('rpl.entry')} <b>{price(sel.entryPrice)}</b></li>
+                      <li><span className="n-mut-card">{t('rpl.float')}</span><b className={sel.grossPnl >= 0 ? 'n-pos' : 'n-neg'}>{fmtMoney(sel.grossPnl, sym)}</b></li>
+                      <li><span className="n-mut-card">{t(`lbl.exit.${sel.exitType}`)}</span>{t('rpl.exit')} <b>{price(sel.exitPrice)}</b></li>
+                    </ol>
                   </>
                 )}
-                <Watermark />
-              </div>
-
-              {/* Detail tabs */}
-              <div style={card}>
-                <div style={{ display: 'flex', gap: 4, marginBottom: 14, borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
-                  {([['datos', 'Datos'], ['notas', 'Notas'], ['capturas', 'Capturas']] as const).map(([id, l]) => (
-                    <button key={id} onClick={() => setTab(id)} style={{
-                      background: tab === id ? 'rgba(79,143,255,0.1)' : 'transparent',
-                      color: tab === id ? 'var(--blue)' : '#4a4a60',
-                      border: 'none', borderRadius: 6, padding: '5px 14px',
-                      fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                    }}>{l}</button>
-                  ))}
-                </div>
-
-                {tab === 'datos' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                    {[
-                      ['Setup', selected.setup || '—'],
-                      ['Sesión', SESSION_LABEL[selected.session]],
-                      ['Estado emocional', EMOJIS[selected.emotionalState]],
-                      ['Según plan', selected.isPlanBased ? 'Sí' : 'No'],
-                      ['Tipo salida', EXIT_LABEL[selected.exitType]],
-                      ['Comisión', `€${selected.commission.toFixed(2)}`],
-                      ['R:R real', selected.realRR.toFixed(2)],
-                      ['Tamaño', String(selected.positionSize)],
-                    ].map(([l, v]) => (
-                      <div key={l} style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 6, padding: '8px 10px' }}>
-                        <div style={{ fontSize: 9, color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{l}</div>
-                        <div style={{ fontSize: 13, color: '#fff', marginTop: 3 }}>{v}</div>
-                      </div>
-                    ))}
-                    {selected.errorTags.length > 0 && (
-                      <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                        {selected.errorTags.map(tag => (
-                          <span key={tag} style={{ background: 'rgba(239,68,68,0.07)', color: 'var(--red)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '3px 10px', fontSize: 11 }}>{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+              </Card>
+              <Card index={3}>
+                <Segmented<Tab> inner aria-label={sel.asset} value={tab} onChange={setTab} options={(['data', 'notes', 'shots'] as const).map(v => ({ value: v, label: t(`rpl.tab.${v}`) }))} />
+                {tab === 'data' && (
+                  <>
+                    <dl className="rpl-facts">
+                      {([['setup', sel.setup || '—'], ['session', sessionLabel(t, sel.session)], ['mood', t(`lbl.mood.${sel.emotionalState}`)], ['plan', t(sel.isPlanBased ? 'rpl.yes' : 'rpl.no')], ['exit', t(`lbl.exit.${sel.exitType}`)], ['fee', `${sym}${(sel.commission ?? 0).toFixed(2)}`], ['rr', (sel.realRR ?? 0).toFixed(2)], ['size', String(sel.positionSize)]] as [string, string][]).map(([k, v]) => <div key={k}><dt>{t(`rpl.f.${k}`)}</dt><dd>{v}</dd></div>)}
+                    </dl>
+                    {sel.errorTags.length > 0 && <div className="n-chips">{sel.errorTags.map(x => <span key={x} className="n-tag" data-tone="loss">{errorLabel(t, x)}</span>)}</div>}
+                  </>
                 )}
-
-                {tab === 'notas' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div>
-                      <div style={{ fontSize: 10, color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Razón de entrada</div>
-                      <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 6, padding: 12, fontSize: 13, color: selected.entryReason ? '#e0e0e8' : '#33334a' }}>
-                        {selected.entryReason || 'Sin razón registrada'}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 10, color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Notas post-trade</div>
-                      <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 6, padding: 12, fontSize: 13, color: selected.postTradeNotes ? '#e0e0e8' : '#33334a' }}>
-                        {selected.postTradeNotes || 'Sin notas'}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {tab === 'capturas' && (
-                  selected.screenshots.length === 0 ? (
-                    <div style={{ fontSize: 12, color: '#33334a', padding: 16, textAlign: 'center' }}>Sin capturas para este trade</div>
-                  ) : (
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                      {selected.screenshots.map((src, i) => (
-                        <img key={i} src={src} alt="" onClick={() => setLightbox(src)}
-                          style={{ width: 160, height: 100, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)', cursor: 'zoom-in' }} />
-                      ))}
-                    </div>
-                  )
-                )}
-              </div>
+                {tab === 'notes' && ([['reason', sel.entryReason, 'noReason'], ['post', sel.postTradeNotes, 'noPost']] as const).map(([k, v, none]) => <div key={k} className="rpl-note"><h3 className="n-field-label">{t(`rpl.${k}`)}</h3><p className={v ? '' : 'n-mut-card'}>{v || t(`rpl.${none}`)}</p></div>)}
+                {tab === 'shots' && (sel.screenshots.length === 0 ? <EmptyState title={t('rpl.noShots')} /> : <div className="rpl-shots">{sel.screenshots.map((src, i) => <button key={i} type="button" aria-label={t('rpl.shot', { n: i + 1 })} onClick={() => setShot(i)}><img src={src} alt="" /></button>)}</div>)}
+              </Card>
             </>
           )}
         </div>
-
-        {lightbox && (
-          <div onClick={() => setLightbox(null)} style={{
-            position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.85)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-out',
-          }}>
-            <img src={lightbox} alt="" style={{ maxWidth: '90vw', maxHeight: '90vh', borderRadius: 8 }} />
-          </div>
-        )}
       </div>
+      {sel && shot !== null && <ImageLightbox images={sel.screenshots} initialIndex={shot} isOpen onClose={() => setShot(null)} caption={sel.asset} />}
     </ProLock>
   );
-}
-
-function navBtn(disabled: boolean): React.CSSProperties {
-  return {
-    background: 'transparent', border: '1px solid var(--border)',
-    color: disabled ? '#33334a' : '#888898',
-    borderRadius: 6, padding: '5px 12px', fontSize: 12,
-    cursor: disabled ? 'default' : 'pointer',
-    fontFamily: "var(--font)",
-  };
 }

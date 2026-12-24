@@ -22,7 +22,7 @@ interface CardProps {
   style?: CSSProperties;
   /** No blur — for cards that can be many on screen (lists of cards). */
   flat?: boolean;
-  as?: 'div' | 'section' | 'article' | 'li';
+  as?: 'div' | 'section' | 'article' | 'li' | 'nav';
   id?: string;
   'aria-label'?: string;
 }

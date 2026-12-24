@@ -1,0 +1,10 @@
+.gal-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.gal { --w: 216px; display: grid; grid-template-columns: repeat(auto-fill, var(--w)); gap: 28px 22px; justify-content: space-between; align-items: end; }
+/* The cards are drawn at 1080 px and only scaled here; their design is not touched. */
+.gal-card { display: block; position: relative; width: var(--w); height: calc(var(--w) * 16 / 9); padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: #0a1328; cursor: pointer; box-shadow: var(--shadow); transition: transform .5s var(--ease); }
+.gal-card[data-format='square'] { height: var(--w); }
+.gal-card:hover { transform: translateY(-5px); }
+.gal-card > span { position: absolute; top: 0; left: 0; text-align: left; transform: scale(calc(216 / 1080)); transform-origin: top left; pointer-events: none; }
+.gal-item > .n-sp { margin-top: 10px; font-size: 15px; }
+@media (max-width: 899px) { .gal-bar { flex-wrap: wrap; gap: 10px 16px; } .gal { --w: 168px; gap: 22px 12px; } .gal-card > span { transform: scale(calc(168 / 1080)); } .gal-item > .n-sp { flex-wrap: wrap; } .gal-item .n-link { min-height: 44px; } }
+@media (max-width: 379px) { .gal { justify-content: center; } }

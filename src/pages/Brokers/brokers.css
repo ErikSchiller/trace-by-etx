@@ -1,0 +1,5 @@
+.brk-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+.brk-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.brk-list li:nth-child(-n+2) { border-top: 0; }
+.brk-list li div { display: grid; gap: 2px; }
+@media (max-width: 899px) { .brk-list { grid-template-columns: 1fr; } .brk-list li:nth-child(2) { border-top: 1px solid var(--line); } .brk-list .n-btn { height: 44px; } }

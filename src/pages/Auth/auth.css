@@ -1,0 +1,28 @@
+.au { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 40px 16px; }
+.au-logo { margin-bottom: 10px; }
+.au-card.n-card { width: min(440px, 100%); padding: 32px; }
+.au-card h1 { font-size: 28px; margin: 0 0 6px; }
+.au-form { display: grid; gap: 16px; margin-top: 24px; }
+.au-form .n-btn { margin-top: 8px; }
+.au-err { margin: 6px 0 0; font-size: 14px; color: var(--red-text); }
+.au-foot { margin: 0; } .au a.n-link { display: inline-flex; align-items: center; min-height: 32px; }
+.au-forgot { justify-self: end; margin-top: -8px; }
+@media (max-width: 899px) { .au-card.n-card { padding: 24px 20px; } .au a.n-link { min-height: 44px; } }
+
+.ob { display: flex; flex-direction: column; min-height: 100dvh; padding: 24px clamp(16px, 4vw, 40px) 40px; }
+.ob-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ob-bar { position: fixed; inset: 0 0 auto; height: 4px; z-index: 5; }
+.ob-bar i { display: block; height: 100%; background: var(--blue); transform-origin: left; transition: transform .7s var(--ease); }
+.ob-main { flex: 1; display: grid; place-items: center; padding: 28px 0; }
+.ob-step { width: min(620px, 100%); text-align: center; }
+.ob-step[data-two] { width: min(780px, 100%); }
+.ob-step h1 { font-size: clamp(28px, 4.2vw, 44px); font-weight: 500; letter-spacing: -.02em; line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
+.ob-step > p { max-width: 54ch; margin: 0 auto; }
+.ob-opts { display: grid; gap: 10px; margin: 28px 0; }
+.ob-step[data-two] .ob-opts { grid-template-columns: 1fr 1fr; }
+.ob-opts button { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 14px 20px; border: 0; border-radius: 20px; background: rgba(8,16,36,.66); box-shadow: inset 0 1px 0 var(--edge); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .3s; }
+.ob-opts button:hover { background: rgba(18,34,72,.78); }
+.ob-opts button[aria-checked='true'], .ob-opts button[aria-pressed='true'] { background: rgba(38,78,160,.72); }
+.ob-opts b { display: block; font-size: 17px; font-weight: 600; } .ob-opts small { font-size: 15px; color: var(--mut); }
+.ob-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+@media (max-width: 699px) { .ob-step[data-two] .ob-opts { grid-template-columns: 1fr; } .ob-main { place-items: start center; } }

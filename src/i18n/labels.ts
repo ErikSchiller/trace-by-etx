@@ -13,10 +13,17 @@ const lookup = (t: TFunction, key: string, value: string): string => {
 export const errorLabel = (t: TFunction, tag: string) => lookup(t, 'lbl.err', tag);
 /** Default checklist/rule texts are seeded in Spanish; user texts pass through. */
 export const templateLabel = (t: TFunction, text: string) => lookup(t, 'lbl.tpl', text);
-/** Default collections, note templates and sample goals are written in Spanish; the user's own texts pass through. */
 /** Affiliate offers are written in Spanish in config/affiliates.ts. */
 export const affiliateText = (t: TFunction, text: string) => lookup(t, 'pf.aff.offer', text).replace('de descuento', t('pf.aff.off'));
+/** Default collections, note templates and sample goals are written in Spanish; the user's own texts pass through. */
 export const notebookText = (t: TFunction, text: string) => lookup(t, 'nb.text', text);
+/** Routine templates and suggested habits, same rule. */
+export const routineText = (t: TFunction, text: string) => lookup(t, 'pg.txt', text);
+/** Onboarding options and sign-in errors: stored or thrown in Spanish. */
+export const onboardingText = (t: TFunction, text: string) => lookup(t, 'ob.o', text);
+export const authError = (t: TFunction, text: string) => lookup(t, 'au.msg', text);
+/** Undo messages are written by the stores in Spanish. */
+export const undoText = (t: TFunction, text: string) => lookup(t, 'undoMsg', text);
 export const sessionLabel = (t: TFunction, s: string) => lookup(t, 'lbl.session', s);
 export const directionLabel = (t: TFunction, d: string) => lookup(t, 'lbl.dir', d);
 

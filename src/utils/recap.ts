@@ -3,14 +3,13 @@ import type { Trade, Session } from '../store/tradeStore';
 import type { Note } from '../store/notebookStore';
 import type { Routine } from '../store/routineStore';
 
-const SESSION_LABEL: Record<Session, string> = {
-  london: 'sesión de Londres',
-  new_york: 'sesión de Nueva York',
-  asia: 'sesión asiática',
-  premarket: 'premarket',
-};
-
 export interface RecapDay { date: string; pnl: number; count: number; routineDone: number }
+
+export type RecapInsight =
+  | { kind: 'session'; session: Session; n: number; total: number }
+  | { kind: 'setup'; name: string; net: number; n: number }
+  | { kind: 'tag'; name: string; n: number }
+  | { kind: 'routine'; n: number };
 
 export interface RecapData {
   fromDate: string;
@@ -27,7 +26,7 @@ export interface RecapData {
   winRate: number;
   profitFactor: number;
   avgWL: number;
-  insights: string[];
+  insights: RecapInsight[];
   routineTotal: number;
   days: RecapDay[];
 }
@@ -111,29 +110,29 @@ export function computeWeeklyRecap({ trades, routine, completions, beCountsAsWin
   });
 
   // Insights (only bullets with real data)
-  const insights: string[] = [];
+  const insights: RecapInsight[] = [];
   if (week.length > 0) {
     const bySession = new Map<Session, number>();
     for (const t of week) bySession.set(t.session, (bySession.get(t.session) ?? 0) + 1);
     let domSession: Session | null = null; let domCount = 0;
     for (const [s, c] of bySession) if (c > domCount) { domSession = s; domCount = c; }
-    if (domSession && domCount >= 2) insights.push(`Operaste principalmente en ${SESSION_LABEL[domSession]} (${domCount} de ${week.length} ops)`);
+    if (domSession && domCount >= 2) insights.push({ kind: 'session', session: domSession, n: domCount, total: week.length });
 
     const bySetup = new Map<string, { net: number; n: number }>();
-    for (const t of week) { const k = t.setup || 'Sin setup'; const cur = bySetup.get(k) ?? { net: 0, n: 0 }; cur.net += t.pnl; cur.n += 1; bySetup.set(k, cur); }
+    for (const t of week) { const k = t.setup || ''; const cur = bySetup.get(k) ?? { net: 0, n: 0 }; cur.net += t.pnl; cur.n += 1; bySetup.set(k, cur); }
     let bestSetup: { name: string; net: number; n: number } | null = null;
     for (const [name, v] of bySetup) if (v.n >= 2 && (!bestSetup || v.net > bestSetup.net)) bestSetup = { name, ...v };
-    if (bestSetup && bestSetup.net > 0) insights.push(`Tu mejor setup esta semana: ${bestSetup.name} con +$${Math.round(bestSetup.net).toLocaleString('en-US')} en ${bestSetup.n} trades`);
+    if (bestSetup && bestSetup.net > 0) insights.push({ kind: 'setup', ...bestSetup });
 
     const byTag = new Map<string, number>();
     for (const t of week) for (const tag of t.errorTags ?? []) byTag.set(tag, (byTag.get(tag) ?? 0) + 1);
     let topTag: string | null = null; let topTagN = 0;
     for (const [tag, n] of byTag) if (n > topTagN) { topTag = tag; topTagN = n; }
-    if (topTag && topTagN >= 2) insights.push(`Tag de error más frecuente: ${topTag} en ${topTagN} trades`);
+    if (topTag && topTagN >= 2) insights.push({ kind: 'tag', name: topTag, n: topTagN });
   }
   if (routine && routineTotal > 0) {
     const full = days.filter(d => d.routineDone >= routineTotal).length;
-    insights.push(`Cumpliste tu checklist ${full}/7 días esta semana`);
+    insights.push({ kind: 'routine', n: full });
   }
 
   return {

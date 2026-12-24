@@ -45,10 +45,10 @@ export const ROUTES: RouteMeta[] = [
   { path: '/progress', dock: 'rep', titleKey: 'nav.progress', subtitleKey: 'pages.progress.sub', cam: 'rep' },
   { path: '/simulator', dock: 'rep', titleKey: 'nav.simulator', subtitleKey: 'pages.simulator.sub', cam: 'rep' },
   { path: '/notebook', dock: 'note', titleKey: 'nav.notebook', subtitleKey: 'pages.notebook.sub', cam: 'note' },
-  { path: '/replay', dock: 'more', titleKey: 'nav.replay', subtitleKey: 'pages.replay.sub', cam: 'replay', fill: true },
+  { path: '/replay', dock: 'more', titleKey: 'nav.replay', subtitleKey: 'pages.replay.sub', cam: 'replay' },
   { path: '/gallery', dock: 'more', titleKey: 'nav.pnlCards', subtitleKey: 'pages.gallery.sub', cam: 'gallery' },
   { path: '/brokers', dock: 'more', titleKey: 'nav.brokers', subtitleKey: 'pages.brokers.sub', cam: 'brokers' },
-  { path: '/settings', dock: 'more', titleKey: 'nav.settings', subtitleKey: 'pages.settings.sub', cam: 'settings', fill: true },
+  { path: '/settings', dock: 'more', titleKey: 'nav.settings', subtitleKey: 'pages.settings.sub', cam: 'settings' },
 ];
 
 /** Dock items, left to right. `to` is where a click goes; `group` lists the
