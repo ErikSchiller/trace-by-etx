@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRACE: el journal para cuentas de fondeo</title>
+<meta name="claude:search" content="Página de inicio de un journal de trading en español para cuentas de prop firms. Montaña nocturna de fondo que se recorre con el scroll, demo interactiva de la app dentro de la página, ruta de fase 1 a payout, reportes que se pueden tocar, tres aspectos visuales, precios y preguntas frecuentes.">
+<style>
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Syne;src:url(syne.woff2) format("woff2");font-weight:800;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html{background:#05070d;scroll-behavior:smooth;scroll-padding-top:96px}
+body{--e:cubic-bezier(.16,1,.3,1);--ink:#f4f7fd;--mut:#b9c5dc;--g:rgba(11,17,34,.6);--g2:rgba(150,180,255,.09);--ln:rgba(160,190,255,.15);--hi:rgba(190,212,255,.17);--gink:#f4f7fd;--gmut:#aab6ce;--blue:#7dacff;--fill:#4f8fff;--on:#04112b;--red:#ff8585;--rf:#ef4444;--act:#f4f7fd;--acti:#0a1020;--veil:3,6,16;--deep:.66;--sh:0 24px 60px -20px rgba(0,4,20,.6);
+margin:0;font:17px/1.6 Onest,system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:color .6s}
+body.niebla{--ink:#0b1120;--mut:#3d475b;--g:rgba(255,255,255,.74);--g2:rgba(15,25,50,.06);--ln:rgba(15,25,50,.12);--hi:#fff;--gink:#0b1120;--gmut:#4d586e;--blue:#1b5fe0;--fill:#2b6df0;--on:#fff;--red:#c62f3b;--rf:#dc4450;--act:#0f1524;--acti:#fff;--veil:238,241,247;--deep:.72;--sh:0 24px 50px -24px rgba(30,45,80,.32)}
+body.cristal{--ink:#fff;--mut:#dbe8ff;--g:linear-gradient(140deg,rgba(236,244,255,.92),rgba(200,219,250,.84));--g2:rgba(20,50,120,.09);--ln:rgba(20,50,120,.16);--hi:rgba(255,255,255,.75);--gink:#08142e;--gmut:#33446a;--blue:#1451cf;--fill:#2f78ff;--on:#fff;--red:#b8232f;--rf:#e04552;--act:#0a1630;--acti:#fff;--veil:6,28,96;--deep:.68}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1{font-size:clamp(42px,5.4vw,78px);font-weight:500;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(34px,4.2vw,58px);font-weight:500;letter-spacing:-.04em;line-height:1.06;text-wrap:balance}
+h3{font-size:20px;font-weight:600;letter-spacing:-.015em}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--fill);outline-offset:4px;border-radius:8px}
+.w{max-width:1240px;margin:0 auto;padding:0 32px}.m{color:var(--mut)}.g .m{color:var(--gmut)}.s{font-size:15px}.b{color:var(--blue)}.r{color:var(--red)}
+.lead{font-size:clamp(18px,1.5vw,21px);color:var(--mut);max-width:34em;margin-top:20px;text-wrap:pretty}
+.g{background:var(--g);color:var(--gink);backdrop-filter:blur(26px) saturate(1.35);border-radius:26px;box-shadow:inset 0 1px 0 var(--hi),var(--sh);padding:30px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:99px;font-weight:600;background:var(--fill);color:var(--on);transition:transform .35s var(--e),filter .3s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.k{background:var(--act);color:var(--acti)}.btn.t{background:var(--g2);color:inherit;box-shadow:inset 0 0 0 1px var(--ln)}
+.seg{display:inline-flex;gap:2px;padding:5px;border-radius:99px;background:var(--g);color:var(--gmut);box-shadow:inset 0 1px 0 var(--hi);backdrop-filter:blur(20px)}.seg button{flex:none;min-height:44px;padding:0 20px;border-radius:99px;font-size:15px;font-weight:500;transition:.35s;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--act);color:var(--acti)}
+section{position:relative;padding:130px 0}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s var(--e),transform .9s var(--e);transition-delay:calc(var(--i,0)*70ms)}.rv.on{opacity:1;transform:none}
+/* escena: una sola montaña para toda la página */
+#sc{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0a1430}
+#cam{position:absolute;inset:0;will-change:transform}#cam i{position:absolute;inset:0;background:center/cover;opacity:0;transition:opacity 1s}
+.noche #n0,.niebla #n1,.cristal #n2{opacity:1!important}#n0{background-image:url(noche.webp)!important}#n1{background-image:url(niebla.webp)!important}#n2{background-image:linear-gradient(rgba(5,22,84,.55),rgba(6,34,112,.5)),url(hielo.webp)!important}
+#ruta{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#ruta path{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}#ruta .p0{stroke:var(--ink);opacity:.35;stroke-dasharray:1 18}#ruta .p1{stroke:var(--fill)}
+#ruta circle{fill:rgb(var(--veil));stroke:var(--ink);stroke-width:5;transition:.5s}#ruta .d circle{fill:var(--fill);stroke:#fff}#ruta text{font:600 32px Onest;fill:var(--ink);opacity:.6;transition:.5s;paint-order:stroke;stroke:rgba(var(--veil),.65);stroke-width:9px}#ruta .d text{opacity:1}
+#veil{position:absolute;inset:0;background:rgb(var(--veil));transition:background .8s}
+/* cabecera */
+header{position:sticky;top:0;z-index:20;padding:16px 0}
+header:before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;backdrop-filter:blur(18px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);opacity:0;transition:opacity .3s}.scr header:before{opacity:1}
+header .w{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+.logo{display:inline-flex;align-items:flex-end;gap:2px;font:800 24px/1 Syne;letter-spacing:.07em}.logo svg{width:19px;height:28px;overflow:visible;margin-right:2px}
+nav{display:flex;padding:5px;border-radius:99px;background:var(--g);color:var(--gmut);backdrop-filter:blur(24px) saturate(1.4);box-shadow:inset 0 1px 0 var(--hi),var(--sh)}nav a{padding:10px 18px;border-radius:99px;font-size:15px;font-weight:500;transition:.3s}nav a:hover{color:var(--gink);background:var(--g2)}
+.hr{justify-self:end;display:flex;align-items:center;gap:22px;font-weight:500;font-size:15px}.hr .btn{min-height:46px;padding:0 20px}
+/* portada */
+#top{padding:clamp(36px,9vh,110px) 0 0}
+.hb{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:34px}
+.ht{max-width:680px}
+.tabs{display:flex;justify-content:center;margin:clamp(60px,11vh,130px) 0 18px}
+#win{position:relative;margin:0 auto;width:100%;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px var(--hi),0 60px 120px -30px rgba(0,4,20,.75);background:#0a1430;aspect-ratio:1280/800}
+#win iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0}
+#cov{position:absolute;inset:0;width:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px;transition:opacity .4s}#cov span{background:#f4f7fd;color:#0a1020;font-weight:600;font-size:15px;padding:12px 22px;border-radius:99px;box-shadow:0 16px 40px -10px rgba(0,0,0,.6)}#cov.off{opacity:0;pointer-events:none}
+.cap{text-align:center;margin:22px auto 0;max-width:40em;min-height:3.2em}
+.firms{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 38px;font-weight:600;font-size:19px;letter-spacing:-.01em;margin-top:18px}
+/* ascenso */
+#subida{padding:0;height:460vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
+.steps{position:relative;width:min(440px,42vw);height:300px;margin-top:34px}.steps article{position:absolute;inset:0;opacity:0;transform:translateY(24px);transition:.6s var(--e);visibility:hidden}.steps .on{opacity:1;transform:none;visibility:visible}
+.bar{height:8px;border-radius:9px;background:var(--g2);overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;border-radius:9px;background:var(--fill)}.bar.x i{background:var(--rf)}
+.sp{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+/* reportes */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.wb{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;height:250px}.wb button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;font-size:15px;color:var(--gmut);font-weight:500}.wb i{width:100%;height:calc(var(--h)*1px);border-radius:15px;background:color-mix(in srgb,var(--fill) 38%,transparent);transform-origin:50% 100%;transition:transform 1.1s var(--e),background .4s;transition-delay:calc(var(--k)*80ms),0s}.rv:not(.on) .wb i{transform:scaleY(0)}
+.wb .x i{background:color-mix(in srgb,var(--rf) 45%,transparent)}.wb button[aria-pressed=true]{color:var(--gink)}.wb button[aria-pressed=true] i{background:var(--fill)}.wb .x[aria-pressed=true] i{background:var(--rf)}
+.ins{margin-top:22px;padding:18px 20px;border-radius:18px;background:var(--g2);min-height:112px}
+/* flow */
+.fl{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:52px}.fl button{text-align:left;display:flex;flex-direction:column;min-height:230px;transition:transform .5s var(--e),box-shadow .4s}.fl button:hover{transform:translateY(-4px)}
+.fl i{width:34px;height:34px;border-radius:11px;background:var(--g2);display:grid;place-items:center;margin-bottom:auto;transition:.4s}.fl svg{width:18px;fill:none;stroke:var(--on);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .45s .05s}.fl [aria-pressed=true] i{background:var(--fill)}.fl [aria-pressed=true] svg{stroke-dashoffset:0}
+.fl h3{margin:26px 0 6px}.fl span{min-height:3.3em}.wb b{white-space:nowrap}.stk{display:flex;align-items:baseline;gap:16px;margin-top:36px;flex-wrap:wrap}.stk b{font-variant-numeric:proportional-nums;font-size:clamp(64px,8vw,112px);font-weight:500;letter-spacing:-.05em;line-height:1}
+/* aspectos */
+#aspectos{min-height:100vh;display:flex;align-items:flex-end;padding-bottom:90px}
+.lk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:44px}.lk button{padding:22px 24px;text-align:left;transition:.45s var(--e)}.lk button:hover{transform:translateY(-4px)}.lk button[aria-pressed=true]{box-shadow:0 0 0 3px var(--fill),var(--sh)}
+/* ia */
+#ia .g{--ia:#9c8bff;padding:clamp(26px,5vw,60px)}.niebla #ia .g,.cristal #ia .g{--ia:#5b41e6}
+.msg{border-radius:20px;padding:16px 20px;margin-top:12px;background:var(--g2)}.msg.q{margin-left:auto;width:fit-content;max-width:88%;background:color-mix(in srgb,#7861ff 30%,transparent)}
+/* precios */
+.pl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}.pl .g{display:flex;flex-direction:column;padding:34px}.pl .pr{font-size:58px;font-weight:500;letter-spacing:-.05em;line-height:1;margin-top:22px}.pl ul{margin:26px 0 32px;display:grid;gap:11px;font-size:16px}.pl li{display:flex;gap:11px}.pl li:before{content:"";width:9px;height:5px;border:solid var(--blue);border-width:0 0 2.4px 2.4px;transform:rotate(-45deg);flex:none;margin-top:9px}.pl .btn{margin-top:auto}
+.fd{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+details{border-top:1px solid var(--ln)}details:first-child{border:0}summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:20px 0;font-weight:600;font-size:18px}summary::-webkit-details-marker{display:none}summary:after{content:"+";font-weight:400;font-size:26px;line-height:1;transition:transform .4s var(--e)}[open] summary:after{transform:rotate(45deg)}details p{padding:0 40px 24px 0;color:var(--gmut)}
+#fin{min-height:92vh;text-align:center;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:16vh}
+footer{padding:50px 0 60px;position:relative}.ft{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px}.ft a{display:block;padding:7px 0;color:var(--gmut);font-size:15px}.ft a:hover{color:var(--gink)}.ft .logo{color:var(--gink)}
+@media(max-width:960px){
+.w{padding:0 18px}section{padding:90px 0}nav,.hr>a:first-child{display:none}header .w{grid-template-columns:1fr auto}
+.two,.pl,.lk{grid-template-columns:1fr;gap:14px}.two{gap:34px}.fl{grid-template-columns:1fr 1fr}.fl button{min-height:200px;padding:20px}.ft{grid-template-columns:1fr 1fr}
+.tabs{justify-content:flex-start;margin-top:44vh;margin-inline:-18px;padding:0 18px;overflow-x:auto;scrollbar-width:none}#win{aspect-ratio:390/760;max-width:420px}#win iframe{width:390px;height:760px}
+#top{padding-top:26px}.pin{align-items:flex-start;padding-top:80px}.steps{width:auto;height:200px;margin-top:10px}.steps .g{padding:14px 16px;border-radius:20px}.pin h2{font-size:27px}.steps h3{font-size:17px}.steps p{font-size:14px;line-height:1.4;margin:2px 0 10px!important}.steps .sp{font-size:14px;margin-top:5px!important}
+.lk button{padding:16px 20px}.g{padding:22px}.hb{gap:12px}.hb .btn{width:100%}.hb span{width:100%;text-align:center}.fl span{min-height:4.6em}.ft>div:first-child{grid-column:1/-1}.wb{height:210px;gap:8px}.wb button{font-size:13px}.wb b{font-size:12.5px;letter-spacing:-.03em}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style></head><body class="noche">
+<div id="sc" aria-hidden="true"><div id="cam"><i id="n0"></i><i id="n1"></i><i id="n2"></i>
+<svg id="ruta" viewBox="0 0 2400 1500" preserveAspectRatio="xMidYMid slice"><path class="p0" d="M900 1345C950 1330 985 1285 1035 1240C1085 1195 1050 1130 1058 1075C1066 1020 1075 1000 1085 950C1098 890 1078 830 1104 770C1125 722 1150 700 1172 655C1190 615 1210 580 1233 540"/><path class="p1" pathLength="1000" d="M900 1345C950 1330 985 1285 1035 1240C1085 1195 1050 1130 1058 1075C1066 1020 1075 1000 1085 950C1098 890 1078 830 1104 770C1125 722 1150 700 1172 655C1190 615 1210 580 1233 540"/>
+<g><circle cx="1035" cy="1240" r="14"/><text x="1070" y="1251">Fase 1</text></g><g><circle cx="1085" cy="950" r="14"/><text x="1120" y="961">Fase 2</text></g><g><circle cx="1104" cy="770" r="14"/><text x="1139" y="781">Funded</text></g><g><circle cx="1233" cy="540" r="14"/><text x="1270" y="551">Payout</text></g></svg></div><div id="veil"></div></div>
+
+<header><div class="w"><a class="logo" href="#top" aria-label="TRACE">TR<svg viewBox="0 0 100 150" aria-hidden="true"><polyline points="10,140 50,12 90,140" fill="none" stroke="#4f8fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></svg>CE</a>
+<nav aria-label="Principal"><a href="#subida">Prop firms</a><a href="#reportes">Reportes</a><a href="#aspectos">Aspectos</a><a href="#precios">Precios</a></nav>
+<div class="hr"><a href="https://trace-by-etx.vercel.app">Entrar</a><a class="btn" href="https://trace-by-etx.vercel.app">Empezar gratis</a></div></div></header>
+
+<main>
+<section id="top"><div class="w"><div class="ht"><h1 class="rv">Descubre qué trades te cuestan la cuenta</h1><p class="lead rv" style="--i:1">TRACE es el journal de trading en español para cuentas de fondeo. Registras tus operaciones, sigues un ritual diario y ves qué cambiar antes de la próxima sesión.</p>
+<div class="hb rv" style="--i:2"><a class="btn" href="https://trace-by-etx.vercel.app">Empezar gratis</a><span class="m s">Sin tarjeta. 60 operaciones al mes.</span></div></div>
+<div class="tabs" id="demo"><div class="seg" id="tb"></div></div>
+<div id="win"><iframe src="app.html#demo" title="Demo de TRACE con datos de ejemplo" tabindex="-1"></iframe><button id="cov"><span>Pruébala aquí mismo</span></button></div>
+<p class="cap m" id="cp"></p>
+<div style="text-align:center;margin-top:70px" class="rv"><p class="m">Lleva aquí tus cuentas de</p><div class="firms"><span>TopStep</span><span>Apex</span><span>FTMO</span><span>Lucid</span><span>Take Profit Trader</span><span>MyFundedFutures</span><span>Tradeify</span></div></div></div></section>
+
+<section id="subida"><div class="pin"><div class="w" style="width:100%"><h2 style="max-width:11em">De la fase 1 al payout, sin perderte</h2><div class="steps" id="st"></div></div></div></section>
+
+<section id="reportes"><div class="w two"><div class="rv"><h2>Toca un día y mira por qué salió así</h2><p class="lead">Cada gráfico de TRACE se abre. Detrás tienes las operaciones, el patrón que se repite y un cambio concreto para probar.</p><ul class="m" style="margin-top:26px;display:grid;gap:8px"><li>Por setup, sesión, hora y día de la semana</li><li>Por estado emocional y errores repetidos</li><li>Por firma, con lo que has pagado y cobrado</li></ul></div>
+<div class="g rv" style="--i:1"><div class="wb" id="wb"></div><div class="ins" id="in" aria-live="polite"></div><p class="m s" style="margin-top:14px">Datos de ejemplo</p></div></div></section>
+
+<section id="flow"><div class="w"><h2 class="rv" style="max-width:13em">Cuatro pasos al día para no saltarte tu plan</h2><p class="lead rv">Daily Flow te acompaña antes, durante y después de operar. Complétalo aquí y mira qué pasa con la racha.</p><div class="fl" id="fl"></div><div class="stk rv"><b id="rk">12</b><span class="m" id="rt" aria-live="polite">días de racha. Te faltan cuatro pasos para sumar el de hoy.</span></div></div></section>
+
+<section id="aspectos"><div class="w" style="width:100%"><h2 class="rv" style="max-width:12em">Tu app, con el cielo que prefieras</h2><p class="lead rv">Noche viene en todas las cuentas. Con Pro tienes también Niebla y Cristal, y puedes dejar que cambien solos cada día o según la hora.</p><div class="lk" id="lk"></div></div></section>
+
+<section id="ia"><div class="w"><div class="g two rv"><div><p style="color:var(--ia);font-weight:600">TRACE IA, a principios de 2027</p><h2 style="margin-top:10px;font-size:clamp(30px,3.4vw,46px)">Pregúntale a tu propio historial</h2><p class="m" style="margin-top:18px">Lee tus operaciones, tus notas y tu Daily Flow, y te responde con tus datos. No da señales ni predice el mercado. Irá incluida en Pro AI.</p></div><div><p class="msg q">¿Por qué pierdo dinero los viernes?</p><p class="msg">Los viernes aciertas un 33 % de tus operaciones, frente al 62 % del resto de la semana. En tus notas repites que llegas cansado y fuerzas entradas. ¿Probamos un viernes con una sola operación?</p><p class="m s" style="margin-top:12px">Conversación de ejemplo</p></div></div></div></section>
+
+<section id="precios"><div class="w"><div class="sp" style="align-items:end;flex-wrap:wrap"><h2 class="rv">Empieza gratis y sube cuando te haga falta</h2><div class="seg" id="bl" style="margin-top:16px"><button data-c="m" aria-pressed="false">Mensual</button><button data-c="y" aria-pressed="true">Anual, 34 % menos</button></div></div><div class="pl" id="pl"></div>
+<div class="g fd rv"><div><h3>Founder, 249 € una sola vez</h3><p class="m" style="margin-top:4px">Todo Pro AI para siempre, acceso directo por Discord y voto en lo que construimos. Solo 100 plazas.</p></div><a class="btn k" href="https://trace-by-etx.vercel.app">Quiero una plaza</a></div></div></section>
+
+<section id="faq"><div class="w two" style="align-items:start"><h2 class="rv">Antes de empezar</h2><div class="g rv" id="fq" style="padding:12px 30px"></div></div></section>
+
+<section id="fin"><h2 class="rv" style="font-size:clamp(40px,5.6vw,80px);padding:0 18px">Tu próxima sesión ya puede quedar registrada</h2><p class="lead rv" style="padding:0 18px">Crea tu cuenta en un minuto. Gratis y sin tarjeta.</p><a class="btn rv" style="margin-top:32px" href="https://trace-by-etx.vercel.app">Empezar gratis</a></section>
+</main>
+<footer><div class="w"><div class="g ft" style="padding:38px"><div><span class="logo">TR<svg viewBox="0 0 100 150" aria-hidden="true"><polyline points="10,140 50,12 90,140" fill="none" stroke="#4f8fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></svg>CE</span><p class="m s" style="margin-top:14px;max-width:26em">El journal de trading para cuentas de fondeo, hecho por ETX. TRACE no ofrece asesoramiento financiero. Operar conlleva riesgo de pérdida.</p></div><div><b>Producto</b><a href="#demo">Demo</a><a href="#precios">Precios</a><a href="#faq">Preguntas</a></div><div><b>ETX</b><a href="https://tiktok.com/@etx">TikTok</a><a href="https://instagram.com/etx">Instagram</a><a href="https://discord.gg/etx">Discord</a></div><div><b>Legal</b><a href="#legal">Privacidad</a><a href="#legal">Términos</a><a href="#legal">Cookies</a></div></div></div></footer>
+<script src="landing.js"></script></body></html>
