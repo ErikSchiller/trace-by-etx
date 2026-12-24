@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
@@ -36,7 +37,7 @@ function base(title: string, range: TradesTableConfig['dateRange']['type'], grou
 }
 export function defaultTradesTableConfig(): TradesTableConfig { const c = TABLE_TEMPLATES[0].make(); return c; }
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => localDateKey(d);
 function rangeBounds(dr: TradesTableConfig['dateRange']): { from?: string; to?: string } {
   const today = new Date();
   if (dr.type === 'custom') return { from: dr.from, to: dr.to };

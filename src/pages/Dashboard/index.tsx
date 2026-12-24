@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import {
@@ -77,7 +78,7 @@ export function Dashboard() {
   const returnPct = accountSize > 0 ? (stats.cum / accountSize) * 100 : 0;
   const returnText = `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(1)}%`;
 
-  const todayPnl = getDailyPnL(trades, new Date().toISOString().slice(0, 10));
+  const todayPnl = getDailyPnL(trades, localDateKey());
   const limitText = `${currencySymbol}${dailyLossLimit}`;
   const lossAlert: LossAlert | null =
     todayPnl <= -dailyLossLimit ? { severity: 'over', text: t('dash.lossOver', { limit: limitText }) }

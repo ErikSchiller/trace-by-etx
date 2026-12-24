@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import type { Trade } from '../../store/tradeStore';
@@ -16,7 +17,7 @@ interface Pt { date: string; equity: number; dayPnl: number; dayTrades: number; 
 
 function buildCurve(trades: Trade[], lookback: number | null): Pt[] {
   let list = trades;
-  if (lookback) { const c = new Date(); c.setDate(c.getDate() - lookback); const cut = c.toISOString().slice(0, 10); list = trades.filter(t => t.date >= cut); }
+  if (lookback) { const c = new Date(); c.setDate(c.getDate() - lookback); const cut = localDateKey(c); list = trades.filter(t => t.date >= cut); }
   const byDate: Record<string, { pnl: number; n: number; wins: number }> = {};
   list.forEach(t => { const e = byDate[t.date] ?? { pnl: 0, n: 0, wins: 0 }; e.pnl += t.pnl; e.n += 1; if (t.pnl > 0) e.wins += 1; byDate[t.date] = e; });
   const dates = Object.keys(byDate).sort();

@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useState } from 'react';
 import { Plus, X, Check } from 'lucide-react';
 import { useStore } from '../../store';
@@ -169,7 +170,7 @@ export function SettingsPage() {
               if (!data) return;
               const blob = new Blob([data], { type: 'application/json' });
               const url = URL.createObjectURL(blob);
-              const a = document.createElement('a'); a.href = url; a.download = `tradelog-backup-${new Date().toISOString().split('T')[0]}.json`; a.click();
+              const a = document.createElement('a'); a.href = url; a.download = `tradelog-backup-${localDateKey()}.json`; a.click();
             }}>
               Exportar datos (.json)
             </Button>

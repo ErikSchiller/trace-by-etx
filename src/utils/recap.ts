@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import type { Trade, Session } from '../store/tradeStore';
 import type { Note } from '../store/notebookStore';
 import type { Routine } from '../store/routineStore';
@@ -31,7 +32,7 @@ export interface RecapData {
   days: RecapDay[];
 }
 
-function iso(d: Date) { return d.toISOString().slice(0, 10); }
+function iso(d: Date) { return localDateKey(d); }
 
 /** Returns the 7 calendar-day window ending today: [today-6 .. today]. */
 export function weekWindow(ref = new Date()): { from: string; to: string; keys: string[] } {

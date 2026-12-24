@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useRef, useState } from 'react';
 import { ProLock } from '../../components/UI/ProLock';
 import { useToast } from '../../components/UI/ToastProvider';
@@ -70,7 +71,7 @@ export default function Brokers() {
     for (const r of preview) {
       try {
         addTrade({
-          date: r.date || new Date().toISOString().slice(0, 10),
+          date: r.date || localDateKey(),
           time: r.time || '00:00',
           asset: (r.asset || '').toUpperCase(),
           direction: r.direction === 'short' ? 'short' : 'long',

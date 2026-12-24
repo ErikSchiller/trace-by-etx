@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import { getUserTrades, getCumulativePnL } from '../store/tradeStore';
 import { usePropFirmStore, getPassRate } from '../store/propFirmStore';
 import { useAuthStore } from '../store/authStore';
@@ -11,7 +12,7 @@ function startOfWeekKey(d = new Date()) {
   const x = new Date(d);
   const day = (x.getDay() + 6) % 7; // Monday = 0
   x.setDate(x.getDate() - day);
-  return x.toISOString().slice(0, 10);
+  return localDateKey(x);
 }
 
 /**

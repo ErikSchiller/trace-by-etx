@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus, X, TrendingUp, CheckCircle2, DollarSign, RotateCcw, Target, FileText, Calendar as CalIcon } from 'lucide-react';
@@ -21,7 +22,7 @@ const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 
 type ItemKind = 'trade' | 'routine' | 'payout' | 'reset' | 'goal' | 'note' | 'event';
 interface CalItem { id: string; date: string; title: string; color: string; kind: ItemKind; time?: string; linkedNoteId?: string; eventId?: string }
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => localDateKey(d);
 const fmt$ = (n: number) => `${n >= 0 ? '+' : '-'}$${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 const KIND_ICON: Record<ItemKind, typeof TrendingUp> = { trade: TrendingUp, routine: CheckCircle2, payout: DollarSign, reset: RotateCcw, goal: Target, note: FileText, event: CalIcon };
 

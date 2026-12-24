@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -170,7 +171,7 @@ function AccountMenu({ account: a, onEdit, onMarkFunded, onDelete, onClose }: { 
   const closeAccount = usePropFirmStore(s => s.closeAccount);
   const { push } = useToast();
   const navigate = useNavigate();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
   const isEvalP1 = a.phase === 'eval_p1';
   const isEval = a.phase === 'eval_p1' || a.phase === 'eval_p2';
   const Item = ({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) => (
@@ -323,7 +324,7 @@ function AddAccountModal({ open, onClose, editAccount }: { open: boolean; onClos
   const [presetKey, setPresetKey] = useState('');
   const [accountSize, setAccountSize] = useState(50000);
   const [phase, setPhase] = useState<Phase>('eval_p1');
-  const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().slice(0, 10));
+  const [purchaseDate, setPurchaseDate] = useState(localDateKey());
   const [evalFee, setEvalFee] = useState(0);
   const [activationFee, setActivationFee] = useState(0);
   const [profitTarget, setProfitTarget] = useState(3000);

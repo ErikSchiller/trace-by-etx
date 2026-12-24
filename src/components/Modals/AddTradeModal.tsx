@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useTradeStore, useUserTrades,
@@ -79,7 +80,7 @@ const C = {
   blue: '#4f8fff', red: '#ef4444',
 };
 
-function todayDate() { return new Date().toISOString().slice(0, 10); }
+function todayDate() { return localDateKey(); }
 function nowTime() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 
 const sectionLabel: React.CSSProperties = {
@@ -429,7 +430,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   // ── Success screen after saving a trade (offers the PnL Card generator) ──
   if (savedTrade) {
     const col = savedTrade.pnl > 0 ? C.blue : savedTrade.pnl < 0 ? C.red : '#888898';
-    const cutoff = (() => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10); })();
+    const cutoff = (() => { const d = new Date(); d.setDate(d.getDate() - 30); return localDateKey(d); })();
     const recent = allTrades.filter(t => t.date >= cutoff);
     const maxRecent = recent.length ? Math.max(...recent.map(t => t.pnl)) : 0;
     const isRecord = savedTrade.pnl > 0 && recent.length > 1 && savedTrade.pnl >= maxRecent;

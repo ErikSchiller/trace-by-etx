@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useState } from 'react';
 import { Plus, X, AlertTriangle } from 'lucide-react';
 import { useStore } from '../../store';
@@ -13,7 +14,7 @@ export function Planner() {
   const { settings, saveDailyPlan, getDailyPlan, trades, language } = useStore();
   const tr = t(language);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
   const existing = getDailyPlan(today);
 
   const [keyLevels, setKeyLevels]   = useState(existing?.keyLevels ?? '');

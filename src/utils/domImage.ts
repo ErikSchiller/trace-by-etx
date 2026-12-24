@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 /**
  * Dependency-free DOM → PNG. Clones the node, inlines computed styles so the
  * markup is self-contained, rasterizes via an SVG <foreignObject>, and returns
@@ -82,13 +83,13 @@ export async function copyNodeImage(node: HTMLElement): Promise<'copied' | 'down
     const CI = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
     if (navigator.clipboard && CI) { await navigator.clipboard.write([new CI({ 'image/png': blob })]); return 'copied'; }
   } catch { /* fall through */ }
-  downloadBlob(blob, `trace-reporte-${new Date().toISOString().slice(0, 10)}.png`);
+  downloadBlob(blob, `trace-reporte-${localDateKey()}.png`);
   return 'downloaded';
 }
 
 export async function shareNodeImage(node: HTMLElement): Promise<'shared' | 'copied' | 'downloaded'> {
   const blob = await nodeToPngBlob(node);
-  const file = new File([blob], `trace-reporte-${new Date().toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+  const file = new File([blob], `trace-reporte-${localDateKey()}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean; share?: (d: { files: File[]; title?: string }) => Promise<void> };
   if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
     try { await nav.share({ files: [file], title: 'Reporte TRACE' }); return 'shared'; } catch { /* fall through */ }

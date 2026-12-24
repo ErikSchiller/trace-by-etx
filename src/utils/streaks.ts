@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import type { Trade } from '../store/tradeStore';
 import type { Routine } from '../store/routineStore';
 import type { Note } from '../store/notebookStore';
@@ -20,7 +21,7 @@ export const STREAK_META: { key: StreakKey; icon: string; name: string }[] = [
   { key: 'journal', icon: '✍️', name: 'Journal diario' },
 ];
 
-function iso(d: Date) { return d.toISOString().slice(0, 10); }
+function iso(d: Date) { return localDateKey(d); }
 function todayKey() { return iso(new Date()); }
 function addDays(key: string, n: number) {
   const d = new Date(`${key}T00:00:00`);

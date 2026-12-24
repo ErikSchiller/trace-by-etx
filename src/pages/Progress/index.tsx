@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useState } from 'react';
 import { useFilteredTrades, getWinRate, getCumulativePnL, type Trade } from '../../store/tradeStore';
 import { useAuthStore } from '../../store/authStore';
@@ -25,7 +26,7 @@ const GOAL_TYPES: { type: Goal['type']; label: string; unit: string }[] = [
   { type: 'streak', label: 'Días seguidos con rutina', unit: 'días' },
 ];
 
-function todayKey() { return new Date().toISOString().slice(0, 10); }
+function todayKey() { return localDateKey(); }
 function loadGoals(u: string): Goal[] { try { return JSON.parse(localStorage.getItem(`trace_goals_${u}`) || '[]'); } catch { return []; } }
 function saveGoals(u: string, g: Goal[]) { localStorage.setItem(`trace_goals_${u}`, JSON.stringify(g)); }
 

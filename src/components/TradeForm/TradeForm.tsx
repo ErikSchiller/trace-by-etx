@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useState, useRef } from 'react';
 import { type Trade, type Direction, type Session, type ExitType, type EmotionalState, ERROR_TAGS } from '../../types';
 import { useStore } from '../../store';
@@ -15,7 +16,7 @@ interface TradeFormProps {
 
 type FormData = Omit<Trade, 'id' | 'pnl' | 'plannedRR' | 'realRR'>;
 
-const today = new Date().toISOString().split('T')[0];
+const today = localDateKey();
 const now = new Date().toTimeString().slice(0, 5);
 
 export function TradeForm({ initialData, onSave, onCancel }: TradeFormProps) {

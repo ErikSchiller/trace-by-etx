@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useState, useMemo } from 'react';
 import { useStore } from '../../store';
 import { t } from '../../i18n';
@@ -13,7 +14,7 @@ export function Psychology() {
   const { moods, trades, settings, saveMood, getMood, saveDailyPlan, getDailyPlan, language } = useStore();
   const tr = t(language);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
   const todayMood = getMood(today);
   const todayPlan = getDailyPlan(today);
 

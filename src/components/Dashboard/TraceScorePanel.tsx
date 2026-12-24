@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import { RadarChart } from '../Charts/RadarChart';
 import type { Trade } from '../../store/tradeStore';
@@ -27,7 +28,7 @@ function useHabitRate(): number {
     let sum = 0;
     for (let i = 0; i < 30; i++) {
       const d = new Date(); d.setDate(d.getDate() - i);
-      sum += dayRatio(routine, completions[d.toISOString().slice(0, 10)]);
+      sum += dayRatio(routine, completions[localDateKey(d)]);
     }
     return sum / 30;
   }, [routine, completions]);

@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useState } from 'react';
 import { usePropFirmStore, accountTotalCost, accountTotalPayouts, type PropFirmAccount } from '../../store/propFirmStore';
 import { useToast } from '../../components/UI/ToastProvider';
@@ -8,7 +9,7 @@ const fontBody = "var(--font)";
 const inp: React.CSSProperties = { background: '#0d0d0f', border: '1px solid #1e1e20', borderRadius: 8, padding: '9px 12px', color: '#e0e0e8', fontSize: '0.85rem', width: '100%', outline: 'none', fontFamily: fontBody, boxSizing: 'border-box' };
 const lab: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: 6 };
 function fmtPlain(n: number) { return `$${Math.round(n).toLocaleString('en-US')}`; }
-function today() { return new Date().toISOString().slice(0, 10); }
+function today() { return localDateKey(); }
 function sizeBadge(n: number) { return `${Math.round(n / 1000)}K`; }
 
 function Shell({ title, onClose, maxWidth = 440, children }: { title: string; onClose: () => void; maxWidth?: number; children: React.ReactNode }) {

@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useFilteredTrades, groupTradesByDate, type Trade } from '../../store/tradeStore';
@@ -17,7 +18,7 @@ const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const WEEKDAYS_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+function todayISO() { return localDateKey(); }
 function fmtMoney(n: number) { return `${n >= 0 ? '+' : '-'}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`; }
 function dayNum(date: string) { return new Date(`${date}T00:00:00`).getDate(); }
 function weekday(date: string) { return WEEKDAYS_LONG[new Date(`${date}T00:00:00`).getDay()]; }

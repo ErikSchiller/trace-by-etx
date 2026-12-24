@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import { useRoutineStore, dayRatio } from '../../store/routineStore';
 import { useUserTrades } from '../../store/tradeStore';
@@ -12,7 +13,7 @@ const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const DOW_LONG = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 type View = 'year' | 'month' | '30d';
-const key = (d: Date) => d.toISOString().slice(0, 10);
+const key = (d: Date) => localDateKey(d);
 const mondayIndex = (d: Date) => (d.getDay() + 6) % 7; // Mon=0 .. Sun=6
 
 function cellColor(ratio: number, hasData: boolean): string {

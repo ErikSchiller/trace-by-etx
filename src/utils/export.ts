@@ -1,3 +1,4 @@
+import { localDateKey } from './dates';
 import type { Trade } from '../store/tradeStore';
 
 const CSV_HEADERS = [
@@ -16,7 +17,7 @@ const escape = (val: unknown): string => {
 };
 
 function todayStamp() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateKey();
 }
 
 function download(filename: string, content: string, mime: string) {

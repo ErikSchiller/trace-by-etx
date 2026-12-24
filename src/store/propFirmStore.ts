@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/dates';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
@@ -117,7 +118,7 @@ export const usePropFirmStore = create<PropFirmStore>()(
         const initialPhase: AccountPhase = {
           id: phaseId,
           type: phaseTypeFromLegacy(input.phase),
-          startDate: input.purchaseDate || new Date().toISOString().slice(0, 10),
+          startDate: input.purchaseDate || localDateKey(),
           startBalance: input.accountSize,
           status: ACTIVE_PHASES.includes(input.phase) ? 'active' : (input.phase === 'blown' ? 'blown' : input.phase === 'expired' ? 'expired' : 'passed'),
           tradesCount: 0,
@@ -177,8 +178,8 @@ export const usePropFirmStore = create<PropFirmStore>()(
           accounts: s.accounts.map(a => {
             if (a.id !== accountId) return a;
             const patch: Partial<PropFirmAccount> = { phase };
-            if (phase === 'funded' && !a.fundedDate) patch.fundedDate = new Date().toISOString().slice(0, 10);
-            if ((phase === 'blown' || phase === 'expired') && !a.closedDate) patch.closedDate = new Date().toISOString().slice(0, 10);
+            if (phase === 'funded' && !a.fundedDate) patch.fundedDate = localDateKey();
+            if ((phase === 'blown' || phase === 'expired') && !a.closedDate) patch.closedDate = localDateKey();
             return { ...a, ...patch };
           }),
         })),
@@ -259,7 +260,7 @@ export const usePropFirmStore = create<PropFirmStore>()(
             const phase: AccountPhase = {
               id: phaseId,
               type: phaseTypeFromLegacy(a.phase),
-              startDate: a.purchaseDate || (a.createdAt || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+              startDate: a.purchaseDate || (a.createdAt || '').slice(0, 10) || localDateKey(),
               endDate: active ? undefined : a.closedDate,
               startBalance: a.accountSize,
               status: active ? 'active' : (a.phase === 'blown' ? 'blown' : a.phase === 'expired' ? 'expired' : 'passed'),

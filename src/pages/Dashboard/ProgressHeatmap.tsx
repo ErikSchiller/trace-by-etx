@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/i18n';
@@ -22,7 +23,7 @@ export function ProgressHeatmap({ trades, index }: { trades: { date: string; pnl
     return Array.from({ length: DAYS }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (DAYS - 1 - i));
-      const date = d.toISOString().slice(0, 10);
+      const date = localDateKey(d);
       return { date, pnl: byDay.get(date) ?? null };
     });
   }, [trades]);

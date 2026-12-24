@@ -1,3 +1,4 @@
+import { localDateKey, parseDateKey } from './dates';
 import type { Trade } from '../types';
 
 export function calcPnL(
@@ -52,7 +53,7 @@ export function getTotalPnL(trades: Trade[]): number {
 }
 
 export function getTodayTrades(trades: Trade[]): Trade[] {
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
   return trades.filter(t => t.date === today);
 }
 
@@ -61,20 +62,20 @@ export function getWeekTrades(trades: Trade[]): Trade[] {
   const monday = new Date(now);
   monday.setDate(now.getDate() - now.getDay() + 1);
   monday.setHours(0, 0, 0, 0);
-  return trades.filter(t => new Date(t.date) >= monday);
+  return trades.filter(t => parseDateKey(t.date) >= monday);
 }
 
 export function getMonthTrades(trades: Trade[]): Trade[] {
   const now = new Date();
   return trades.filter(t => {
-    const d = new Date(t.date);
+    const d = parseDateKey(t.date);
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
 }
 
 export function getYearTrades(trades: Trade[]): Trade[] {
   const now = new Date();
-  return trades.filter(t => new Date(t.date).getFullYear() === now.getFullYear());
+  return trades.filter(t => parseDateKey(t.date).getFullYear() === now.getFullYear());
 }
 
 export function getEquityCurve(trades: Trade[]): { date: string; equity: number }[] {
@@ -141,7 +142,7 @@ export function getPnLByDayOfWeek(trades: Trade[]): { day: string; pnl: number; 
   const map = new Map<number, Trade[]>();
   for (let i = 0; i < 7; i++) map.set(i, []);
   for (const t of trades) {
-    const d = new Date(t.date).getDay();
+    const d = parseDateKey(t.date).getDay();
     map.get(d)!.push(t);
   }
   return Array.from(map.entries()).map(([i, ts]) => ({

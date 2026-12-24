@@ -1,3 +1,4 @@
+import { localDateKey } from '../../utils/dates';
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -190,7 +191,7 @@ export default function PropFirmDetail() {
       <PayoutModal open={payoutOpen} accountId={account.id} defaultSplit={90} onClose={() => setPayoutOpen(false)} />
       <ResetModal open={resetOpen} accountId={account.id} onClose={() => setResetOpen(false)} />
       <ConfirmDialog open={confirmPassed} title="¿Marcar como passed?" description="La cuenta pasará a estado 'passed — esperando funding'." confirmText="Marcar passed" onConfirm={() => { setPhase(account.id, 'passed_pending'); push({ kind: 'success', text: 'Cuenta marcada' }); setConfirmPassed(false); }} onCancel={() => setConfirmPassed(false)} />
-      <ConfirmDialog open={confirmBlown} title="¿Marcar como blown?" description="Se cerrará la fase actual con sus operaciones archivadas. La cuenta se moverá a cuentas pasadas." confirmText="Marcar blown" destructive onConfirm={() => { closeAccount(account.id, 'blown', new Date().toISOString().slice(0, 10)); push({ kind: 'success', text: 'Cuenta marcada como blown' }); setConfirmBlown(false); }} onCancel={() => setConfirmBlown(false)} />
+      <ConfirmDialog open={confirmBlown} title="¿Marcar como blown?" description="Se cerrará la fase actual con sus operaciones archivadas. La cuenta se moverá a cuentas pasadas." confirmText="Marcar blown" destructive onConfirm={() => { closeAccount(account.id, 'blown', localDateKey()); push({ kind: 'success', text: 'Cuenta marcada como blown' }); setConfirmBlown(false); }} onCancel={() => setConfirmBlown(false)} />
       <DeleteAccountDialog account={account} tradeCount={trades.length} open={deleteOpen} onClose={() => setDeleteOpen(false)} onDeleted={() => navigate('/prop-firms')} />
     </ProLock>
   );
@@ -225,7 +226,7 @@ function PhaseRow({ phase, index, isCurrent, accountId }: { phase: AccountPhase;
   const [open, setOpen] = useState(isCurrent);
   const phaseTrades = getPhaseTrades(accountId, phase.id);
   const pnl = phaseTrades.reduce((s, t) => s + t.pnl, 0);
-  const end = phase.endDate ?? new Date().toISOString().slice(0, 10);
+  const end = phase.endDate ?? localDateKey();
   const st = PHASE_STATUS_LABEL[phase.status] ?? PHASE_STATUS_LABEL.active;
   return (
     <div style={{ border: `1px solid ${isCurrent ? 'rgba(79,143,255,0.3)' : '#1e1e20'}`, borderRadius: 8, overflow: 'hidden' }}>
@@ -284,7 +285,7 @@ function EquityCurve({ trades, target, maxDD }: { trades: { date: string; time: 
 function PayoutModal({ open, accountId, defaultSplit, onClose }: { open: boolean; accountId: string; defaultSplit: number; onClose: () => void }) {
   const addPayout = usePropFirmStore(s => s.addPayout);
   const { push } = useToast();
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localDateKey());
   const [gross, setGross] = useState('');
   const [split, setSplit] = useState(String(defaultSplit));
   const [method, setMethod] = useState('Wise');
@@ -318,7 +319,7 @@ function PayoutModal({ open, accountId, defaultSplit, onClose }: { open: boolean
 function ResetModal({ open, accountId, onClose }: { open: boolean; accountId: string; onClose: () => void }) {
   const resetCurrentPhase = usePropFirmStore(s => s.resetCurrentPhase);
   const { push } = useToast();
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localDateKey());
   const [cost, setCost] = useState('');
   if (!open) return null;
   const save = () => {

@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/dates';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
@@ -98,7 +99,7 @@ export const useCalendarStore = create<CalendarStore>()(
 function addDaysISO(iso: string, days: number): string {
   const d = new Date(iso + 'T00:00:00');
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return localDateKey(d);
 }
 
 /** An event occurrence resolved to a concrete date (recurrence expanded). */
@@ -124,7 +125,7 @@ export function expandEvent(ev: CalendarEvent, from: string, to: string): EventO
     else { // monthly — same day-of-month
       const d = new Date(cursor + 'T00:00:00');
       d.setMonth(d.getMonth() + 1);
-      cursor = d.toISOString().slice(0, 10);
+      cursor = localDateKey(d);
     }
   }
   return out;

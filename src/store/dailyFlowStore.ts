@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
+import { localDateKey, shiftDateKey } from '../utils/dates';
 
 /* ────────────────────────────────────────────────────────────────────────
  * Daily Flow — 4-step daily ritual (pre-market → discipline → trade recap →
@@ -46,14 +47,7 @@ export interface DailyFlowDay {
 
 export interface StreakInfo { current: number; best: number; bestDate?: string; lastActiveDate?: string }
 
-/** Local-time YYYY-MM-DD (never UTC). */
-export function localDateKey(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-function shiftDateKey(key: string, days: number): string {
-  const [y, m, d] = key.split('-').map(Number);
-  return localDateKey(new Date(y, m - 1, d + days));
-}
+export { localDateKey };
 
 const DEFAULT_CHECKLIST: TemplateItem[] = [
   'Revisé el economic calendar',

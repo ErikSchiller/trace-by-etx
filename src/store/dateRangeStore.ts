@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/dates';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -40,7 +41,7 @@ export const PRESET_LABEL: Record<DatePreset, string> = {
   custom: 'Personalizado',
 };
 
-function iso(d: Date) { return d.toISOString().slice(0, 10); }
+function iso(d: Date) { return localDateKey(d); }
 
 /** Resolve a preset/custom state to a concrete {from,to} or null (all time). */
 export function resolveRange(state: { preset: DatePreset; from: string | null; to: string | null }): { from: string; to: string } | null {
