@@ -178,3 +178,9 @@ Sin tocar (regla 7): espera decisión.
 - **Borrado**: 38 archivos del prototipo de julio que nada importaba, y su CSS.
 - Fuera de alcance: páginas de marketing y legales (sin cambios salvo el aviso de cookies).
 - Sin decidir: las cinco valoraciones del prototipo (sueño, calma, foco, paciencia, energía) no se han añadido.
+
+### Repaso posterior: visor, deshacer y pantalla de error
+
+- Deshacer el borrado de una operación recupera también sus notas vinculadas (antes se perdían).
+- Borrar una operación o una cuenta muestra un solo aviso, el de deshacer.
+- Visor de capturas: botones visibles sobre imágenes claras, icono de descarga propio y Tab recorre los botones.

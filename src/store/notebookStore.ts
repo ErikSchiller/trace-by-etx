@@ -538,9 +538,14 @@ export const useNotebookStore = create<NotebookStore>()(
 // Register the trade → note cascade handler (called by tradeStore on trade deletion,
 // decoupled via window to avoid a cross-store import that breaks prod bundling).
 if (typeof window !== 'undefined') {
-  (window as unknown as { __traceNoteCascade?: (ids: string[]) => void }).__traceNoteCascade = (ids) => {
-    const del = useNotebookStore.getState().deleteNotesByTrade;
-    ids.forEach(del);
+  (window as unknown as { __traceNoteCascade?: (ids: string[]) => () => void }).__traceNoteCascade = (ids) => {
+    const before = useNotebookStore.getState().notes;
+    ids.forEach(useNotebookStore.getState().deleteNotesByTrade);
+    const kept = new Set(useNotebookStore.getState().notes.map(n => n.id));
+    const removed = before.filter(n => !kept.has(n.id));
+    return () => useNotebookStore.setState(s => ({
+      notes: [...s.notes, ...removed.filter(r => !s.notes.some(n => n.id === r.id))],
+    }));
   };
 }
 

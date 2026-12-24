@@ -13,9 +13,10 @@ import { putTradeImages, deleteTradeImages, getAllTradeImages } from '../utils/i
  * cross-store import (which would code-split notebookStore and break prod init order).
  * notebookStore registers the handler on window when it initialises.
  */
-function deleteLinkedTradeNotes(ids: string[]) {
-  const w = window as unknown as { __traceNoteCascade?: (ids: string[]) => void };
-  w.__traceNoteCascade?.(ids);
+/** Returns a function that puts the deleted notes back (for undo). */
+function deleteLinkedTradeNotes(ids: string[]): (() => void) | undefined {
+  const w = window as unknown as { __traceNoteCascade?: (ids: string[]) => () => void };
+  return w.__traceNoteCascade?.(ids);
 }
 
 export type Direction = 'long' | 'short';
@@ -184,7 +185,7 @@ export const useTradeStore = create<TradeStore>()(
           removed = s.trades.find(t => t.id === id);
           return { trades: s.trades.filter(t => t.id !== id) };
         });
-        deleteLinkedTradeNotes([id]);
+        const restoreNotes = deleteLinkedTradeNotes([id]);
         void deleteTradeImages(id);
         if (removed) {
           const trade = removed;
@@ -194,6 +195,7 @@ export const useTradeStore = create<TradeStore>()(
               set(s => (s.trades.some(t => t.id === trade.id) ? s : { trades: [...s.trades, trade] }));
               // Restore the trade's screenshots (kept in memory on the removed trade).
               if (trade.screenshots?.length) void putTradeImages(trade.id, trade.screenshots);
+              restoreNotes?.();
             },
           });
         }

@@ -50,7 +50,7 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
 
   const doDelete = () => {
     if (grouped && deleteScope === 'group') { deleteGroup(trade.groupId!); push({ kind: 'success', text: t('det.deletedGroup', { n: group.length }) }); }
-    else { deleteTrade(trade.id); push({ kind: 'success', text: t('det.deleted') }); }
+    else deleteTrade(trade.id); // the undo toast confirms it
     setConfirmDelete(false);
     onClose();
   };

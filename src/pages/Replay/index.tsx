@@ -131,7 +131,7 @@ export default function Replay() {
           )}
         </div>
       </div>
-      {sel && shot !== null && <ImageLightbox images={sel.screenshots} initialIndex={shot} isOpen onClose={() => setShot(null)} caption={sel.asset} />}
+      {sel && shot !== null && <ImageLightbox images={sel.screenshots} initialIndex={shot} isOpen onClose={() => setShot(null)} caption={sel.asset} tradeId={sel.id} />}
     </ProLock>
   );
 }

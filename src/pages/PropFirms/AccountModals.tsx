@@ -251,7 +251,6 @@ export function DeleteAccountDialog(p: P & { account: PropFirmAccount; tradeCoun
 function DeleteForm({ account, tradeCount, open, onClose, onDeleted }: P & { account: PropFirmAccount; tradeCount: number; onDeleted?: () => void }) {
   const { t } = useTranslation();
   const deleteAccount = usePropFirmStore(s => s.deleteAccount);
-  const { push } = useToast();
   const [typed, setTyped] = useState('');
   const payouts = accountTotalPayouts(account);
   const name = accountName(account);
@@ -260,7 +259,7 @@ function DeleteForm({ account, tradeCount, open, onClose, onDeleted }: P & { acc
     tradeCount > 0 && t('pf.del.trades', { count: tradeCount }),
     account.payouts.length > 0 && t('pf.del.payouts', { n: account.payouts.length, v: plain(payouts) }),
   ].filter(Boolean);
-  const run = () => { onClose(); deleteAccount(account.id); push({ kind: 'success', text: t('pf.done.deleted') }); onDeleted?.(); };
+  const run = () => { onClose(); deleteAccount(account.id); onDeleted?.(); };
   return (
     <Modal open={open} onClose={onClose} label={t('pf.del.title')} width={440}>
       <h2 className="n-card-title">{t('pf.del.title')}</h2>
