@@ -13,6 +13,10 @@ const lookup = (t: TFunction, key: string, value: string): string => {
 export const errorLabel = (t: TFunction, tag: string) => lookup(t, 'lbl.err', tag);
 /** Default checklist/rule texts are seeded in Spanish; user texts pass through. */
 export const templateLabel = (t: TFunction, text: string) => lookup(t, 'lbl.tpl', text);
+/** Default collections, note templates and sample goals are written in Spanish; the user's own texts pass through. */
+/** Affiliate offers are written in Spanish in config/affiliates.ts. */
+export const affiliateText = (t: TFunction, text: string) => lookup(t, 'pf.aff.offer', text).replace('de descuento', t('pf.aff.off'));
+export const notebookText = (t: TFunction, text: string) => lookup(t, 'nb.text', text);
 export const sessionLabel = (t: TFunction, s: string) => lookup(t, 'lbl.session', s);
 export const directionLabel = (t: TFunction, d: string) => lookup(t, 'lbl.dir', d);
 
@@ -30,6 +34,10 @@ export const shortDate = (key: string) => fmt(key, { day: 'numeric', month: 'sho
 export const dayMonth = (key: string) => fmt(key, { day: 'numeric', month: 'short' });
 /** "Diciembre 2026" */
 export const monthYear = (y: number, m: number) => `${cap(new Intl.DateTimeFormat(locale(), { month: 'long' }).format(new Date(y, m, 1)))} ${y}`;
+/** Weekday name for 0 (Sunday) to 6: "Lunes" / "Lun". */
+export const weekdayName = (i: number, style: 'long' | 'short' = 'long') => cap(new Intl.DateTimeFormat(locale(), { weekday: style }).format(new Date(2023, 0, 1 + i)));
+/** "2026-12" → "Dic" */
+export const monthShort = (key: string) => fmt(`${key.slice(0, 7)}-01`, { month: 'short' });
 export const decimal1 = (n: number) => n.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function relTime(t: TFunction, iso: string): string {

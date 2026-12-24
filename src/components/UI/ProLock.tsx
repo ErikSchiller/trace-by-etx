@@ -1,4 +1,5 @@
 import { Lock } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18n';
 import { usePlan } from '../../hooks/usePlan';
 import { useUpgradeModal } from '../../store/upgradeModalStore';
 
@@ -11,6 +12,7 @@ interface ProLockProps {
 }
 
 export function ProLock({ feature, description, children, className }: ProLockProps) {
+  const { t } = useTranslation();
   const { isPro } = usePlan();
   const open = useUpgradeModal(s => s.open);
 
@@ -41,7 +43,7 @@ export function ProLock({ feature, description, children, className }: ProLockPr
             background: 'rgba(79,143,255,0.1)', color: '#4f8fff',
             fontSize: 11, padding: '3px 8px', borderRadius: 8,
             margin: '8px 0', fontWeight: 600, letterSpacing: '0.04em',
-          }}>Plan Pro</div>
+          }}>{t('lock.plan')}</div>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#e0e0e8' }}>{feature}</div>
           {description && (
             <div style={{ fontSize: 12, color: 'var(--mut-card)', marginTop: 4, lineHeight: 1.5 }}>{description}</div>
@@ -57,7 +59,7 @@ export function ProLock({ feature, description, children, className }: ProLockPr
             }}
             onMouseEnter={e => (e.currentTarget.style.background = '#3d7aee')}
             onMouseLeave={e => (e.currentTarget.style.background = '#4f8fff')}
-          >Ver planes →</button>
+          >{t('lock.cta')}</button>
         </div>
       </div>
     </div>

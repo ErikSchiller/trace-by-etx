@@ -1,40 +1,32 @@
-import { useNavigate } from 'react-router-dom';
+import { createContext, useContext } from 'react';
 import { getProfitFactor, type Trade } from '../../store/tradeStore';
-import { LineChart } from '../../components/Charts/LineChart';
+import { useSettingsStore } from '../../store/settingsStore';
+import type { InsightContext } from '../../utils/insightEngine';
+import { fmtMoney } from '../Dashboard/format';
 
-export const fontHead = "var(--font)";
-export const fontBody = "var(--font)";
-
-export const card: React.CSSProperties = {
-  background: 'var(--card)', border: '1px solid var(--border)',
-  borderRadius: 10, padding: '16px 18px', position: 'relative',
-};
-export const label: React.CSSProperties = {
-  fontSize: '0.62rem', color: '#4a4a60', letterSpacing: '0.08em',
-  textTransform: 'uppercase', fontWeight: 600, marginBottom: 8,
-};
-export const big: React.CSSProperties = {
-  fontFamily: fontHead, fontWeight: 800, fontSize: '1.5rem', color: '#fff', lineHeight: 1,
-};
-
-export const SESSION_LABEL: Record<string, string> = { london: 'Londres', new_york: 'Nueva York', asia: 'Asia', premarket: 'Pre-market' };
-export const SESSION_FLAG: Record<string, string> = { london: '🇬🇧', new_york: '🇺🇸', asia: '🇯🇵', premarket: '🌅' };
 export const SESSIONS = ['london', 'new_york', 'asia', 'premarket'] as const;
-export const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-export const EMOJIS: Record<number, string> = { 1: '😌', 2: '🙂', 3: '😐', 4: '😟', 5: '😰' };
-export const EMOTION_LABEL: Record<number, string> = { 1: 'Calmado', 2: 'Confiado', 3: 'Neutral', 4: 'Ansioso', 5: 'Estresado' };
 
-export function fmt(n: number) {
-  if (!isFinite(n)) return '—';
-  return `${n >= 0 ? '+' : '-'}€${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+/** Signed and plain money in the user's currency. */
+export function useMoney() {
+  const sym = useSettingsStore(s => s.currencySymbol);
+  return { sym, money: (n: number) => fmtMoney(n, sym), plain: (n: number) => fmtMoney(Math.abs(n), sym).slice(1) };
 }
-export function fmtPlain(n: number) {
-  if (!isFinite(n)) return '—';
-  return `€${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
-}
-export function pnlColor(n: number) { return n >= 0 ? 'var(--blue)' : 'var(--red)'; }
+export const pct = (n: number) => `${Math.round(n)}%`;
+export const ratio = (n: number) => (isFinite(n) ? n.toFixed(2) : '∞');
+export const signedR = (n: number, d = 1) => `${n >= 0 ? '+' : ''}${n.toFixed(d)}`;
+export const tone = (n: number) => (n >= 0 ? 'n-pos' : 'n-neg');
+
+/** The element selected in the charts; the insight panel shows what is behind it. */
+export const Selection = createContext<{ sel: InsightContext | null; select: (c: InsightContext) => void }>({ sel: null, select: () => {} });
+export const useSelection = () => {
+  const { sel, select } = useContext(Selection);
+  return { select, isOn: (c?: InsightContext) => !!c && !!sel && sel.type === c.type && String(sel.value) === String(c.value) };
+};
+
 export function rOf(t: Trade) { return t.realRR || (t.pnl > 0 ? 1 : t.pnl < 0 ? -1 : 0); }
 export function expectancyR(list: Trade[]) { return list.length ? list.reduce((s, t) => s + rOf(t), 0) / list.length : 0; }
+export const weekdayOf = (t: Trade) => new Date(`${t.date}T00:00:00`).getDay();
+export const oldestFirst = (list: Trade[]) => [...list].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
 export interface GroupStats {
   n: number; pnl: number; wr: number; pf: number; aw: number; al: number;
@@ -61,52 +53,25 @@ export function groupBy<K extends string | number>(trades: Trade[], key: (t: Tra
   for (const t of trades) { const k = key(t); if (!map.has(k)) map.set(k, []); map.get(k)!.push(t); }
   return map;
 }
+export const bySetup = (trades: Trade[]) => [...groupBy(trades, t => t.setup || '')].map(([setup, list]) => ({ setup, ...statsFor(list) })).sort((a, b) => b.pnl - a.pnl);
 
-/** Cumulative equity points for a sparkline / line chart. */
+/** PnL per weekday, Monday first; weekend days only show up when traded. */
+export function byWeekday(trades: Trade[]) {
+  const g = groupBy(trades, weekdayOf);
+  return [1, 2, 3, 4, 5, 6, 0].filter(d => (d > 0 && d < 6) || g.has(d)).map(d => ({ day: d, ...statsFor(g.get(d) ?? []) }));
+}
+/** PnL per month, oldest first. */
+export const byMonth = (trades: Trade[]) => [...groupBy(trades, t => t.date.slice(0, 7))].map(([m, l]) => ({ month: m, pnl: l.reduce((s, t) => s + t.pnl, 0) })).sort((a, b) => a.month.localeCompare(b.month));
+
+export const R_BUCKETS = [-3, -2, -1, 0, 1, 2, 3];
+/** Trades per R bucket, rounded the same way as the insight panel does. */
+export function rCounts(trades: Trade[]) {
+  const c = new Array(7).fill(0);
+  for (const t of trades) c[Math.round(Math.max(-3, Math.min(3, rOf(t)))) + 3]++;
+  return c as number[];
+}
+/** Cumulative PnL after each trade. */
 export function equityPoints(trades: Trade[]): { value: number }[] {
-  const sorted = [...trades].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   let cum = 0;
-  return sorted.map(t => { cum += t.pnl; return { value: cum }; });
-}
-
-export function Sparkline({ trades, color }: { trades: Trade[]; color?: string }) {
-  const pts = equityPoints(trades);
-  if (pts.length < 2) return <div style={{ height: 30, marginTop: 6 }} />;
-  return <div style={{ marginTop: 6 }}><LineChart data={pts} height={30} showGrid={false} showPeak={false} color={color} /></div>;
-}
-
-/** Section-level empty state with a CTA. */
-export function SectionEmpty({ icon, title, desc, ctaLabel, href }: { icon: string; title: string; desc: string; ctaLabel?: string; href?: string }) {
-  const navigate = useNavigate();
-  return (
-    <div style={{ ...card, padding: 48, textAlign: 'center' }}>
-      <div style={{ fontSize: 30, marginBottom: 10 }}>{icon}</div>
-      <div style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '1.05rem', color: '#fff', marginBottom: 6 }}>{title}</div>
-      <div style={{ fontSize: 13, color: '#4a4a60', maxWidth: 380, margin: '0 auto 16px' }}>{desc}</div>
-      {ctaLabel && href && (
-        <button onClick={() => navigate(href)} style={{ background: 'var(--blue)', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 18px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: fontBody }}>{ctaLabel}</button>
-      )}
-    </div>
-  );
-}
-
-/** Skeleton placeholder while a widget computes. */
-export function WidgetSkeleton({ height = 120 }: { height?: number }) {
-  return (
-    <div style={{ ...card, height, overflow: 'hidden' }}>
-      <div style={{ width: '40%', height: 10, borderRadius: 4, background: 'rgba(255,255,255,0.05)', marginBottom: 14 }} />
-      <div style={{ width: '70%', height: 26, borderRadius: 4, background: 'rgba(255,255,255,0.07)' }} />
-      <div className="rep-shimmer" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent)' }} />
-      <style>{`@keyframes repShimmer { 0% { transform: translateX(-100%);} 100% { transform: translateX(100%);} } .rep-shimmer{ animation: repShimmer 1.4s infinite; }`}</style>
-    </div>
-  );
-}
-
-export function Mini({ label: l, value, color }: { label: string; value: string; color?: string }) {
-  return (
-    <div>
-      <div style={{ fontSize: '0.58rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{l}</div>
-      <div style={{ fontSize: '0.9rem', color: color || '#fff', marginTop: 3, fontWeight: 600 }}>{value}</div>
-    </div>
-  );
+  return oldestFirst(trades).map(t => { cum += t.pnl; return { value: cum }; });
 }

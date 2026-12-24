@@ -1,375 +1,197 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
+import { ResponsiveContainer, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from 'recharts';
+import { useTranslation } from '../../i18n/i18n';
+import { dayMonth, sessionLabel, shortDate } from '../../i18n/labels';
 import { localDateKey } from '../../utils/dates';
-import { useMemo, useState } from 'react';
-import {
-  ResponsiveContainer, LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
-} from 'recharts';
-import { Settings2, X, BarChart3 } from 'lucide-react';
 import type { TradesTableConfig } from '../../store/notebookStore';
 import type { Trade } from '../../store/tradeStore';
+import { useUserAccounts } from '../../store/propFirmStore';
+import { useSettingsStore } from '../../store/settingsStore';
+import { fmtMoney } from '../../pages/Dashboard/format';
+import { accountName } from '../../pages/PropFirms/shared';
+import { Btn, Input, Modal, ModalHead } from '../noche/ui';
+import { DirTag } from '../noche/trade';
+import { Icon } from '../noche/icons';
 
-const fontHead = "var(--font)";
-const fontBody = "var(--font)";
-const C = {
-  bg: '#0a0a0c', card: '#15171d', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
-  blue: '#4f8fff', red: '#ef4444', green: '#22c55e',
-  text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7280', faint: '#4a4a60',
-};
-
-export const ALL_COLUMNS: { key: string; label: string }[] = [
-  { key: 'date', label: 'Fecha' }, { key: 'asset', label: 'Activo' }, { key: 'direction', label: 'Dirección' },
-  { key: 'pnl', label: 'PnL' }, { key: 'rr', label: 'R:R' }, { key: 'setup', label: 'Setup' },
-  { key: 'session', label: 'Sesión' }, { key: 'note', label: 'Nota' },
+const COLUMNS = ['date', 'asset', 'direction', 'pnl', 'rr', 'setup', 'session', 'note'];
+type Kind = TradesTableConfig['template'];
+const TEMPLATES: { key: Kind; range: TradesTableConfig['dateRange']['type']; groupBy: TradesTableConfig['groupBy']; chart: TradesTableConfig['chart']['type'] }[] = [
+  { key: 'weekly_review', range: 'this_week', groupBy: 'day', chart: 'equity' },
+  { key: 'monthly_review', range: 'this_month', groupBy: 'day', chart: 'bars' },
+  { key: 'by_setup', range: 'all', groupBy: 'setup', chart: 'pie' },
+  { key: 'by_account', range: 'all', groupBy: 'account', chart: 'bars' },
+  { key: 'best', range: 'all', groupBy: 'none', chart: 'bars' },
+  { key: 'worst', range: 'all', groupBy: 'none', chart: 'bars' },
+  { key: 'custom', range: 'this_month', groupBy: 'none', chart: 'equity' },
 ];
-
-export const TABLE_TEMPLATES: { key: TradesTableConfig['template']; label: string; desc: string; make: () => TradesTableConfig }[] = [
-  { key: 'weekly_review', label: 'Weekly Review', desc: 'Operaciones de esta semana + equity', make: () => base('Weekly Review', 'this_week', 'day', 'equity') },
-  { key: 'monthly_review', label: 'Monthly Review', desc: 'Operaciones del mes + PnL por día', make: () => base('Monthly Review', 'this_month', 'day', 'bars') },
-  { key: 'by_setup', label: 'Por setup', desc: 'Agrupadas por setup con stats', make: () => base('Por setup', 'all', 'setup', 'pie') },
-  { key: 'by_account', label: 'Por cuenta', desc: 'Agrupadas por cuenta', make: () => base('Por cuenta', 'all', 'account', 'bars') },
-  { key: 'best', label: 'Mejores trades', desc: 'Top 10 por PnL', make: () => base('Mejores trades', 'all', 'none', 'bars') },
-  { key: 'worst', label: 'Peores trades', desc: 'Bottom 10 por PnL', make: () => base('Peores trades', 'all', 'none', 'bars') },
-  { key: 'custom', label: 'Personalizada', desc: 'Configúrala a tu gusto', make: () => base('Tabla de operaciones', 'this_month', 'none', 'equity') },
-];
-
-function base(title: string, range: TradesTableConfig['dateRange']['type'], groupBy: TradesTableConfig['groupBy'], chart: TradesTableConfig['chart']['type']): TradesTableConfig {
-  return { template: 'custom', title, dateRange: { type: range }, filters: {}, columns: ['date', 'asset', 'direction', 'pnl', 'rr', 'setup'], groupBy, chart: { enabled: true, type: chart, position: 'top' } };
+const words = (t: TFunction, k: Kind) => t(`nb.tt.k.${k}`, { returnObjects: true }) as unknown as [string, string];
+function fromTemplate(t: TFunction, i: number): TradesTableConfig {
+  const x = TEMPLATES[i];
+  return { template: x.key, title: x.key === 'custom' ? t('nb.tt.t') : words(t, x.key)[0], dateRange: { type: x.range }, filters: {}, columns: COLUMNS.slice(0, 6), groupBy: x.groupBy, chart: { enabled: true, type: x.chart, position: 'top' } };
 }
-export function defaultTradesTableConfig(): TradesTableConfig { const c = TABLE_TEMPLATES[0].make(); return c; }
 
-const iso = (d: Date) => localDateKey(d);
+const iso = localDateKey;
 function rangeBounds(dr: TradesTableConfig['dateRange']): { from?: string; to?: string } {
   const today = new Date();
   if (dr.type === 'custom') return { from: dr.from, to: dr.to };
   if (dr.type === 'all') return {};
   if (dr.type === 'last_30') { const f = new Date(today); f.setDate(f.getDate() - 30); return { from: iso(f), to: iso(today) }; }
   if (dr.type === 'this_month') return { from: iso(new Date(today.getFullYear(), today.getMonth(), 1)), to: iso(today) };
-  const day = (today.getDay() + 6) % 7; const f = new Date(today); f.setDate(today.getDate() - day); return { from: iso(f), to: iso(today) };
+  const f = new Date(today); f.setDate(today.getDate() - ((today.getDay() + 6) % 7)); return { from: iso(f), to: iso(today) };
 }
 
-/** Pure selector — live data from the current trades list, filtered by config. */
-export function selectTrades(trades: Trade[], config: TradesTableConfig, title: string): Trade[] {
+/** Pure selector: live data from the current trades list, filtered by config. */
+function selectTrades(trades: Trade[], config: TradesTableConfig): Trade[] {
   const { from, to } = rangeBounds(config.dateRange);
-  let list = trades.filter(t => {
-    if (from && t.date < from) return false;
-    if (to && t.date > to) return false;
-    const f = config.filters;
-    if (f.accountIds?.length && !(t.accountId && f.accountIds.includes(t.accountId))) return false;
-    if (f.setups?.length && !f.setups.includes(t.setup)) return false;
-    if (f.sessions?.length && !f.sessions.includes(t.session)) return false;
-    if (f.directions?.length && !f.directions.includes(t.direction)) return false;
-    return true;
-  });
-  const best = /mejores/i.test(title), worst = /peores/i.test(title);
-  if (best) return [...list].sort((a, b) => b.pnl - a.pnl).slice(0, 10);
-  if (worst) return [...list].sort((a, b) => a.pnl - b.pnl).slice(0, 10);
+  const f = config.filters;
+  const list = trades.filter(t => !(from && t.date < from) && !(to && t.date > to)
+    && !(f.accountIds?.length && !(t.accountId && f.accountIds.includes(t.accountId)))
+    && !(f.setups?.length && !f.setups.includes(t.setup))
+    && !(f.sessions?.length && !f.sessions.includes(t.session))
+    && !(f.directions?.length && !f.directions.includes(t.direction)));
+  // Tables made before the redesign are only recognised by their title.
+  if (config.template === 'best' || /mejores/i.test(config.title)) return list.sort((a, b) => b.pnl - a.pnl).slice(0, 10);
+  if (config.template === 'worst' || /peores/i.test(config.title)) return list.sort((a, b) => a.pnl - b.pnl).slice(0, 10);
   return list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 
-const fmtPnl = (n: number) => `${n >= 0 ? '+' : '-'}$${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+/* ── Table inside a note ── */
+export function EmbeddedTradesTable({ config, trades, onConfigChange, onRemove, onOpenTrade }: { config?: TradesTableConfig; trades: Trade[]; onConfigChange: (c: TradesTableConfig) => void; onRemove: () => void; onOpenTrade: (id: string) => void }) {
+  const { t } = useTranslation();
+  const accounts = useUserAccounts();
+  const sym = useSettingsStore(s => s.currencySymbol);
+  const [open, setOpen] = useState(false);
+  const cfg = useMemo(() => config ?? fromTemplate(t, 0), [config, t]);
+  const rows = useMemo(() => selectTrades(trades, cfg), [trades, cfg]);
+  const cols = cfg.columns.length ? cfg.columns : COLUMNS.slice(0, 4);
+  const sum = (l: Trade[]) => l.reduce((s, x) => s + x.pnl, 0);
+  const net = sum(rows), tone = (n: number) => (n >= 0 ? 'n-pos' : 'n-neg');
+  const wr = rows.length ? Math.round((rows.filter(x => x.pnl > 0).length / rows.length) * 100) : 0;
 
-/* ── Renderer ─────────────────────────────────────────────────────────── */
-export function EmbeddedTradesTable({ config, trades, onConfigChange, onRemove, onOpenTrade, editable = true }: {
-  config?: TradesTableConfig;
-  trades: Trade[];
-  onConfigChange?: (c: TradesTableConfig) => void;
-  onRemove?: () => void;
-  onOpenTrade?: (id: string) => void;
-  editable?: boolean;
-}) {
-  const [configOpen, setConfigOpen] = useState(false);
-  const cfg = config ?? defaultTradesTableConfig();
-  const rows = useMemo(() => selectTrades(trades, cfg, cfg.title), [trades, cfg]);
-
-  const net = rows.reduce((s, t) => s + t.pnl, 0);
-  const wins = rows.filter(t => t.pnl > 0).length;
-  const winRate = rows.length ? Math.round((wins / rows.length) * 100) : 0;
-  const cols = cfg.columns.length ? cfg.columns : ['date', 'asset', 'direction', 'pnl'];
-
-  const chart = cfg.chart.enabled ? <TableChart type={cfg.chart.type} rows={rows} /> : null;
-  const chartPos = cfg.chart.position;
-
-  const groups = useMemo(() => groupRows(rows, cfg.groupBy), [rows, cfg.groupBy]);
+  const groups = new Map<string, Trade[]>();
+  for (const x of rows) {
+    const acc = accounts.find(a => a.id === x.accountId);
+    const k = cfg.groupBy === 'day' ? shortDate(x.date) : cfg.groupBy === 'setup' ? x.setup || t('rep.noSetup') : cfg.groupBy === 'account' ? (acc ? accountName(acc) : t('lbl.noAccount')) : '';
+    groups.set(k, [...(groups.get(k) ?? []), x]);
+  }
+  const cell = (x: Trade, c: string): ReactNode => {
+    switch (c) {
+      case 'date': return dayMonth(x.date);
+      case 'asset': return <button type="button" onClick={() => onOpenTrade(x.id)}>{x.asset}</button>;
+      case 'direction': return <DirTag direction={x.direction} />;
+      case 'pnl': return <b className={tone(x.pnl)}>{fmtMoney(x.pnl, sym)}</b>;
+      case 'rr': return (x.realRR ?? 0).toFixed(2);
+      case 'setup': return x.setup || '—';
+      case 'session': return sessionLabel(t, x.session);
+      case 'note': return <span className="nb-tt__note">{x.quickNote || '—'}</span>;
+      default: return '—';
+    }
+  };
+  const chart = cfg.chart.enabled && rows.length > 0 && <TableChart type={cfg.chart.type} rows={rows} sym={sym} />;
 
   return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 20, margin: '24px 0', fontFamily: fontBody }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <BarChart3 size={15} color={C.blue} />
-          <span style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '0.95rem', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cfg.title}</span>
-          <span style={{ fontSize: '0.7rem', color: C.muted }}>· {rows.length} op.</span>
-        </div>
-        {editable && (
-          <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-            <IconBtn title="Configurar" onClick={() => setConfigOpen(true)}><Settings2 size={14} /></IconBtn>
-            {onRemove && <IconBtn title="Quitar" onClick={onRemove}><X size={14} /></IconBtn>}
+    <section className="n-inner nb-tt" aria-label={cfg.title}>
+      <div className="n-sp">
+        <h3 className="n-card-title n-ellipsis">{cfg.title}</h3>
+        <span className="nb-tt__acts">
+          <Btn variant="ghost" size="sm" icon aria-label={t('nb.tt.config')} onClick={() => setOpen(true)}><Icon name="settings" size={16} /></Btn>
+          <Btn variant="ghost" size="sm" icon aria-label={t('nb.tt.rm')} onClick={onRemove}><Icon name="close" size={16} /></Btn>
+        </span>
+      </div>
+      <p className="n-mut-card n-small">{t('nb.nOps', { count: rows.length })}{rows.length > 0 && <>, {wr}%, <b className={tone(net)}>{fmtMoney(net, sym)}</b></>}</p>
+      <div className="nb-tt__body" data-pos={cfg.chart.position}>
+        {chart}
+        {rows.length === 0 ? <p className="n-mut-card">{t('nb.tt.none')}</p> : (
+          <div className="n-scroll nb-tt__scroll" tabIndex={0} role="region" aria-label={cfg.title}>
+            <table className="n-table">
+              <thead><tr>{cols.map(c => <th key={c} scope="col">{t(`nb.tt.col.${c}`)}</th>)}</tr></thead>
+              {[...groups].map(([k, list]) => (
+                <tbody key={k}>
+                  {cfg.groupBy !== 'none' && <tr className="nb-tt__group"><th scope="rowgroup" colSpan={cols.length}>{k} <span className={tone(sum(list))}>{fmtMoney(sum(list), sym)}</span></th></tr>}
+                  {list.map(x => <tr key={x.id} data-pick onClick={() => onOpenTrade(x.id)}>{cols.map(c => <td key={c}>{cell(x, c)}</td>)}</tr>)}
+                </tbody>
+              ))}
+            </table>
           </div>
         )}
       </div>
-
-      <div style={{ display: chartPos === 'side' && chart ? 'grid' : 'block', gridTemplateColumns: chartPos === 'side' && chart ? '1fr 260px' : undefined, gap: 20 }}>
-        <div style={{ order: chartPos === 'side' ? 1 : undefined }}>
-          {chart && chartPos === 'top' && <div style={{ marginBottom: 16 }}>{chart}</div>}
-          {rows.length === 0 ? (
-            <div style={{ textAlign: 'center', color: C.muted, padding: '24px 0', fontSize: '0.82rem' }}>Sin operaciones en este rango</div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                    {cols.map(c => <th key={c} style={{ textAlign: c === 'pnl' || c === 'rr' ? 'right' : 'left', padding: '8px 10px', color: C.muted, fontWeight: 600, fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>{ALL_COLUMNS.find(x => x.key === c)?.label ?? c}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groups.map(g => (
-                    <GroupSection key={g.key} group={g} cols={cols} onOpenTrade={onOpenTrade} showHeader={cfg.groupBy !== 'none'} />
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr style={{ borderTop: `1px solid ${C.borderEl}` }}>
-                    <td colSpan={cols.length} style={{ padding: '10px', color: C.text2, fontSize: '0.78rem' }}>
-                      <span style={{ color: C.muted }}>{rows.length} operaciones · Win rate {winRate}% · </span>
-                      <b style={{ color: net >= 0 ? C.blue : C.red }}>Net {fmtPnl(net)}</b>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
-        </div>
-        {chart && chartPos === 'side' && <div style={{ order: 2 }}>{chart}</div>}
-      </div>
-      {chart && chartPos === 'bottom' && <div style={{ marginTop: 16 }}>{chart}</div>}
-
-      {configOpen && (
-        <TradesTableConfigModal initial={cfg} trades={trades} onInsert={c => { onConfigChange?.(c); setConfigOpen(false); }} onClose={() => setConfigOpen(false)} insertLabel="Guardar" />
-      )}
-    </div>
+      <TradesTableConfigModal open={open} initial={cfg} trades={trades} onInsert={c => { onConfigChange(c); setOpen(false); }} onClose={() => setOpen(false)} />
+    </section>
   );
 }
 
-function GroupSection({ group, cols, onOpenTrade, showHeader }: { group: { key: string; label: string; rows: Trade[]; net: number }; cols: string[]; onOpenTrade?: (id: string) => void; showHeader: boolean }) {
+/* ── Chart ── */
+const BLUE = '#4f8fff', RED = '#ef4444', GRID = 'rgba(150,180,255,.12)', INK = '#a9b8d6';
+const SHADES = [BLUE, '#9fc3ff', '#2f62c9', '#c9d6f2', '#6f83ad', '#1f3f80'];
+const tip = { background: '#101a33', border: 0, borderRadius: 12, fontSize: 13, color: '#f4f7ff' };
+const axis = { stroke: INK, fontSize: 12, tickLine: false, axisLine: false } as const;
+
+function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['type']; rows: Trade[]; sym: string }) {
+  const { t } = useTranslation();
+  const money = (v: unknown) => fmtMoney(Number(v), sym);
+  const margin = { top: 8, right: 8, bottom: 0, left: -6 };
+  const chart = () => {
+    if (type === 'equity') {
+      let cum = 0;
+      const data = rows.map((x, i) => ({ i: i + 1, cum: (cum += x.pnl) }));
+      return <LineChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="i" {...axis} /><YAxis {...axis} /><Tooltip contentStyle={tip} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Line type="monotone" dataKey="cum" stroke={cum >= 0 ? BLUE : RED} strokeWidth={2.5} dot={rows.length === 1} isAnimationActive={false} /></LineChart>;
+    }
+    if (type === 'bars') {
+      const m = new Map<string, number>();
+      [...rows].sort((a, b) => a.date.localeCompare(b.date)).forEach(x => m.set(x.date, (m.get(x.date) ?? 0) + x.pnl));
+      const data = [...m].map(([d, pnl]) => ({ d: dayMonth(d), pnl }));
+      return <BarChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="d" {...axis} /><YAxis {...axis} /><Tooltip contentStyle={tip} cursor={{ fill: GRID }} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Bar dataKey="pnl" radius={5} maxBarSize={46} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Bar></BarChart>;
+    }
+    if (type === 'pie') {
+      const m = new Map<string, number>();
+      rows.forEach(x => { const k = x.setup || t('rep.noSetup'); m.set(k, (m.get(k) ?? 0) + 1); });
+      const data = [...m].map(([name, value]) => ({ name, value }));
+      return <PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>{data.map((_, i) => <Cell key={i} fill={SHADES[i % SHADES.length]} />)}</Pie><Tooltip contentStyle={tip} itemStyle={{ color: '#f4f7ff' }} /></PieChart>;
+    }
+    const data = rows.map(x => ({ rr: x.realRR ?? 0, pnl: x.pnl }));
+    return <ScatterChart margin={margin}><CartesianGrid stroke={GRID} /><XAxis type="number" dataKey="rr" name="R:R" {...axis} /><YAxis type="number" dataKey="pnl" name="PnL" {...axis} /><Tooltip contentStyle={tip} itemStyle={{ color: '#f4f7ff' }} /><Scatter data={data} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Scatter></ScatterChart>;
+  };
+  return <div className="nb-tt__chart"><ResponsiveContainer width="100%" height={190}>{chart()}</ResponsiveContainer></div>;
+}
+
+/* ── Config ── */
+export function TradesTableConfigModal({ open, initial, trades, onInsert, onClose }: { open: boolean; initial?: TradesTableConfig; trades: Trade[]; onInsert: (c: TradesTableConfig) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  return <Modal open={open} onClose={onClose} label={t('nb.tt.t')} width={600} className="n-modal--tall"><ConfigForm initial={initial} trades={trades} onInsert={onInsert} onClose={onClose} /></Modal>;
+}
+
+function ConfigForm({ initial, trades, onInsert, onClose }: { initial?: TradesTableConfig; trades: Trade[]; onInsert: (c: TradesTableConfig) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [cfg, setCfg] = useState<TradesTableConfig | null>(initial ?? null);
+  const head = <ModalHead title={t('nb.tt.t')} onClose={onClose} closeLabel={t('lbl.close')} />;
+  if (!cfg) {
+    return (
+      <>{head}<div className="n-modal__body"><p className="n-mut-card">{t('nb.tt.tplStep')}</p>
+        <div className="nb-ttpls">{TEMPLATES.map((x, i) => { const [a, b] = words(t, x.key); return <button key={x.key} type="button" className="n-inner" onClick={() => setCfg(fromTemplate(t, i))}><b>{a}</b><span className="n-mut-card n-small">{b}</span></button>; })}</div>
+      </div></>
+    );
+  }
+  const set = (patch: Partial<TradesTableConfig>) => setCfg({ ...cfg, ...patch });
+  const flip = <T,>(arr: T[] | undefined, v: T): T[] => (arr?.includes(v) ? arr.filter(x => x !== v) : [...(arr ?? []), v]);
+  const setups = [...new Set(trades.map(x => x.setup).filter(Boolean))];
+  const chips = (label: string, items: { k: string; label: string; on: boolean; go: () => void }[]) => (
+    <div role="group" aria-label={label}><span className="n-field-label">{label}</span><div className="n-chips">{items.map(i => <button key={i.k} type="button" className="n-chip" aria-pressed={i.on} onClick={i.go}>{i.label}</button>)}</div></div>
+  );
   return (
     <>
-      {showHeader && (
-        <tr>
-          <td colSpan={cols.length} style={{ padding: '10px 10px 4px', fontSize: '0.72rem', fontWeight: 700, color: C.text2 }}>
-            {group.label} <span style={{ color: group.net >= 0 ? C.blue : C.red, fontWeight: 600 }}>({fmtPnl(group.net)})</span>
-          </td>
-        </tr>
-      )}
-      {group.rows.map(t => (
-        <tr key={t.id} onClick={() => onOpenTrade?.(t.id)} style={{ borderBottom: `1px solid ${C.border}`, cursor: onOpenTrade ? 'pointer' : 'default' }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
-          {cols.map(c => <td key={c} style={{ padding: '8px 10px', textAlign: c === 'pnl' || c === 'rr' ? 'right' : 'left', whiteSpace: 'nowrap', color: C.text2 }}>{cell(t, c)}</td>)}
-        </tr>
-      ))}
+      {head}
+      <div className="n-modal__body nb-form">
+        <div><Input label={t('nb.tt.title')} value={cfg.title} onChange={e => set({ title: e.target.value })} /></div>
+        {chips(t('nb.tt.range'), (['this_week', 'this_month', 'last_30', 'all'] as const).map(k => ({ k, label: t(`nb.tt.r.${k}`), on: cfg.dateRange.type === k, go: () => set({ dateRange: { type: k } }) })))}
+        {setups.length > 0 && chips(t('nb.tt.bySetup'), setups.map(k => ({ k, label: k, on: !!cfg.filters.setups?.includes(k), go: () => set({ filters: { ...cfg.filters, setups: flip(cfg.filters.setups, k) } }) })))}
+        {chips(t('nb.tt.dir'), (['long', 'short'] as const).map(k => ({ k, label: t(`lbl.dir.${k}`), on: !!cfg.filters.directions?.includes(k), go: () => set({ filters: { ...cfg.filters, directions: flip(cfg.filters.directions, k) } }) })))}
+        {chips(t('nb.tt.cols'), COLUMNS.map(k => ({ k, label: t(`nb.tt.col.${k}`), on: cfg.columns.includes(k), go: () => set({ columns: flip(cfg.columns, k) }) })))}
+        {chips(t('nb.tt.group'), (['none', 'day', 'setup', 'account'] as const).map(k => ({ k, label: t(`nb.tt.g.${k}`), on: cfg.groupBy === k, go: () => set({ groupBy: k }) })))}
+        {chips(t('nb.tt.chart'), (['none', 'equity', 'bars', 'pie', 'scatter'] as const).map(k => ({ k, label: t(`nb.tt.c.${k}`), on: k === 'none' ? !cfg.chart.enabled : cfg.chart.enabled && cfg.chart.type === k, go: () => set({ chart: k === 'none' ? { ...cfg.chart, enabled: false } : { ...cfg.chart, enabled: true, type: k } }) })))}
+        {cfg.chart.enabled && chips(t('nb.tt.pos'), (['top', 'bottom', 'side'] as const).map(k => ({ k, label: t(`nb.tt.p.${k}`), on: cfg.chart.position === k, go: () => set({ chart: { ...cfg.chart, position: k } }) })))}
+      </div>
+      <div className="n-modal__foot">{!initial && <Btn variant="ghost" onClick={() => setCfg(null)}>{t('nb.tt.back')}</Btn>}<Btn onClick={() => onInsert(cfg)}>{t(initial ? 'lbl.save' : 'nb.tt.insert')}</Btn></div>
     </>
   );
 }
-
-function cell(t: Trade, c: string) {
-  switch (c) {
-    case 'date': return <span style={{ color: C.muted }}>{t.date}</span>;
-    case 'asset': return <span style={{ color: C.text, fontWeight: 600 }}>{t.asset}</span>;
-    case 'direction': return <span style={{ color: t.direction === 'long' ? C.blue : C.red, fontSize: '0.72rem', fontWeight: 600 }}>{t.direction.toUpperCase()}</span>;
-    case 'pnl': return <span style={{ color: t.pnl >= 0 ? C.blue : C.red, fontWeight: 700 }}>{fmtPnl(t.pnl)}</span>;
-    case 'rr': return <span>{(t.realRR ?? 0).toFixed(2)}</span>;
-    case 'setup': return <span style={{ color: C.muted }}>{t.setup || '—'}</span>;
-    case 'session': return <span style={{ color: C.muted }}>{t.session}</span>;
-    case 'note': return <span style={{ color: C.muted, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', display: 'inline-block' }}>{t.quickNote || '—'}</span>;
-    default: return '—';
-  }
-}
-
-function groupRows(rows: Trade[], groupBy: TradesTableConfig['groupBy']): { key: string; label: string; rows: Trade[]; net: number }[] {
-  if (groupBy === 'none') return [{ key: 'all', label: 'Todas', rows, net: rows.reduce((s, t) => s + t.pnl, 0) }];
-  const map = new Map<string, Trade[]>();
-  for (const t of rows) {
-    const k = groupBy === 'day' ? t.date : groupBy === 'setup' ? (t.setup || 'Sin setup') : (t.accountId || 'Sin cuenta');
-    (map.get(k) ?? map.set(k, []).get(k)!).push(t);
-  }
-  return [...map.entries()].map(([key, rs]) => ({ key, label: key, rows: rs, net: rs.reduce((s, t) => s + t.pnl, 0) }));
-}
-
-/* ── Chart ─────────────────────────────────────────────────────────────── */
-function TableChart({ type, rows }: { type: TradesTableConfig['chart']['type']; rows: Trade[] }) {
-  const h = 200;
-  if (rows.length === 0) return null;
-  if (type === 'equity') {
-    let cum = 0; const data = rows.map((t, i) => { cum += t.pnl; return { i: i + 1, cum }; });
-    return (
-      <ResponsiveContainer width="100%" height={h}>
-        <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-          <CartesianGrid stroke={C.border} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="i" stroke={C.faint} fontSize={10} tickLine={false} />
-          <YAxis stroke={C.faint} fontSize={10} tickLine={false} />
-          <Tooltip contentStyle={tooltipStyle} formatter={(value) => fmtPnl(Number(value))} />
-          <ReferenceLine y={0} stroke={C.borderEl} />
-          <Line type="monotone" dataKey="cum" stroke={cum >= 0 ? C.blue : C.red} strokeWidth={2} dot={false} />
-        </LineChart>
-      </ResponsiveContainer>
-    );
-  }
-  if (type === 'bars') {
-    const byDay = new Map<string, number>();
-    rows.forEach(t => byDay.set(t.date, (byDay.get(t.date) ?? 0) + t.pnl));
-    const data = [...byDay.entries()].map(([d, pnl]) => ({ d: d.slice(5), pnl }));
-    return (
-      <ResponsiveContainer width="100%" height={h}>
-        <BarChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-          <CartesianGrid stroke={C.border} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="d" stroke={C.faint} fontSize={10} tickLine={false} />
-          <YAxis stroke={C.faint} fontSize={10} tickLine={false} />
-          <Tooltip contentStyle={tooltipStyle} formatter={(value) => fmtPnl(Number(value))} />
-          <ReferenceLine y={0} stroke={C.borderEl} />
-          <Bar dataKey="pnl">{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? C.blue : C.red} />)}</Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    );
-  }
-  if (type === 'pie') {
-    const bySetup = new Map<string, number>();
-    rows.forEach(t => { const k = t.setup || 'Sin setup'; bySetup.set(k, (bySetup.get(k) ?? 0) + 1); });
-    const palette = ['#4f8fff', '#22c55e', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
-    const data = [...bySetup.entries()].map(([name, value]) => ({ name, value }));
-    return (
-      <ResponsiveContainer width="100%" height={h}>
-        <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} innerRadius={38} stroke="none">
-            {data.map((_, i) => <Cell key={i} fill={palette[i % palette.length]} />)}
-          </Pie>
-          <Tooltip contentStyle={tooltipStyle} />
-        </PieChart>
-      </ResponsiveContainer>
-    );
-  }
-  // scatter R:R vs PnL
-  const data = rows.map(t => ({ rr: t.realRR ?? 0, pnl: t.pnl }));
-  return (
-    <ResponsiveContainer width="100%" height={h}>
-      <ScatterChart margin={{ top: 6, right: 8, bottom: 0, left: -18 }}>
-        <CartesianGrid stroke={C.border} strokeDasharray="3 3" />
-        <XAxis type="number" dataKey="rr" name="R:R" stroke={C.faint} fontSize={10} tickLine={false} />
-        <YAxis type="number" dataKey="pnl" name="PnL" stroke={C.faint} fontSize={10} tickLine={false} />
-        <Tooltip contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-        <Scatter data={data}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? C.blue : C.red} />)}</Scatter>
-      </ScatterChart>
-    </ResponsiveContainer>
-  );
-}
-const tooltipStyle = { background: C.card2, border: `1px solid ${C.borderEl}`, borderRadius: 8, fontSize: '0.75rem', color: C.text };
-
-/* ── Config modal ─────────────────────────────────────────────────────── */
-export function TradesTableConfigModal({ initial, trades, onInsert, onClose, insertLabel = 'Insertar' }: {
-  initial?: TradesTableConfig;
-  trades: Trade[];
-  onInsert: (c: TradesTableConfig) => void;
-  onClose: () => void;
-  insertLabel?: string;
-}) {
-  const [step, setStep] = useState<1 | 2>(initial ? 2 : 1);
-  const [cfg, setCfg] = useState<TradesTableConfig>(initial ?? TABLE_TEMPLATES[0].make());
-  const setups = useMemo(() => [...new Set(trades.map(t => t.setup).filter(Boolean))], [trades]);
-
-
-  const update = (patch: Partial<TradesTableConfig>) => setCfg(c => ({ ...c, ...patch }));
-  const toggleCol = (k: string) => update({ columns: cfg.columns.includes(k) ? cfg.columns.filter(c => c !== k) : [...cfg.columns, k] });
-  const toggleArr = <T,>(arr: T[] | undefined, v: T): T[] => (arr ?? []).includes(v) ? (arr ?? []).filter(x => x !== v) : [...(arr ?? []), v];
-
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 230, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: C.bg, border: `1px solid ${C.borderEl}`, borderRadius: 14, width: '100%', maxWidth: 620, maxHeight: '86vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: fontBody, boxShadow: '0 24px 60px rgba(0,0,0,0.6)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderBottom: `1px solid ${C.border}` }}>
-          <span style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.1rem', color: C.text }}>Tabla de operaciones</span>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', display: 'inline-flex' }}><X size={18} /></button>
-        </div>
-
-        <div style={{ flex: 1, overflowY: 'auto', padding: 22 }}>
-          {step === 1 ? (
-            <>
-              <SecLabel>Plantilla</SecLabel>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(170px,1fr))', gap: 10 }}>
-                {TABLE_TEMPLATES.map(t => (
-                  <button key={t.key} onClick={() => { setCfg(t.make()); setStep(2); }} style={{ textAlign: 'left', background: C.card, border: `1px solid ${C.border}`, borderRadius: 10, padding: 14, cursor: 'pointer', fontFamily: fontBody }}
-                    onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(79,143,255,0.5)')} onMouseLeave={e => (e.currentTarget.style.borderColor = C.border)}>
-                    <div style={{ fontWeight: 700, fontSize: '0.85rem', color: C.text, marginBottom: 4 }}>{t.label}</div>
-                    <div style={{ fontSize: '0.72rem', color: C.muted, lineHeight: 1.4 }}>{t.desc}</div>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <SecLabel>Título</SecLabel>
-              <input value={cfg.title} onChange={e => update({ title: e.target.value })} style={fieldInput} />
-
-              <SecLabel>Rango de fechas</SecLabel>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {([['this_week', 'Esta semana'], ['this_month', 'Este mes'], ['last_30', 'Últimos 30'], ['all', 'Todo']] as const).map(([v, l]) => (
-                  <Pill key={v} active={cfg.dateRange.type === v} onClick={() => update({ dateRange: { type: v } })}>{l}</Pill>
-                ))}
-              </div>
-
-              {setups.length > 0 && <>
-                <SecLabel>Filtrar por setup</SecLabel>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {setups.map(s => <Pill key={s} active={!!cfg.filters.setups?.includes(s)} onClick={() => update({ filters: { ...cfg.filters, setups: toggleArr(cfg.filters.setups, s) } })}>{s}</Pill>)}
-                </div>
-              </>}
-
-              <SecLabel>Dirección</SecLabel>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {(['long', 'short'] as const).map(d => <Pill key={d} active={!!cfg.filters.directions?.includes(d)} onClick={() => update({ filters: { ...cfg.filters, directions: toggleArr(cfg.filters.directions, d) } })}>{d.toUpperCase()}</Pill>)}
-              </div>
-
-              <SecLabel>Columnas</SecLabel>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {ALL_COLUMNS.map(c => <Pill key={c.key} active={cfg.columns.includes(c.key)} onClick={() => toggleCol(c.key)}>{c.label}</Pill>)}
-              </div>
-
-              <SecLabel>Agrupación</SecLabel>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {([['none', 'Ninguna'], ['day', 'Por día'], ['setup', 'Por setup'], ['account', 'Por cuenta']] as const).map(([v, l]) => (
-                  <Pill key={v} active={cfg.groupBy === v} onClick={() => update({ groupBy: v })}>{l}</Pill>
-                ))}
-              </div>
-
-              <SecLabel>Gráfico</SecLabel>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                {([['none', 'Ninguno'], ['equity', 'Equity'], ['bars', 'Barras'], ['pie', 'Pie'], ['scatter', 'Scatter']] as const).map(([v, l]) => (
-                  <Pill key={v} active={v === 'none' ? !cfg.chart.enabled : (cfg.chart.enabled && cfg.chart.type === v)} onClick={() => update({ chart: v === 'none' ? { ...cfg.chart, enabled: false } : { ...cfg.chart, enabled: true, type: v } })}>{l}</Pill>
-                ))}
-              </div>
-              {cfg.chart.enabled && (
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {([['top', 'Arriba'], ['bottom', 'Abajo'], ['side', 'Lado']] as const).map(([v, l]) => (
-                    <Pill key={v} active={cfg.chart.position === v} onClick={() => update({ chart: { ...cfg.chart, position: v } })}>{l}</Pill>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 22px', borderTop: `1px solid ${C.border}` }}>
-          {step === 2 && !initial ? <button onClick={() => setStep(1)} style={ghostBtn}>← Plantillas</button> : <span />}
-          {step === 2 && <button onClick={() => onInsert(cfg)} style={primaryBtn}>{insertLabel}</button>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SecLabel({ children }: { children: React.ReactNode }) {
-  return <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.muted, margin: '18px 0 8px', fontFamily: fontBody }}>{children}</div>;
-}
-function Pill({ children, active, onClick }: { children: React.ReactNode; active: boolean; onClick: () => void }) {
-  return <button onClick={onClick} style={{ background: active ? 'rgba(79,143,255,0.1)' : C.card, border: `1px solid ${active ? 'rgba(79,143,255,0.4)' : C.border}`, color: active ? C.blue : C.muted, borderRadius: 8, padding: '6px 12px', fontSize: '0.76rem', fontWeight: 500, cursor: 'pointer', fontFamily: fontBody }}>{children}</button>;
-}
-function IconBtn({ children, onClick, title }: { children: React.ReactNode; onClick: () => void; title: string }) {
-  return <button title={title} onClick={onClick} style={{ width: 28, height: 28, borderRadius: 7, background: 'transparent', border: `1px solid ${C.border}`, color: C.text2, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }} onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.04)')} onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>{children}</button>;
-}
-const fieldInput: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, padding: '9px 12px', fontSize: '0.84rem', color: C.text, outline: 'none', fontFamily: fontBody };
-const primaryBtn: React.CSSProperties = { background: C.blue, color: '#fff', border: 'none', borderRadius: 9, padding: '10px 22px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: fontBody };
-const ghostBtn: React.CSSProperties = { background: 'transparent', color: C.text2, border: `1px solid ${C.border}`, borderRadius: 9, padding: '10px 16px', fontSize: '0.82rem', cursor: 'pointer', fontFamily: fontBody };

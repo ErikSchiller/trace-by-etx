@@ -156,3 +156,14 @@ Sin tocar (regla 7): espera decisión.
 - **Trades en móvil**: entrada, salida y R:R se ven en el detalle, no en la fila.
 - **Editar un trade** ya no lo mueve a la fase actual de la cuenta, ni borra stop, TP y tipo de salida.
 - **Con aspecto antiguo todavía**: PnL Card, TRACE Score y avisos (toasts). Fase 4.
+
+## Fase 3: Prop Firms, Reportes y Notebook (2026-12-24)
+
+- **Prop Firms**: cuatro totales sobre la escena, tarjetas con fases, objetivo y margen de drawdown (rojo por debajo del 30 %).
+- **Reportes**: cinco pestañas; tocar una barra o un punto actualiza el panel lateral. PDF en claro.
+- **Notebook**: lista, colecciones y metas a la izquierda; nota a la derecha. Propiedades, metas y adjuntos van al pie de la nota ("Detalles").
+- **Guardado de notas arreglado**: editar título y texto seguidos, o cambiar de nota antes de 0,9 s, perdía el primer cambio. Ahora se juntan y se guardan también al salir.
+- **Enter** al final de un párrafo crea un bloque nuevo (en medio, o con Mayús, salto de línea): así "/" abre el menú de bloques.
+- **Portadas verdes, moradas y naranjas** ya guardadas se muestran en azul; el dato guardado no cambia.
+- **Imagen de una nota**: ahora incluye portada, fotos y la tipografía, sin botones.
+- Los textos que la app guarda en español (colecciones, plantillas, metas de ejemplo) se traducen solo al mostrarlos.

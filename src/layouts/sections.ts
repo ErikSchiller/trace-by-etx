@@ -44,7 +44,7 @@ export const ROUTES: RouteMeta[] = [
   { path: '/reports', dock: 'rep', titleKey: 'nav.reports', subtitleKey: 'pages.reports.sub', cam: 'rep' },
   { path: '/progress', dock: 'rep', titleKey: 'nav.progress', subtitleKey: 'pages.progress.sub', cam: 'rep' },
   { path: '/simulator', dock: 'rep', titleKey: 'nav.simulator', subtitleKey: 'pages.simulator.sub', cam: 'rep' },
-  { path: '/notebook', dock: 'note', titleKey: 'nav.notebook', subtitleKey: 'pages.notebook.sub', cam: 'note', fill: true },
+  { path: '/notebook', dock: 'note', titleKey: 'nav.notebook', subtitleKey: 'pages.notebook.sub', cam: 'note' },
   { path: '/replay', dock: 'more', titleKey: 'nav.replay', subtitleKey: 'pages.replay.sub', cam: 'replay', fill: true },
   { path: '/gallery', dock: 'more', titleKey: 'nav.pnlCards', subtitleKey: 'pages.gallery.sub', cam: 'gallery' },
   { path: '/brokers', dock: 'more', titleKey: 'nav.brokers', subtitleKey: 'pages.brokers.sub', cam: 'brokers' },

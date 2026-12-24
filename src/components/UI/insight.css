@@ -1,0 +1,20 @@
+/* Insight body: beside the charts in Reports, inside a modal elsewhere */
+.ins__top { align-items: flex-start; }
+.ins__title { margin: 0; font-size: 15px; font-weight: 500; color: var(--mut-card); }
+.ins__pnl { margin: 4px 0 14px; font-size: clamp(34px, 3.4vw, 46px); font-weight: 600; }
+.ins__stats { margin: 0; }
+.ins__stats > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ins__stats dt { color: var(--mut-card); }
+.ins__stats dd { margin: 0; font-weight: 600; }
+.ins__pats { list-style: none; margin: 4px 0 0; padding: 12px 0 2px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 14px; }
+.ins__pats li { position: relative; padding-left: 18px; }
+.ins__pats li::before { content: ''; position: absolute; left: 1px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--mut-card); }
+.ins__pats li[data-tone='pos']::before { background: var(--blue); }
+.ins__pats li[data-tone='neg']::before { background: var(--red); }
+.ins__rec { margin-top: 12px; padding: 14px 16px; font-size: 14px; }
+.ins__rec p { margin: 3px 0 0; color: #ccd7ee; }
+.ins__rel { margin-top: 18px; }
+.ins__rel h3 { font-weight: 500; margin: 0 0 4px; }
+.ins__rel .n-tradeline__when { width: 54px; }
+.ins__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+@media (max-width: 899px) { .ins__acts .n-btn { height: 44px; } }

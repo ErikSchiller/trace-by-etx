@@ -41,7 +41,7 @@
   overflow-x: clip; /* a page wider than the phone must not widen the layout viewport (it would carry the dock away) */ }
 .n-top {
   position: sticky; top: 0; z-index: 40;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  display: grid; grid-template-columns: 1fr auto minmax(max-content, 1fr); align-items: center; gap: 16px;
   padding: 18px 32px;
 }
 .n-top__left { display: flex; align-items: center; min-width: 0; }
@@ -371,3 +371,19 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
 .n-tradeline__time { width: 40px; flex: none; }
 .n-tradeline__pnl { margin-left: auto; padding-left: 8px; white-space: nowrap; }
 .n-flip { transform: rotate(180deg); }
+.n-tradeline__when { width: 118px; flex: none; }
+
+/* Tables */
+.n-scroll { overflow-x: auto; margin-top: 6px; }
+.n-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.n-table th, .n-table td { height: 48px; padding: 0 10px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.n-table thead th { border-top: 0; height: 38px; font-size: 13px; font-weight: 500; color: var(--mut-card); }
+.n-table th:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+.n-table :is(td, th):last-child { padding-right: 0; }
+.n-table thead th button { border: 0; padding: 0; min-height: 38px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.n-table thead th[aria-sort] button { color: var(--blue-text); }
+.n-table tr[data-pick] { cursor: pointer; }
+.n-table tr[data-pick]:hover { background: var(--glass-inner); }
+.n-table tr[data-on] th:first-child { box-shadow: -10px 0 0 -7px var(--blue); }
+.n-table tbody th button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+@media (max-width: 899px) { .n-table { font-size: 14px; } .n-table th, .n-table td { padding: 0 8px; } }

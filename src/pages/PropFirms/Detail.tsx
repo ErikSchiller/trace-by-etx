@@ -1,357 +1,194 @@
-import { localDateKey } from '../../utils/dates';
-import { useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from '../../i18n/i18n';
+import { shortDate } from '../../i18n/labels';
+import { localDateKey, parseDateKey } from '../../utils/dates';
 import {
-  usePropFirmStore, useUserAccounts,
-  accountTotalCost, accountTotalPayouts, accountNetResult, accountPendingCost,
-  getPhaseTrades, currentPhase, PHASE_TYPE_LABEL,
-  type Phase, type AccountPhase,
+  useUserAccounts, accountTotalCost, accountTotalPayouts, accountNetResult, accountPendingCost,
+  computeAccountStatus, effectivePhaseId, type AccountPhase, type PropFirmAccount,
 } from '../../store/propFirmStore';
-import { useUserTrades } from '../../store/tradeStore';
+import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { ProLock } from '../../components/UI/ProLock';
-import { Watermark } from '../../components/UI/Watermark';
-import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
-import { DeleteAccountDialog } from './AccountModals';
-import { useToast } from '../../components/UI/ToastProvider';
+import { TradeDetailModal } from '../../components/Modals/TradeDetailModal';
+import { Bar, Btn, Card, EmptyState, Segmented } from '../../components/noche/ui';
+import { CountUp, Reveal, useEntryAnimation } from '../../components/noche/motion';
+import { TradeLine } from '../../components/noche/trade';
+import { Icon } from '../../components/noche/icons';
 import { usePageTitle } from '../../hooks/usePageTitle';
+import { DeleteAccountDialog, MarkFundedModal, PayoutModal, ResetModal, StatusConfirm, type StatusAsk } from './AccountModals';
+import { Stepper, accountName, plain, signed } from './shared';
+import './prop.css';
 
-const fontHead = "var(--font)";
-const fontBody = "var(--font)";
-const card: React.CSSProperties = { background: '#161618', border: '1px solid #1e1e20', borderRadius: 12, padding: '18px 20px', position: 'relative' };
-const lab: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 };
-
-const PHASE_LABEL: Record<Phase, string> = {
-  eval_p1: 'EVAL FASE 1', eval_p2: 'EVAL FASE 2', funded: 'FUNDED',
-  passed_pending: 'PASSED — esperando funding', blown: 'BLOWN', expired: 'EXPIRED',
-};
-function fmt(n: number) { return `${n >= 0 ? '+' : '-'}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`; }
-function fmtPlain(n: number) { return `$${Math.round(n).toLocaleString('en-US')}`; }
-
-type Tab = 'trades' | 'payouts' | 'costs' | 'timeline' | 'fases';
+type Tab = 'trades' | 'phases' | 'payouts' | 'costs' | 'timeline';
+const TABS: Tab[] = ['trades', 'phases', 'payouts', 'costs', 'timeline'];
+const newest = (a: Trade, b: Trade) => (b.date + b.time).localeCompare(a.date + a.time);
+const when = (x: Trade) => `${shortDate(x.date)}`;
 
 export default function PropFirmDetail() {
   const { id } = useParams();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const accounts = useUserAccounts();
-  const account = accounts.find(a => a.id === id);
-  const allTrades = useUserTrades();
-  const setPhase = usePropFirmStore(s => s.setPhase);
-  const closeAccount = usePropFirmStore(s => s.closeAccount);
-  const { push } = useToast();
-  usePageTitle(account ? account.firm : 'Prop Firms');
-
-  const [tab, setTab] = useState<Tab>('trades');
-  const [scope, setScope] = useState<'current' | 'all'>('current');
-  const [payoutOpen, setPayoutOpen] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-  const [confirmBlown, setConfirmBlown] = useState(false);
-  const [confirmPassed, setConfirmPassed] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-
-  const allAccountTrades = useMemo(
-    () => allTrades.filter(t => (t as { accountId?: string }).accountId === id),
-    [allTrades, id]
-  );
-  // Scope-aware trade set: current phase (default) or lifetime.
-  const trades = useMemo(
-    () => (scope === 'current' && account) ? getPhaseTrades(account.id, account.currentPhaseId) : allAccountTrades,
-    [scope, account, allAccountTrades],
-  );
-
-  if (!account) {
-    return (
-      <div style={{ padding: '24px 32px' }}>
-        <button onClick={() => navigate('/prop-firms')} style={{ background: 'transparent', border: 'none', color: '#4f8fff', cursor: 'pointer', fontSize: 14 }}>← Volver</button>
-        <div style={{ ...card, padding: 40, textAlign: 'center', marginTop: 16, color: '#4a4a60' }}>Cuenta no encontrada.</div>
-      </div>
-    );
-  }
-
-  const cost = accountTotalCost(account);
-  const payouts = accountTotalPayouts(account);
-  const net = accountNetResult(account);
-  const tradePnl = trades.reduce((s, t) => s + t.pnl, 0);
-  const currentEquity = tradePnl;
-  const ddDistance = account.maxDrawdown - Math.max(0, -currentEquity);
-
+  const account = useUserAccounts().find(a => a.id === id);
+  usePageTitle(account ? accountName(account) : t('nav.propFirms'));
   return (
-    <ProLock feature="Prop Firm Hub" description="Detalle de cuenta, equity, payouts y costes">
-      <div style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={() => navigate('/prop-firms')} aria-label="Volver" style={{ background: 'transparent', border: '1px solid #1e1e20', borderRadius: 7, color: '#888898', cursor: 'pointer', width: 30, height: 30 }}>←</button>
-            <div>
-              <h1 style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.2rem', color: '#fff' }}>{account.firm} ${Math.round(account.accountSize / 1000)}K</h1>
-              <span style={{ fontSize: '0.7rem', color: '#888898' }}>{PHASE_LABEL[account.phase]}{currentPhase(account) ? ` · Fase actual: ${PHASE_TYPE_LABEL[currentPhase(account)!.type]}` : ''}</span>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button onClick={() => setPayoutOpen(true)} style={btnPrimary}>Registrar payout</button>
-            <button onClick={() => setResetOpen(true)} style={btnGhost}>Registrar reset</button>
-            <button onClick={() => setConfirmPassed(true)} style={btnGhost}>Marcar passed</button>
-            <button onClick={() => setConfirmBlown(true)} style={{ ...btnGhost, color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}>Marcar blown</button>
-            <button onClick={() => setDeleteOpen(true)} style={{ ...btnGhost, color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}>Eliminar cuenta</button>
-          </div>
-        </div>
-
-        {/* scope toggle */}
-        {account.phases.length > 1 && (
-          <div style={{ display: 'flex', gap: 3, background: '#0d0d0f', border: '1px solid #1e1e20', borderRadius: 9, padding: 3, alignSelf: 'flex-start' }}>
-            {([['current', 'Ver fase actual'], ['all', 'Ver todas las fases']] as ['current' | 'all', string][]).map(([v, l]) => (
-              <button key={v} onClick={() => setScope(v)} style={{ padding: '6px 12px', borderRadius: 6, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer', border: 'none', fontFamily: fontBody, background: scope === v ? 'rgba(79,143,255,0.14)' : 'transparent', color: scope === v ? '#4f8fff' : '#888898' }}>{l}</button>
-            ))}
-          </div>
-        )}
-
-        {/* KPI strip */}
-        <div style={{ background: '#161618', border: '1px solid #1e1e20', borderRadius: 12, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', position: 'relative' }}>
-          <KCell label="EQUITY ACTUAL" value={fmt(currentEquity)} color={currentEquity >= 0 ? '#4f8fff' : '#ef4444'} />
-          <KCell label="PROFIT TARGET" value={fmtPlain(account.profitTarget)} color="#fff" />
-          <KCell label="DISTANCIA A DD" value={fmtPlain(ddDistance)} color={ddDistance > account.maxDrawdown * 0.25 ? '#4f8fff' : '#ef4444'} />
-          <KCell label="P&L NETO REAL" value={fmt(net)} color={net >= 0 ? '#4f8fff' : '#ef4444'} sub={`Coste ${fmtPlain(cost)} · Payouts ${fmtPlain(payouts)}`} last />
-          <Watermark />
-        </div>
-
-        {/* Equity curve */}
-        <div style={card}>
-          <div style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '0.85rem', color: '#fff', marginBottom: 12 }}>Equity de la cuenta</div>
-          <EquityCurve trades={trades} target={account.profitTarget} maxDD={account.maxDrawdown} />
-          <Watermark />
-        </div>
-
-        {/* Tabs */}
-        <div style={card}>
-          <div style={{ display: 'flex', gap: 4, marginBottom: 14, borderBottom: '1px solid #1e1e20', paddingBottom: 10 }}>
-            {([['trades', 'Trades'], ['fases', 'Fases'], ['payouts', 'Payouts'], ['costs', 'Costes'], ['timeline', 'Timeline']] as [Tab, string][]).map(([t, l]) => (
-              <button key={t} onClick={() => setTab(t)} style={{ background: tab === t ? 'rgba(79,143,255,0.1)' : 'transparent', color: tab === t ? '#4f8fff' : '#4a4a60', border: 'none', borderRadius: 6, padding: '5px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: fontBody }}>{l}</button>
-            ))}
-          </div>
-
-          {tab === 'trades' && (
-            trades.length === 0
-              ? <Empty text="Sin operaciones vinculadas a esta cuenta." />
-              : <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {trades.map(t => (
-                    <div key={t.id} style={row}>
-                      <span style={{ color: '#888898', fontSize: 12 }}>{t.date} {t.time}</span>
-                      <span style={{ color: '#fff', fontWeight: 600 }}>{t.asset}</span>
-                      <span style={{ color: t.direction === 'long' ? '#4f8fff' : '#ef4444', fontSize: 11, fontWeight: 700 }}>{t.direction.toUpperCase()}</span>
-                      <span style={{ marginLeft: 'auto', color: t.pnl >= 0 ? '#4f8fff' : '#ef4444', fontWeight: 600 }}>{fmt(t.pnl)}</span>
-                    </div>
-                  ))}
-                </div>
-          )}
-
-          {tab === 'fases' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {account.phases.map((p, i) => <PhaseRow key={p.id} phase={p} index={i} isCurrent={p.id === account.currentPhaseId} accountId={account.id} />)}
-            </div>
-          )}
-
-          {tab === 'payouts' && (
-            account.payouts.length === 0
-              ? <Empty text="Aún no has registrado payouts." />
-              : <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {account.payouts.map(p => (
-                    <div key={p.id} style={row}>
-                      <span style={{ color: '#888898', fontSize: 12 }}>{p.date}</span>
-                      <span style={{ color: '#888898', fontSize: 12 }}>{p.method}</span>
-                      <span style={{ color: '#4a4a60', fontSize: 11 }}>bruto {fmtPlain(p.grossAmount)} · split {p.profitSplit}%</span>
-                      <span style={{ marginLeft: 'auto', color: '#4f8fff', fontWeight: 600 }}>{fmt(p.netAmount)}</span>
-                    </div>
-                  ))}
-                </div>
-          )}
-
-          {tab === 'costs' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={row}><span style={{ color: '#c8d4e8' }}>Evaluación</span><span style={{ marginLeft: 'auto', color: '#ef4444' }}>{fmtPlain(account.evalFee)}</span></div>
-              {account.resets.map((r, i) => <div key={i} style={row}><span style={{ color: '#c8d4e8' }}>Reset · {r.date}</span><span style={{ marginLeft: 'auto', color: '#ef4444' }}>{fmtPlain(r.cost)}</span></div>)}
-              {account.activationFee > 0 && (
-                account.activationFeePaid
-                  ? <div style={row}><span style={{ color: '#c8d4e8' }}>Activation fee{account.activationPaidDate ? ` · ${account.activationPaidDate}` : ''}</span><span style={{ marginLeft: 'auto', color: '#ef4444' }}>{fmtPlain(account.activationFee)}</span></div>
-                  : <div style={row}><span style={{ color: '#888898' }}>Activation fee <span style={{ color: '#7861ff', fontSize: 11 }}>(pendiente — al pasar la eval)</span></span><span style={{ marginLeft: 'auto', color: '#7861ff' }}>+{fmtPlain(accountPendingCost(account))}</span></div>
-              )}
-              <div style={{ ...row, borderTop: '1px solid #1e1e20', marginTop: 4, paddingTop: 10 }}><span style={{ color: '#fff', fontWeight: 600 }}>Total pagado</span><span style={{ marginLeft: 'auto', color: '#ef4444', fontWeight: 700 }}>{fmtPlain(cost)}</span></div>
-            </div>
-          )}
-
-          {tab === 'timeline' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={row}><span style={{ color: '#4f8fff', fontSize: 11 }}>●</span><span style={{ color: '#c8d4e8' }}>Cuenta comprada</span><span style={{ marginLeft: 'auto', color: '#888898', fontSize: 12 }}>{account.purchaseDate}</span></div>
-              {account.fundedDate && <div style={row}><span style={{ color: '#4f8fff', fontSize: 11 }}>●</span><span style={{ color: '#c8d4e8' }}>Funded</span><span style={{ marginLeft: 'auto', color: '#888898', fontSize: 12 }}>{account.fundedDate}</span></div>}
-              {account.payouts.map(p => <div key={p.id} style={row}><span style={{ color: '#4f8fff', fontSize: 11 }}>●</span><span style={{ color: '#c8d4e8' }}>Payout {fmt(p.netAmount)}</span><span style={{ marginLeft: 'auto', color: '#888898', fontSize: 12 }}>{p.date}</span></div>)}
-              {account.closedDate && <div style={row}><span style={{ color: '#ef4444', fontSize: 11 }}>●</span><span style={{ color: '#c8d4e8' }}>Cuenta cerrada</span><span style={{ marginLeft: 'auto', color: '#888898', fontSize: 12 }}>{account.closedDate}</span></div>}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <PayoutModal open={payoutOpen} accountId={account.id} defaultSplit={90} onClose={() => setPayoutOpen(false)} />
-      <ResetModal open={resetOpen} accountId={account.id} onClose={() => setResetOpen(false)} />
-      <ConfirmDialog open={confirmPassed} title="¿Marcar como passed?" description="La cuenta pasará a estado 'passed — esperando funding'." confirmText="Marcar passed" onConfirm={() => { setPhase(account.id, 'passed_pending'); push({ kind: 'success', text: 'Cuenta marcada' }); setConfirmPassed(false); }} onCancel={() => setConfirmPassed(false)} />
-      <ConfirmDialog open={confirmBlown} title="¿Marcar como blown?" description="Se cerrará la fase actual con sus operaciones archivadas. La cuenta se moverá a cuentas pasadas." confirmText="Marcar blown" destructive onConfirm={() => { closeAccount(account.id, 'blown', localDateKey()); push({ kind: 'success', text: 'Cuenta marcada como blown' }); setConfirmBlown(false); }} onCancel={() => setConfirmBlown(false)} />
-      <DeleteAccountDialog account={account} tradeCount={trades.length} open={deleteOpen} onClose={() => setDeleteOpen(false)} onDeleted={() => navigate('/prop-firms')} />
+    <ProLock feature={t('pf.lockTitle')} description={t('pf.lockText')}>
+      <button type="button" className="n-link pf-back n-scrim" onClick={() => navigate('/prop-firms')}><Icon name="chevron" size={16} className="n-icon n-rot-l" />{t('pf.det.back')}</button>
+      {account ? <Account account={account} /> : <Card index={0}><EmptyState icon={<Icon name="prop" size={24} />} title={t('pf.det.missing')} /></Card>}
     </ProLock>
   );
 }
 
-const btnPrimary: React.CSSProperties = { background: '#4f8fff', color: '#fff', border: 'none', borderRadius: 7, padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: fontBody };
-const btnGhost: React.CSSProperties = { background: 'transparent', color: '#c8d4e8', border: '1px solid #1e1e20', borderRadius: 7, padding: '8px 14px', fontSize: 13, cursor: 'pointer', fontFamily: fontBody };
-const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: 7, fontSize: 13 };
+function Account({ account: a }: { account: PropFirmAccount }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const all = useUserTrades();
+  const [tab, setTab] = useState<Tab>('trades');
+  const [scope, setScope] = useState<'current' | 'all'>('current');
+  const [act, setAct] = useState<'payout' | 'reset' | 'funded' | 'delete' | StatusAsk | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const close = () => setAct(null);
 
-function KCell({ label, value, color, sub, last }: { label: string; value: string; color: string; sub?: string; last?: boolean }) {
-  return (
-    <div style={{ padding: '16px 18px', borderRight: last ? 'none' : '1px solid #1e1e20' }}>
-      <div style={lab}>{label}</div>
-      <div style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.4rem', color, marginTop: 6 }}>{value}</div>
-      {sub && <div style={{ fontSize: '0.62rem', color: '#4a4a60', marginTop: 5 }}>{sub}</div>}
-    </div>
-  );
-}
-function Empty({ text }: { text: string }) {
-  return <div style={{ color: '#33334a', fontSize: 13, textAlign: 'center', padding: 24 }}>{text}</div>;
-}
+  const mine = useMemo(() => all.filter(x => x.accountId === a.id).sort(newest), [all, a.id]);
+  const inPhase = useMemo(() => mine.filter(x => effectivePhaseId(x, a) === a.currentPhaseId), [mine, a]);
+  const trades = scope === 'current' ? inPhase : mine;
+  const equity = trades.reduce((s, x) => s + x.pnl, 0);
+  const st = computeAccountStatus(a, inPhase);
+  const low = st.ddBufferPct < 0.3;
+  const cost = accountTotalCost(a), payouts = accountTotalPayouts(a), net = accountNetResult(a), pending = accountPendingCost(a);
+  const closed = a.phase === 'blown' || a.phase === 'expired';
+  const isEval = a.phase === 'eval_p1' || a.phase === 'eval_p2';
 
-const PHASE_STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  active: { label: 'Activa', color: '#4f8fff' }, passed: { label: 'Pasada', color: '#10b981' },
-  blown: { label: 'Blown', color: '#ef4444' }, expired: { label: 'Expirada', color: '#888898' },
-};
-function daysBetween(a: string, b: string) {
-  const d = Math.round((new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime()) / 86400000);
-  return Math.max(0, d);
-}
-function PhaseRow({ phase, index, isCurrent, accountId }: { phase: AccountPhase; index: number; isCurrent: boolean; accountId: string }) {
-  const [open, setOpen] = useState(isCurrent);
-  const phaseTrades = getPhaseTrades(accountId, phase.id);
-  const pnl = phaseTrades.reduce((s, t) => s + t.pnl, 0);
-  const end = phase.endDate ?? localDateKey();
-  const st = PHASE_STATUS_LABEL[phase.status] ?? PHASE_STATUS_LABEL.active;
+  const timeline: { date: string; text: string; bad?: boolean }[] = [
+    { date: a.purchaseDate, text: t('pf.det.bought') },
+    ...a.resets.map(r => ({ date: r.date, text: t('pf.det.resetAt', { v: plain(r.cost) }) })),
+    ...(a.fundedDate ? [{ date: a.fundedDate, text: t('pf.det.fundedAt') }] : []),
+    ...a.payouts.map(p => ({ date: p.date, text: t('pf.det.payout', { v: plain(p.netAmount) }) })),
+    ...(a.closedDate ? [{ date: a.closedDate, text: t('pf.det.closed'), bad: true }] : []),
+  ].sort((x, y) => x.date.localeCompare(y.date));
+
   return (
-    <div style={{ border: `1px solid ${isCurrent ? 'rgba(79,143,255,0.3)' : '#1e1e20'}`, borderRadius: 8, overflow: 'hidden' }}>
-      <div onClick={() => setOpen(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: 'pointer', background: 'rgba(255,255,255,0.02)' }}>
-        <span style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '0.85rem', color: '#fff' }}>Fase {index + 1} — {PHASE_TYPE_LABEL[phase.type]}</span>
-        <span style={{ background: `${st.color}1f`, color: st.color, fontSize: 9, padding: '2px 7px', borderRadius: 4, fontWeight: 700 }}>{st.label}</span>
-        <span style={{ marginLeft: 'auto', color: pnl >= 0 ? '#4f8fff' : '#ef4444', fontWeight: 600, fontSize: '0.82rem' }}>{fmt(pnl)}</span>
-        <span style={{ color: '#4a4a60', fontSize: 14, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▸</span>
-      </div>
-      <div style={{ padding: '8px 14px', fontSize: '0.72rem', color: '#888898', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        <span>Inicio: {phase.startDate}</span>
-        {phase.endDate ? <span>Fin: {phase.endDate}</span> : <span>En curso</span>}
-        <span>Duración: {daysBetween(phase.startDate, end)} días</span>
-        <span>Operaciones: {phaseTrades.length}</span>
-        <span>Balance inicial: {fmtPlain(phase.startBalance)}</span>
-      </div>
-      {open && phaseTrades.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '4px 14px 12px' }}>
-          {phaseTrades.map(t => (
-            <div key={t.id} style={row}>
-              <span style={{ color: '#888898', fontSize: 12 }}>{t.date} {t.time}</span>
-              <span style={{ color: '#fff', fontWeight: 600 }}>{t.asset}</span>
-              <span style={{ marginLeft: 'auto', color: t.pnl >= 0 ? '#4f8fff' : '#ef4444', fontWeight: 600 }}>{fmt(t.pnl)}</span>
-            </div>
-          ))}
+    <div className="pf-page pf-det">
+      <Reveal index={0} className="pf-det__head">
+        <div>
+          <h1 className="n-title n-scrim">{accountName(a)}{(closed || a.phase === 'passed_pending') && <span className="n-tag" data-tone={closed ? 'loss' : 'win'}>{t(`dash.prop.phase.${a.phase}`)}</span>}</h1>
+          <Stepper account={a} />
         </div>
+        <div className="pf-det__acts">
+          <Btn onClick={() => setAct('payout')}>{t('pf.menu.payout')}</Btn>
+          <Btn variant="glass" onClick={() => setAct('reset')}>{t('pf.menu.reset')}</Btn>
+          {isEval && <Btn variant="glass" onClick={() => setAct('passed')}>{t('pf.menu.passed')}</Btn>}
+          {(isEval || a.phase === 'passed_pending') && <Btn variant="glass" onClick={() => setAct('funded')}>{t('pf.menu.funded')}</Btn>}
+          {!closed && <Btn variant="glass" className="n-neg" onClick={() => setAct('blown')}>{t('pf.menu.blown')}</Btn>}
+          <Btn variant="glass" className="n-neg" onClick={() => setAct('delete')}>{t('pf.menu.delete')}</Btn>
+        </div>
+      </Reveal>
+
+      {a.phases.length > 1 && (
+        <Segmented<'current' | 'all'> className="pf-det__scope" aria-label={t('pf.det.scope')} value={scope} onChange={setScope} options={[{ value: 'current', label: t('pf.det.current') }, { value: 'all', label: t('pf.det.all') }]} />
       )}
-      {open && phaseTrades.length === 0 && <div style={{ padding: '4px 14px 12px', fontSize: 12, color: '#33334a' }}>Sin operaciones en esta fase.</div>}
-    </div>
-  );
-}
 
-function EquityCurve({ trades, target, maxDD }: { trades: { date: string; time: string; pnl: number }[]; target: number; maxDD: number }) {
-  const W = 640, H = 200;
-  const sorted = [...trades].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const pts: number[] = [0];
-  let cum = 0;
-  for (const t of sorted) { cum += t.pnl; pts.push(cum); }
-  const lo = Math.min(-maxDD, ...pts, 0), hi = Math.max(target, ...pts, 0);
-  const range = hi - lo || 1;
-  const x = (i: number) => (i / Math.max(1, pts.length - 1)) * W;
-  const y = (v: number) => H - ((v - lo) / range) * H;
-  const path = pts.map((v, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
-      <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="#4f8fff" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
-      <line x1={0} x2={W} y1={y(-maxDD)} y2={y(-maxDD)} stroke="#ef4444" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
-      <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="#1e1e20" strokeWidth="1" />
-      {pts.length > 1 && <path d={`${path} L ${W} ${H} L 0 ${H} Z`} fill="rgba(79,143,255,0.06)" />}
-      <path d={path} fill="none" stroke={cum >= 0 ? '#4f8fff' : '#ef4444'} strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-/* ── Payout modal ── */
-function PayoutModal({ open, accountId, defaultSplit, onClose }: { open: boolean; accountId: string; defaultSplit: number; onClose: () => void }) {
-  const addPayout = usePropFirmStore(s => s.addPayout);
-  const { push } = useToast();
-  const [date, setDate] = useState(localDateKey());
-  const [gross, setGross] = useState('');
-  const [split, setSplit] = useState(String(defaultSplit));
-  const [method, setMethod] = useState('Wise');
-  const [notes, setNotes] = useState('');
-
-  if (!open) return null;
-  const g = parseFloat(gross) || 0;
-  const net = g * (parseFloat(split) || 0) / 100;
-
-  const save = () => {
-    if (g <= 0) { push({ kind: 'error', text: 'Introduce la cantidad bruta' }); return; }
-    addPayout(accountId, { date, grossAmount: g, profitSplit: parseFloat(split) || 0, netAmount: net, method, notes });
-    push({ kind: 'success', text: 'Payout registrado' });
-    setGross(''); setNotes('');
-    onClose();
-  };
-  return <ModalShell title="Registrar payout" onClose={onClose}>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-      <Field label="Fecha"><input type="date" value={date} onChange={e => setDate(e.target.value)} style={modalInp} /></Field>
-      <Field label="Cantidad bruta ($)"><input type="number" value={gross} onChange={e => setGross(e.target.value)} style={modalInp} /></Field>
-      <Field label="Profit split (%)"><input type="number" value={split} onChange={e => setSplit(e.target.value)} style={modalInp} /></Field>
-      <Field label="Cantidad neta"><input value={`$${net.toFixed(2)}`} readOnly style={{ ...modalInp, color: '#4f8fff' }} /></Field>
-      <Field label="Método"><select value={method} onChange={e => setMethod(e.target.value)} style={modalInp}>{['Wise', 'Stripe', 'Banco', 'Crypto', 'Otro'].map(m => <option key={m}>{m}</option>)}</select></Field>
-    </div>
-    <Field label="Notas"><textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} style={{ ...modalInp, resize: 'vertical' }} /></Field>
-    <button onClick={save} style={{ ...btnPrimary, width: '100%', padding: 11, marginTop: 4 }}>Guardar payout</button>
-  </ModalShell>;
-}
-
-/* ── Reset modal ── */
-function ResetModal({ open, accountId, onClose }: { open: boolean; accountId: string; onClose: () => void }) {
-  const resetCurrentPhase = usePropFirmStore(s => s.resetCurrentPhase);
-  const { push } = useToast();
-  const [date, setDate] = useState(localDateKey());
-  const [cost, setCost] = useState('');
-  if (!open) return null;
-  const save = () => {
-    resetCurrentPhase(accountId, date, parseFloat(cost) || 0);
-    push({ kind: 'success', text: 'Reset registrado — fase reiniciada desde balance fresco' });
-    setCost('');
-    onClose();
-  };
-  return <ModalShell title="Registrar reset" onClose={onClose}>
-    <div style={{ fontSize: '0.78rem', color: '#888898', lineHeight: 1.5, marginBottom: 12 }}>Se cerrará la fase actual (sus operaciones quedan archivadas) y empezará una fase nueva del mismo tipo desde el balance inicial.</div>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-      <Field label="Fecha"><input type="date" value={date} onChange={e => setDate(e.target.value)} style={modalInp} /></Field>
-      <Field label="Coste ($)"><input type="number" value={cost} onChange={e => setCost(e.target.value)} style={modalInp} /></Field>
-    </div>
-    <button onClick={save} style={{ ...btnPrimary, width: '100%', padding: 11, marginTop: 4 }}>Guardar reset</button>
-  </ModalShell>;
-}
-
-function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '40px 20px', overflowY: 'auto' }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: '#111113', border: '1px solid #1e1e20', borderRadius: 14, width: '100%', maxWidth: 460, overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.6)', fontFamily: fontBody, color: '#e0e0e8' }}>
-        <div style={{ background: '#161618', borderBottom: '1px solid #1e1e20', padding: '14px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1rem', color: '#fff', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} aria-label="Cerrar" style={{ width: 28, height: 28, borderRadius: 6, background: 'transparent', border: '1px solid #1e1e20', color: '#4a4a60', cursor: 'pointer' }}>✕</button>
-        </div>
-        <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>{children}</div>
+      <div className="n-grid">
+        <Kpi index={1} label={t('pf.det.equity')} tone={equity}><CountUp value={equity} format={signed} index={1} /></Kpi>
+        <Kpi index={2} label={t('pf.det.target')} sub={t('pf.det.of', { p: Math.max(0, Math.round(st.progressPct * 100)) })} bar={<Bar pct={st.progressPct * 100} index={2} />}><CountUp value={a.profitTarget} format={plain} index={2} /></Kpi>
+        <Kpi index={3} label={t('pf.det.room')} sub={t('pf.det.left', { v: plain(a.maxDrawdown) })} tone={low ? -1 : undefined} bar={<Bar pct={st.ddBufferPct * 100} negative={low} index={3} />}><CountUp value={Math.max(0, st.ddBuffer)} format={plain} index={3} /></Kpi>
+        <Kpi index={4} label={t('pf.det.net')} sub={t('pf.det.netSub', { c: plain(cost), p: plain(payouts) })} tone={net}><CountUp value={net} format={signed} index={4} /></Kpi>
       </div>
+
+      <Card index={5} as="section" aria-label={t('pf.det.curve')}>
+        <h2 className="n-card-title">{t('pf.det.curve')}</h2>
+        {trades.length ? <Curve key={scope} trades={trades} target={a.profitTarget} maxDD={a.maxDrawdown} /> : <p className="n-mut pf-none">{t('pf.det.noTrades')}</p>}
+      </Card>
+
+      <Card index={6} as="section" aria-label={t('pf.det.tabsAria')}>
+        <Segmented<Tab> inner aria-label={t('pf.det.tabsAria')} value={tab} onChange={setTab} options={TABS.map(v => ({ value: v, label: t(`pf.det.tabs.${v}`) }))} />
+        <div className="pf-gap">
+          {tab === 'trades' && (trades.length ? trades.map(x => <TradeLine key={x.id} trade={x} symbol="$" when={when(x)} onOpen={() => setOpen(x.id)} />) : <p className="n-mut pf-none">{t('pf.det.noTrades')}</p>)}
+          {tab === 'phases' && a.phases.map((p, i) => <PhaseBlock key={p.id} phase={p} n={i + 1} current={p.id === a.currentPhaseId} trades={mine.filter(x => effectivePhaseId(x, a) === p.id)} onOpen={setOpen} />)}
+          {tab === 'payouts' && (a.payouts.length ? a.payouts.map(p => (
+            <Line key={p.id} date={p.date} text={t(`pf.pay.m.${p.method}`, { defaultValue: p.method })} sub={[t('pf.det.grossSplit', { g: plain(p.grossAmount), s: p.profitSplit }), p.notes].filter(Boolean).join('. ')} value={signed(p.netAmount)} tone="n-pos" />
+          )) : <p className="n-mut pf-none">{t('pf.det.noPayouts')}</p>)}
+          {tab === 'costs' && (
+            <>
+              <Line date={a.purchaseDate} text={t('pf.det.evalFee')} value={plain(a.evalFee)} />
+              {a.resets.map((r, i) => <Line key={i} date={r.date} text={t('pf.det.reset')} value={plain(r.cost)} />)}
+              {a.activationFee > 0 && (a.activationFeePaid
+                ? <Line date={a.activationPaidDate} text={t('pf.det.activation')} value={plain(a.activationFee)} />
+                : <Line text={t('pf.det.activation')} sub={t('pf.det.pending')} value={`+${plain(pending)}`} tone="n-mut" />)}
+              <Line text={t('pf.det.totalPaid')} value={plain(cost)} tone="n-neg" strong />
+            </>
+          )}
+          {tab === 'timeline' && <ol className="pf-time">{timeline.map((e, i) => <li key={i} data-bad={e.bad || undefined}><span>{e.text}</span><span className="n-mut n-small">{shortDate(e.date)}</span></li>)}</ol>}
+        </div>
+      </Card>
+
+      <PayoutModal accountId={a.id} open={act === 'payout'} onClose={close} />
+      <ResetModal accountId={a.id} open={act === 'reset'} onClose={close} />
+      <MarkFundedModal account={a} open={act === 'funded'} onClose={close} />
+      <StatusConfirm account={a} ask={act === 'blown' || act === 'passed' ? act : null} onClose={close} />
+      <DeleteAccountDialog account={a} tradeCount={mine.length} open={act === 'delete'} onClose={close} onDeleted={() => navigate('/prop-firms')} />
+      <TradeDetailModal trade={mine.find(x => x.id === open) ?? null} onClose={() => setOpen(null)} />
     </div>
   );
 }
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><label style={{ ...lab, display: 'block', marginBottom: 6 }}>{label}</label>{children}</div>;
+
+function Kpi({ label, sub, tone, bar, index, children }: { label: string; sub?: string; tone?: number; bar?: ReactNode; index: number; children: ReactNode }) {
+  return (
+    <Card span={3} index={index} className="pf-kpi">
+      <span className="n-mut n-small">{label}</span>
+      <b className={`n-big${tone === undefined ? '' : tone >= 0 ? ' n-pos' : ' n-neg'}`}>{children}</b>
+      {sub && <span className="n-mut n-small">{sub}</span>}
+      {bar}
+    </Card>
+  );
 }
-const modalInp: React.CSSProperties = { background: '#0d0d0f', border: '1px solid #1e1e20', borderRadius: 8, padding: '9px 12px', color: '#e0e0e8', fontSize: '0.85rem', width: '100%', outline: 'none', fontFamily: fontBody, boxSizing: 'border-box' };
+
+function Line({ date, text, sub, value, tone, strong }: { date?: string; text: string; sub?: string; value: string; tone?: string; strong?: boolean }) {
+  return (
+    <div className="n-row pf-line">
+      <span>{strong ? <b>{text}</b> : text}{(date || sub) && <span className="n-mut n-small">{[date && shortDate(date), sub].filter(Boolean).join('. ')}</span>}</span>
+      <b className={tone}>{value}</b>
+    </div>
+  );
+}
+
+function PhaseBlock({ phase: p, n, current, trades, onOpen }: { phase: AccountPhase; n: number; current: boolean; trades: Trade[]; onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(current);
+  const pnl = trades.reduce((s, x) => s + x.pnl, 0);
+  const days = Math.max(0, Math.round((parseDateKey(p.endDate ?? localDateKey()).getTime() - parseDateKey(p.startDate).getTime()) / 86400000));
+  const meta = [`${t('pf.det.start')}: ${shortDate(p.startDate)}`, p.endDate && `${t('pf.det.end')}: ${shortDate(p.endDate)}`, t('pf.days', { count: days }), t('jour.nTrades', { count: trades.length }), `${t('pf.det.balance')}: ${plain(p.startBalance)}`].filter(Boolean);
+  return (
+    <section className="pf-phase">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span><b>{t('pf.det.phaseN', { n, type: t(`dash.prop.phase.${p.type}`) })}</b><span className="n-tag" data-tone={p.status === 'blown' ? 'loss' : p.status === 'expired' ? undefined : 'win'}>{t(`pf.det.status.${p.status}`)}</span></span>
+        <b className={pnl >= 0 ? 'n-pos' : 'n-neg'}>{signed(pnl)}</b><Icon name="chevron" size={16} className={`n-icon${open ? ' n-flip' : ''}`} />
+        <span className="n-mut n-small pf-phase__meta">{meta.map(m => <span key={String(m)}>{m}</span>)}</span>
+      </button>
+      {open && (trades.length ? <div className="pf-phase__list">{trades.map(x => <TradeLine key={x.id} trade={x} symbol="$" when={when(x)} onOpen={() => onOpen(x.id)} />)}</div> : <p className="n-mut n-small">{t('pf.det.noPhaseTrades')}</p>)}
+    </section>
+  );
+}
+
+/** Cumulative PnL with the target and drawdown levels drawn as dashed lines. */
+function Curve({ trades, target, maxDD }: { trades: Trade[]; target: number; maxDD: number }) {
+  const { t } = useTranslation();
+  const animate = useEntryAnimation();
+  const pts = useMemo(() => { const out = [0]; for (const x of [...trades].sort(newest).reverse()) out.push(out[out.length - 1] + x.pnl); return out; }, [trades]);
+  const lo = Math.min(-maxDD, ...pts), hi = Math.max(target, ...pts), range = hi - lo || 1;
+  const y = (v: number) => 100 - ((v - lo) / range) * 100;
+  const line = pts.map((v, i) => `${((i / (pts.length - 1)) * 100).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return (
+    <div className="pf-curve" role="img" aria-label={t('pf.det.curveAria', { t: plain(target), d: plain(-maxDD) })} data-anim={animate || undefined} data-neg={last < 0 || undefined}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polygon points={`0,${y(0)} ${line} 100,${y(0)}`} />
+        <line className="is-zero" x1="0" x2="100" y1={y(0)} y2={y(0)} />
+        <line className="is-target" x1="0" x2="100" y1={y(target)} y2={y(target)} />
+        <line className="is-dd" x1="0" x2="100" y1={y(-maxDD)} y2={y(-maxDD)} />
+        <polyline points={line} pathLength={1} />
+      </svg>
+      <span style={{ top: `${y(target)}%` }}>{t('pf.det.target')} {plain(target)}</span>
+      <span className="is-dd" style={{ top: `${y(-maxDD)}%` }}>{t('pf.det.floor')} {plain(-maxDD)}</span>
+    </div>
+  );
+}

@@ -21,6 +21,34 @@ function inlineStyles(src: Element, dst: Element) {
   for (let i = 0; i < srcKids.length; i++) inlineStyles(srcKids[i], dstKids[i]);
 }
 
+const asData = new Map<string, Promise<string>>();
+/** A picture inside an SVG cannot load anything, so files travel as data URLs. */
+function toData(url: string): Promise<string> {
+  let p = asData.get(url);
+  if (!p) {
+    p = fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }).then(b => new Promise<string>((res, rej) => {
+      const fr = new FileReader(); fr.onload = () => res(fr.result as string); fr.onerror = rej; fr.readAsDataURL(b);
+    }));
+    asData.set(url, p);
+    p.catch(() => asData.delete(url));
+  }
+  return p;
+}
+
+/** Images and backgrounds that cannot be read (another site without permission) are left out. */
+async function embedFiles(root: HTMLElement) {
+  await Promise.all([root, ...root.querySelectorAll<HTMLElement>('*')].map(async el => {
+    if (el instanceof HTMLImageElement && !el.src.startsWith('data:')) {
+      el.removeAttribute('srcset');
+      try { el.src = await toData(el.src); } catch { el.removeAttribute('src'); el.alt = ''; }
+    }
+    const bg = el.style?.backgroundImage ?? '';
+    const url = /url\("?((?!data:|#)[^")]+)"?\)/.exec(bg)?.[1];
+    if (url) el.style.backgroundImage = await toData(url).then(d => bg.replace(url, d), () => 'none');
+  }));
+}
+const fontCss = () => toData('/fonts/onest.woff2').then(d => `<style>@font-face{font-family:Onest;src:url(${d}) format('woff2');font-weight:100 900}</style>`, () => '');
+
 interface PngOpts {
   bg?: string;
   /** Explicit native size — use when the node is rendered CSS-scaled on screen. */
@@ -34,7 +62,7 @@ export async function nodeToPngBlob(node: HTMLElement, opts: PngOpts = {}): Prom
   const rect = node.getBoundingClientRect();
   const width = Math.max(1, Math.ceil(opts.width ?? rect.width));
   const height = Math.max(1, Math.ceil(opts.height ?? node.scrollHeight ?? rect.height));
-  const bg = opts.bg ?? '#0d0d0f';
+  const bg = opts.bg ?? '#0a1328';
 
   const clone = node.cloneNode(true) as HTMLElement;
   inlineStyles(node, clone);
@@ -42,11 +70,12 @@ export async function nodeToPngBlob(node: HTMLElement, opts: PngOpts = {}): Prom
   clone.style.width = `${width}px`;
   clone.style.height = `${height}px`;
 
+  await embedFiles(clone);
   const xml = new XMLSerializer().serializeToString(clone);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
     `<foreignObject width="100%" height="100%">` +
-    `<div xmlns="http://www.w3.org/1999/xhtml">${xml}</div>` +
+    `<div xmlns="http://www.w3.org/1999/xhtml">${await fontCss()}${xml}</div>` +
     `</foreignObject></svg>`;
 
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);

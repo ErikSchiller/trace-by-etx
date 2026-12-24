@@ -21,9 +21,10 @@ export function GroupMark() {
 }
 
 /** One clickable trade line: symbol, side, setup, PnL. */
-export function TradeLine({ trade, symbol, onOpen, time }: { trade: Trade; symbol: string; onOpen: () => void; time?: boolean }) {
+export function TradeLine({ trade, symbol, onOpen, time, when }: { trade: Trade; symbol: string; onOpen: () => void; time?: boolean; when?: string }) {
   return (
     <button type="button" className="n-row n-tradeline" onClick={onOpen}>
+      {when && <span className="n-mut n-small n-tradeline__when">{when}</span>}
       {time && <span className="n-mut n-small n-tradeline__time">{trade.time}</span>}
       <b>{trade.asset}</b>
       <DirTag direction={trade.direction} />

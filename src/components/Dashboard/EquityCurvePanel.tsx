@@ -32,12 +32,12 @@ function compactMoney(n: number, sym: string): string {
   return `${s}${sym}${Math.round(a)}`;
 }
 
-export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index }: { trades: Trade[]; prevTrades?: Trade[] | null; currencySymbol: string; index: number }) {
+export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index, span = 8, startComparing = false }: { span?: 8 | 12; startComparing?: boolean; trades: Trade[]; prevTrades?: Trade[] | null; currencySymbol: string; index: number }) {
   const { t } = useTranslation();
   const chart = useRef<HTMLDivElement>(null);
   const animate = useEntryAnimation();
   const [range, setRange] = useState<Range>('all');
-  const [compare, setCompare] = useState(false);
+  const [compare, setCompare] = useState(startComparing);
   const lookback = LOOKBACK[range];
 
   const data = useMemo(() => {
@@ -64,7 +64,7 @@ export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index }: 
   }, []);
 
   return (
-    <Card span={8} index={index} as="section" aria-label={t('dash.equity.title')} className="dash-equity">
+    <Card span={span} index={index} as="section" aria-label={t('dash.equity.title')} className="dash-equity">
       <div className="n-sp dash-equity__head">
         <div>
           <h2 className="n-card-title">{t('dash.equity.title')}</h2>

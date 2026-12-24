@@ -1,141 +1,274 @@
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslation } from '../../i18n/i18n';
 import { localDateKey } from '../../utils/dates';
-import { useEffect, useState } from 'react';
-import { usePropFirmStore, accountTotalCost, accountTotalPayouts, type PropFirmAccount } from '../../store/propFirmStore';
+import { usePropFirmStore, accountTotalCost, accountTotalPayouts, type DrawdownType, type Phase, type PropFirmAccount } from '../../store/propFirmStore';
+import { PROP_FIRM_PRESETS, FIRMS, presetsForFirm } from '../../config/propFirmPresets';
 import { useToast } from '../../components/UI/ToastProvider';
+import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
+import { Btn, Input, Modal, ModalHead, Segmented, Select, Textarea } from '../../components/noche/ui';
 import { celebrateEvalPassed } from '../../utils/milestones';
+import { AffiliatePill } from './AffiliateCode';
+import { accountName, plain } from './shared';
 
-const fontHead = "var(--font)";
-const fontBody = "var(--font)";
-const inp: React.CSSProperties = { background: '#0d0d0f', border: '1px solid #1e1e20', borderRadius: 8, padding: '9px 12px', color: '#e0e0e8', fontSize: '0.85rem', width: '100%', outline: 'none', fontFamily: fontBody, boxSizing: 'border-box' };
-const lab: React.CSSProperties = { fontSize: '0.6rem', color: '#4a4a60', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: 6 };
-function fmtPlain(n: number) { return `$${Math.round(n).toLocaleString('en-US')}`; }
-function today() { return localDateKey(); }
-function sizeBadge(n: number) { return `${Math.round(n / 1000)}K`; }
+const num = (s: string) => parseFloat(s) || 0;
 
-function Shell({ title, onClose, maxWidth = 440, children }: { title: string; onClose: () => void; maxWidth?: number; children: React.ReactNode }) {
+function Num({ label, value, set, hint, ...rest }: { label: string; value: string; set: (v: string) => void; hint?: string; 'data-autofocus'?: boolean }) {
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: '#111113', border: '1px solid #1e1e20', borderRadius: 14, width: '100%', maxWidth, fontFamily: fontBody, color: '#e0e0e8', overflow: 'hidden', boxShadow: '0 30px 80px rgba(0,0,0,0.6)' }}>
-        <div style={{ background: '#161618', borderBottom: '1px solid #1e1e20', padding: '14px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1rem', color: '#fff', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} aria-label="Cerrar" style={{ width: 28, height: 28, borderRadius: 6, background: 'transparent', border: '1px solid #1e1e20', color: '#4a4a60', cursor: 'pointer' }}>✕</button>
-        </div>
-        <div style={{ padding: '18px 22px' }}>{children}</div>
-      </div>
+    <div>
+      <Input label={label} type="number" step="any" inputMode="decimal" value={value} onChange={e => set(e.target.value)} {...rest} />
+      {hint && <p className="n-mut-card n-small pf-hint">{hint}</p>}
     </div>
   );
 }
 
-/* ============ MARK AS FUNDED ============ */
-export function MarkFundedModal({ account, open, onClose }: { account: PropFirmAccount; open: boolean; onClose: () => void }) {
-  const passToPhase = usePropFirmStore(s => s.passToPhase);
-  const { push } = useToast();
-  const [passDate, setPassDate] = useState(today());
-  const [activationPaid, setActivationPaid] = useState(true);
-  const [activationDate, setActivationDate] = useState(today());
-  const [activationAmount, setActivationAmount] = useState(account.activationFee);
-
-  useEffect(() => {
-    if (open) { setPassDate(today()); setActivationPaid(account.activationFee > 0); setActivationDate(today()); setActivationAmount(account.activationFee); }
-  }, [open, account.activationFee]);
-
-  if (!open) return null;
-  const hasActivation = account.activationFee > 0;
-
-  const confirm = () => {
-    passToPhase(account.id, 'funded', passDate, {
-      activationFeePaid: hasActivation ? activationPaid : false,
-      activationPaidDate: hasActivation && activationPaid ? activationDate : undefined,
-      activationFee: hasActivation ? (activationPaid ? activationAmount : 0) : account.activationFee,
-    });
-    push({ kind: 'success', text: `¡Cuenta funded! Empezando fresh desde ${fmtPlain(account.accountSize)} 🎉` });
-    celebrateEvalPassed();
-    onClose();
-  };
-
+/** The form lives inside the modal, so each opening starts from fresh values. */
+function FormModal({ open, onClose, title, width = 480, submit, children, onSubmit }: { open: boolean; onClose: () => void; title: string; width?: number; submit: string; children: ReactNode; onSubmit: () => void }) {
+  const { t } = useTranslation();
+  const id = useId();
   return (
-    <Shell title="¡Enhorabuena! Pasaste la evaluación." onClose={onClose}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ fontSize: '0.82rem', color: '#a1ab88', lineHeight: 1.6, background: 'rgba(79,143,255,0.05)', borderLeft: '3px solid #4f8fff', borderRadius: 6, padding: '12px 14px' }}>
-          Al marcar como funded, se cerrará tu fase de evaluación actual con sus operaciones archivadas, y empezarás una fase funded nueva desde <b style={{ color: '#fff' }}>{fmtPlain(account.accountSize)}</b>.
-          <br /><br />
-          Las operaciones de evaluación siguen guardadas en el historial — no se borran. A partir de ahora el PnL mostrado es solo de la fase funded.
-        </div>
-        <div>
-          <label style={lab}>Fecha de paso</label>
-          <input type="date" value={passDate} onChange={e => setPassDate(e.target.value)} style={inp} />
-        </div>
-
-        {hasActivation && (
-          <div>
-            <label style={lab}>Coste de activación</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {([[true, `Pagué ${fmtPlain(account.activationFee)} de activation fee para acceder a la cuenta funded`], [false, 'No hay activation fee (mi firma no lo cobra)']] as [boolean, string][]).map(([v, lbl]) => (
-                <label key={String(v)} onClick={() => setActivationPaid(v)} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', fontSize: '0.82rem', color: activationPaid === v ? '#e0e0e8' : '#888898' }}>
-                  <span style={{ width: 15, height: 15, borderRadius: '50%', border: `1px solid ${activationPaid === v ? '#4f8fff' : '#33334a'}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
-                    {activationPaid === v && <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#4f8fff' }} />}
-                  </span>
-                  {lbl}
-                </label>
-              ))}
-            </div>
-            {activationPaid && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
-                <div><label style={lab}>Fecha del pago</label><input type="date" value={activationDate} onChange={e => setActivationDate(e.target.value)} style={inp} /></div>
-                <div><label style={lab}>Importe pagado ($)</label><input type="number" value={activationAmount} onChange={e => setActivationAmount(parseFloat(e.target.value) || 0)} style={inp} /></div>
-              </div>
-            )}
-          </div>
-        )}
-
-        <button onClick={confirm} style={{ background: '#4f8fff', color: '#fff', border: 'none', borderRadius: 8, padding: 11, fontSize: '0.88rem', fontWeight: 600, cursor: 'pointer', fontFamily: fontBody, marginTop: 4 }}>Confirmar paso a funded</button>
-      </div>
-    </Shell>
+    <Modal open={open} onClose={onClose} label={title} width={width} className="n-modal--tall">
+      <ModalHead title={title} onClose={onClose} closeLabel={t('lbl.close')} />
+      <form id={id} className="n-modal__body pf-form" noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); e.stopPropagation(); onSubmit(); }}>{children}</form>
+      <div className="n-modal__foot"><Btn variant="ghost" onClick={onClose}>{t('lbl.cancel')}</Btn><Btn type="submit" form={id}>{submit}</Btn></div>
+    </Modal>
   );
 }
 
-/* ============ DELETE ACCOUNT ============ */
-export function DeleteAccountDialog({ account, tradeCount, open, onClose, onDeleted }: { account: PropFirmAccount; tradeCount: number; open: boolean; onClose: () => void; onDeleted?: () => void }) {
-  const deleteAccount = usePropFirmStore(s => s.deleteAccount);
+/** Remounts its content every time it opens, and keeps it while it closes. */
+function useOpenings(open: boolean) {
+  const [s, set] = useState({ open, n: 0 });
+  if (s.open !== open) set({ open, n: s.n + (open ? 1 : 0) });
+  return s.n;
+}
+
+interface P { open: boolean; onClose: () => void }
+
+/* ── Add / edit ── */
+export function AddAccountModal(p: P & { editAccount?: PropFirmAccount | null }) {
+  const n = useOpenings(p.open);
+  const [acc, setAcc] = useState(p.editAccount);
+  if (p.open && acc !== p.editAccount) setAcc(p.editAccount);
+  return <AddForm key={n} open={p.open} onClose={p.onClose} account={acc ?? null} />;
+}
+
+function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | null }) {
+  const { t } = useTranslation();
+  const addAccount = usePropFirmStore(s => s.addAccount);
+  const updateAccount = usePropFirmStore(s => s.updateAccount);
   const { push } = useToast();
-  const [typed, setTyped] = useState('');
-  useEffect(() => { if (open) setTyped(''); }, [open]);
-  if (!open) return null;
+  const known = !account || FIRMS.includes(account.firm);
+  const [firm, setFirm] = useState(account ? (known ? account.firm : 'Otro') : 'TopStep');
+  const [customFirm, setCustomFirm] = useState(known ? '' : account!.firm);
+  const [presetKey, setPresetKey] = useState('');
+  // Editing keeps the exact phase (Phase 2, blown…) unless another one is picked.
+  const [phase, setPhase] = useState<Phase>(account?.phase ?? 'eval_p1');
+  const [purchaseDate, setPurchaseDate] = useState(account?.purchaseDate ?? localDateKey());
+  const [size, setSize] = useState(String(account?.accountSize ?? 50000));
+  const [evalFee, setEvalFee] = useState(String(account?.evalFee ?? 0));
+  const [activationFee, setActivationFee] = useState(String(account?.activationFee ?? 0));
+  const [target, setTarget] = useState(String(account?.profitTarget ?? 3000));
+  const [dd, setDd] = useState(String(account?.maxDrawdown ?? 2000));
+  const [ddType, setDdType] = useState<DrawdownType>(account?.drawdownType ?? 'trailing');
+  const presets = firm === 'Otro' ? [] : presetsForFirm(firm);
+  const isEval = phase === 'eval_p1' || phase === 'eval_p2';
 
-  const totalCost = accountTotalCost(account);
-  const totalPayouts = accountTotalPayouts(account);
-  const payoutCount = account.payouts.length;
-  const accountName = `${account.firm} ${sizeBadge(account.accountSize)}`;
-  const needsTyped = totalPayouts > 0 || totalCost > 0;
-  const canDelete = !needsTyped || typed.trim() === accountName;
-
-  const msgs: string[] = [];
-  if (tradeCount > 0) msgs.push(`Esta cuenta tiene ${tradeCount} operación${tradeCount === 1 ? '' : 'es'} registrada${tradeCount === 1 ? '' : 's'}. Al eliminarla, las operaciones NO se borrarán — solo perderán el vínculo con esta cuenta. Podrás verlas en Operaciones pero sin cuenta asignada.`);
-  if (payoutCount > 0) msgs.push(`Esta cuenta tiene ${payoutCount} payout${payoutCount === 1 ? '' : 's'} registrado${payoutCount === 1 ? '' : 's'} por un total de ${fmtPlain(totalPayouts)}. Al eliminarla, ese historial se perderá.`);
-  if (msgs.length === 0) msgs.push('Se eliminará esta cuenta permanentemente.');
-
-  const doDelete = () => {
-    deleteAccount(account.id);
-    push({ kind: 'success', text: 'Cuenta eliminada' });
+  const applyPreset = (key: string) => {
+    setPresetKey(key);
+    const q = PROP_FIRM_PRESETS[key];
+    if (!q) return;
+    setSize(String(q.accountSize)); setEvalFee(String(q.evalFee)); setActivationFee(String(q.activationFee));
+    setTarget(String(q.profitTarget)); setDd(String(q.maxDrawdown)); setDdType(q.drawdownType);
+  };
+  const save = () => {
+    const data = {
+      firm: firm === 'Otro' ? (customFirm.trim() || 'Personalizado') : firm, accountSize: num(size), phase, purchaseDate: purchaseDate || localDateKey(),
+      profitTarget: num(target), maxDrawdown: num(dd), drawdownType: ddType, evalFee: num(evalFee), activationFee: num(activationFee),
+    };
+    if (account) updateAccount(account.id, data); else addAccount({ ...data, minDays: 0 });
+    push({ kind: 'success', text: t(account ? 'pf.done.saved' : 'pf.done.created') });
     onClose();
-    onDeleted?.();
   };
 
   return (
-    <Shell title="¿Eliminar esta cuenta?" onClose={onClose}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {msgs.map((m, i) => <p key={i} style={{ fontSize: '0.82rem', color: '#888898', lineHeight: 1.55, margin: 0 }}>{m}</p>)}
-        {needsTyped && (
-          <div>
-            <label style={lab}>Escribe «{accountName}» para confirmar</label>
-            <input autoFocus value={typed} onChange={e => setTyped(e.target.value)} placeholder={accountName} style={inp} />
-          </div>
-        )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-          <button onClick={onClose} style={{ background: 'transparent', border: '1px solid #1e1e20', color: '#888898', borderRadius: 8, padding: '9px 16px', fontSize: '0.82rem', cursor: 'pointer', fontFamily: fontBody }}>Cancelar</button>
-          <button onClick={doDelete} disabled={!canDelete} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontSize: '0.82rem', fontWeight: 600, cursor: canDelete ? 'pointer' : 'not-allowed', opacity: canDelete ? 1 : 0.5, fontFamily: fontBody }}>Eliminar cuenta</button>
+    <FormModal open={open} onClose={onClose} title={t(account ? 'pf.form.edit' : 'pf.form.add')} width={560} submit={t(account ? 'tm.saveEdit' : 'pf.form.create')} onSubmit={save}>
+      <div>
+        <span className="n-field-label">{t('pf.form.firm')}</span>
+        <div className="n-chips" role="group" aria-label={t('pf.form.firm')}>
+          {FIRMS.map(f => <button key={f} type="button" className="n-chip" aria-pressed={firm === f} onClick={() => { setFirm(f); setPresetKey(''); }}>{f === 'Otro' ? t('pf.form.other') : f}</button>)}
         </div>
+        {firm === 'Otro' && <Input className="pf-gap" aria-label={t('pf.form.firmName')} value={customFirm} onChange={e => setCustomFirm(e.target.value)} placeholder={t('pf.form.firmName')} />}
+        <AffiliatePill firm={firm === 'Otro' ? customFirm : firm} />
       </div>
-    </Shell>
+      {presets.length > 0 && (
+        <div>
+          <Select label={t('pf.form.preset')} value={presetKey} onChange={e => applyPreset(e.target.value)}>
+            <option value="">{t('pf.form.choose')}</option>
+            {Object.entries(PROP_FIRM_PRESETS).filter(([, q]) => q.firm === firm).map(([key, q]) => <option key={key} value={key}>{q.name}</option>)}
+          </Select>
+        </div>
+      )}
+      <div>
+        <span className="n-field-label">{t('pf.form.phase')}</span>
+        <Segmented<string> inner aria-label={t('pf.form.phase')} value={isEval ? 'eval' : phase} onChange={v => setPhase(v === 'funded' ? 'funded' : account?.phase === 'eval_p2' ? 'eval_p2' : 'eval_p1')}
+          options={[{ value: 'eval', label: t('pf.form.eval') }, { value: 'funded', label: t('pf.form.funded') }]} />
+      </div>
+      <div className="pf-two">
+        <div><Input label={t('pf.form.bought')} type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} /></div>
+        <Num label={t('pf.form.size')} value={size} set={setSize} />
+        <Num label={t('pf.form.evalFee')} value={evalFee} set={setEvalFee} />
+        <Num label={t('pf.form.activation')} value={activationFee} set={setActivationFee} hint={t('pf.form.activationHint')} />
+        <Num label={t('pf.form.target')} value={target} set={setTarget} />
+        <Num label={t('pf.form.dd')} value={dd} set={setDd} />
+      </div>
+      <div>
+        <span className="n-field-label">{t('pf.form.ddType')}</span>
+        <Segmented<DrawdownType> inner aria-label={t('pf.form.ddType')} value={ddType} onChange={setDdType} options={[{ value: 'trailing', label: t('pf.form.trailing') }, { value: 'static', label: t('pf.form.static') }]} />
+      </div>
+    </FormModal>
+  );
+}
+
+/* ── Funded ── */
+export function MarkFundedModal(p: P & { account: PropFirmAccount }) { return <FundedForm key={useOpenings(p.open)} {...p} />; }
+
+function FundedForm({ account, open, onClose }: P & { account: PropFirmAccount }) {
+  const { t } = useTranslation();
+  const passToPhase = usePropFirmStore(s => s.passToPhase);
+  const { push } = useToast();
+  const hasFee = account.activationFee > 0;
+  const [date, setDate] = useState(localDateKey());
+  const [paid, setPaid] = useState(hasFee);
+  const [payDate, setPayDate] = useState(localDateKey());
+  const [amount, setAmount] = useState(String(account.activationFee));
+
+  const confirm = () => {
+    passToPhase(account.id, 'funded', date || localDateKey(), {
+      activationFeePaid: hasFee ? paid : false,
+      activationPaidDate: hasFee && paid ? payDate : undefined,
+      activationFee: hasFee ? (paid ? num(amount) : 0) : account.activationFee,
+    });
+    push({ kind: 'success', text: t('pf.done.funded', { v: plain(account.accountSize) }) });
+    celebrateEvalPassed();
+    onClose();
+  };
+  return (
+    <FormModal open={open} onClose={onClose} title={t('pf.fund.title')} submit={t('pf.fund.confirm')} onSubmit={confirm}>
+      <p className="pf-p">{t('pf.fund.text', { v: plain(account.accountSize) })}</p>
+      <p className="pf-p n-mut-card">{t('pf.fund.keep')}</p>
+      <div><Input label={t('pf.fund.date')} type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
+      {hasFee && (
+        <div>
+          <span className="n-field-label">{t('pf.fund.cost')}</span>
+          <Segmented<'yes' | 'no'> inner aria-label={t('pf.fund.cost')} value={paid ? 'yes' : 'no'} onChange={v => setPaid(v === 'yes')} options={[{ value: 'yes', label: t('pf.fund.paid') }, { value: 'no', label: t('pf.fund.none') }]} />
+        </div>
+      )}
+      {hasFee && paid && (
+        <div className="pf-two">
+          <div><Input label={t('pf.fund.payDate')} type="date" value={payDate} onChange={e => setPayDate(e.target.value)} /></div>
+          <Num label={t('pf.fund.amount')} value={amount} set={setAmount} />
+        </div>
+      )}
+    </FormModal>
+  );
+}
+
+/* ── Payout ── */
+const METHODS = ['Wise', 'Stripe', 'Banco', 'Crypto', 'Otro'];
+export function PayoutModal(p: P & { accountId: string }) { return <PayoutForm key={useOpenings(p.open)} {...p} />; }
+
+function PayoutForm({ open, accountId, onClose }: P & { accountId: string }) {
+  const { t } = useTranslation();
+  const addPayout = usePropFirmStore(s => s.addPayout);
+  const { push } = useToast();
+  const [date, setDate] = useState(localDateKey());
+  const [gross, setGross] = useState('');
+  const [split, setSplit] = useState('90');
+  const [method, setMethod] = useState('Wise');
+  const [notes, setNotes] = useState('');
+  const net = num(gross) * num(split) / 100;
+  const save = () => {
+    if (num(gross) <= 0) { push({ kind: 'error', text: t('pf.pay.needGross') }); return; }
+    addPayout(accountId, { date: date || localDateKey(), grossAmount: num(gross), profitSplit: num(split), netAmount: net, method, notes });
+    push({ kind: 'success', text: t('pf.done.payout') });
+    onClose();
+  };
+  return (
+    <FormModal open={open} onClose={onClose} title={t('pf.pay.title')} submit={t('pf.pay.save')} onSubmit={save}>
+      <div className="pf-net"><output className={`n-big${net > 0 ? ' n-pos' : ''}`}>${net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</output><span className="n-mut-card n-small">{t('pf.pay.net')}</span></div>
+      <div className="pf-two">
+        <Num label={t('pf.pay.gross')} value={gross} set={setGross} data-autofocus />
+        <Num label={t('pf.pay.split')} value={split} set={setSplit} />
+        <div><Input label={t('pf.pay.date')} type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
+        <div><Select label={t('pf.pay.method')} value={method} onChange={e => setMethod(e.target.value)}>{METHODS.map(m => <option key={m} value={m}>{t(`pf.pay.m.${m}`)}</option>)}</Select></div>
+      </div>
+      <label><span className="n-field-label">{t('pf.pay.notes')} ({t('lbl.optional')})</span><Textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+    </FormModal>
+  );
+}
+
+/* ── Reset ── */
+export function ResetModal(p: P & { accountId: string }) { return <ResetForm key={useOpenings(p.open)} {...p} />; }
+
+function ResetForm({ open, accountId, onClose }: P & { accountId: string }) {
+  const { t } = useTranslation();
+  const resetCurrentPhase = usePropFirmStore(s => s.resetCurrentPhase);
+  const { push } = useToast();
+  const [date, setDate] = useState(localDateKey());
+  const [cost, setCost] = useState('');
+  const save = () => { resetCurrentPhase(accountId, date || localDateKey(), num(cost)); push({ kind: 'success', text: t('pf.done.reset') }); onClose(); };
+  return (
+    <FormModal open={open} onClose={onClose} title={t('pf.rst.title')} submit={t('pf.rst.save')} onSubmit={save}>
+      <p className="pf-p n-mut-card">{t('pf.rst.text')}</p>
+      <div className="pf-two">
+        <Num label={t('pf.rst.cost')} value={cost} set={setCost} data-autofocus />
+        <div><Input label={t('pf.rst.date')} type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
+      </div>
+    </FormModal>
+  );
+}
+
+/* ── Status changes that need a yes ── */
+export type StatusAsk = 'p2' | 'blown' | 'expired' | 'passed';
+export function StatusConfirm({ account, ask, onClose }: { account: PropFirmAccount; ask: StatusAsk | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { push } = useToast();
+  const { passToPhase, closeAccount, setPhase } = usePropFirmStore.getState();
+  const [last, setLast] = useState<StatusAsk>('blown');
+  if (ask && ask !== last) setLast(ask);
+  const run = () => {
+    if (last === 'p2') passToPhase(account.id, 'eval_p2', localDateKey());
+    else if (last === 'passed') setPhase(account.id, 'passed_pending');
+    else closeAccount(account.id, last, localDateKey());
+    push({ kind: 'success', text: t(`pf.done.${last}`) });
+    onClose();
+  };
+  return <ConfirmDialog open={!!ask} title={t(`pf.ask.${last}`)} description={t(`pf.ask.${last}Text`)} confirmText={t(last === 'p2' ? 'pf.menu.toP2' : `pf.menu.${last}`)} destructive={last === 'blown'} onConfirm={run} onCancel={onClose} />;
+}
+
+/* ── Delete ── */
+export function DeleteAccountDialog(p: P & { account: PropFirmAccount; tradeCount: number; onDeleted?: () => void }) { return <DeleteForm key={useOpenings(p.open)} {...p} />; }
+
+function DeleteForm({ account, tradeCount, open, onClose, onDeleted }: P & { account: PropFirmAccount; tradeCount: number; onDeleted?: () => void }) {
+  const { t } = useTranslation();
+  const deleteAccount = usePropFirmStore(s => s.deleteAccount);
+  const { push } = useToast();
+  const [typed, setTyped] = useState('');
+  const payouts = accountTotalPayouts(account);
+  const name = accountName(account);
+  const needsTyped = payouts > 0 || accountTotalCost(account) > 0;
+  const msgs = [
+    tradeCount > 0 && t('pf.del.trades', { count: tradeCount }),
+    account.payouts.length > 0 && t('pf.del.payouts', { n: account.payouts.length, v: plain(payouts) }),
+  ].filter(Boolean);
+  const run = () => { onClose(); deleteAccount(account.id); push({ kind: 'success', text: t('pf.done.deleted') }); onDeleted?.(); };
+  return (
+    <Modal open={open} onClose={onClose} label={t('pf.del.title')} width={440}>
+      <h2 className="n-card-title">{t('pf.del.title')}</h2>
+      <div className="pf-form pf-gap">
+        {(msgs.length ? msgs : [t('pf.del.plain')]).map(m => <p key={String(m)} className="pf-p n-mut-card">{m}</p>)}
+        {needsTyped && <div><Input data-autofocus label={t('pf.del.type', { name })} value={typed} onChange={e => setTyped(e.target.value)} placeholder={name} autoComplete="off" /></div>}
+      </div>
+      <div className="n-modal__foot"><Btn variant="ghost" onClick={onClose}>{t('lbl.cancel')}</Btn><Btn variant="danger" disabled={needsTyped && typed.trim() !== name} onClick={run}>{t('pf.menu.delete')}</Btn></div>
+    </Modal>
   );
 }

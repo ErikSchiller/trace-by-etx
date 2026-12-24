@@ -7,21 +7,20 @@ import { newBlock, type Block, type BlockType, type NoteCover, type NoteProperti
  * note is created from the template.
  * ──────────────────────────────────────────────────────────────────────── */
 
+export const SCENE = '/noche/noche.webp';
+
 export type TemplateCategory = 'personal' | 'productividad' | 'trading' | 'estilo_de_vida' | 'organizacion' | 'creatividad';
 
-export const CATEGORY_LABEL: Record<TemplateCategory, string> = {
-  personal: 'Personal', productividad: 'Productividad', trading: 'Trading',
-  estilo_de_vida: 'Estilo de vida', organizacion: 'Organización', creatividad: 'Creatividad',
-};
 export const CATEGORY_ORDER: TemplateCategory[] = ['personal', 'productividad', 'trading', 'estilo_de_vida', 'organizacion', 'creatividad'];
 
-const CATEGORY_GRADIENT: Record<TemplateCategory, string> = {
-  trading: 'linear-gradient(135deg,#1e3a8a,#4f8fff)',
-  personal: 'linear-gradient(135deg,#312e81,#8b5cf6)',
-  productividad: 'linear-gradient(135deg,#0f172a,#334155)',
-  estilo_de_vida: 'linear-gradient(135deg,#064e3b,#22c55e)',
-  organizacion: 'linear-gradient(135deg,#1e1b4b,#4338ca)',
-  creatividad: 'linear-gradient(135deg,#7c2d12,#f59e0b)',
+/** Each category shows a different part of the same landscape. */
+const CATEGORY_COVER: Record<TemplateCategory, NoteCover> = {
+  trading: { type: 'image', url: SCENE, position: 58 },
+  personal: { type: 'image', url: SCENE, position: 12 },
+  productividad: { type: 'image', url: SCENE, position: 76 },
+  estilo_de_vida: { type: 'image', url: SCENE, position: 88 },
+  organizacion: { type: 'image', url: SCENE, position: 34 },
+  creatividad: { type: 'image', url: SCENE, position: 47 },
 };
 
 export interface TemplateBlockSpec { type: BlockType; content?: Block['content'] }
@@ -51,7 +50,7 @@ const tradesTable = (title: string, template: NonNullable<Block['content']['conf
 });
 
 function tpl(id: string, title: string, description: string, category: TemplateCategory, blocks: TemplateBlockSpec[], extra: Partial<NoteTemplate> = {}): NoteTemplate {
-  return { id, title, description, category, cover: { type: 'gradient', color: CATEGORY_GRADIENT[category] }, blocks, ...extra };
+  return { id, title, description, category, cover: CATEGORY_COVER[category], blocks, ...extra };
 }
 
 /* ── Default templates ────────────────────────────────────────────────── */
@@ -98,7 +97,7 @@ export const NOTE_TEMPLATES: NoteTemplate[] = [
   ], { tags: ['rutina'] }),
   // PERSONAL
   tpl('p_diary', 'Diario personal', 'Reflexiona sobre tu día, pensamientos y emociones.', 'personal', [
-    quote('A better version of myself, every day.'),
+    quote('Una versión mejor de mí, cada día.'),
     h('Resumen del día'), p(''),
     h('Lo que salió bien', 3), bullets('', ''),
     h('Lo que puedo mejorar', 3), check(''),
@@ -140,7 +139,7 @@ export const NOTE_TEMPLATES: NoteTemplate[] = [
     h('Sensaciones'), p(''),
   ], { tags: ['entrenamiento'] }),
   tpl('l_nutrition', 'Plan de alimentación', 'Organiza tu nutrición y comidas.', 'estilo_de_vida', [
-    h('Comidas de hoy'), bullets('Desayuno —', 'Comida —', 'Cena —'),
+    h('Comidas de hoy'), bullets('Desayuno:', 'Comida:', 'Cena:'),
     h('Objetivos'), check('Proteína', 'Agua', 'Verduras'),
   ], { tags: ['alimentación'] }),
   tpl('l_trip', 'Plan de viaje', 'Planifica tus viajes y experiencias.', 'estilo_de_vida', [
@@ -160,7 +159,7 @@ export const NOTE_TEMPLATES: NoteTemplate[] = [
   ], { tags: ['ideas'] }),
   // CREATIVIDAD
   tpl('c_ideas', 'Ideas', 'Captura y desarrolla tus ideas.', 'creatividad', [
-    callout('💡 Idea', ''),
+    callout('Idea', ''),
     h('Desarrollo'), p(''),
     h('Próximos pasos'), check('', ''),
   ], { tags: ['ideas'] }),
@@ -171,17 +170,21 @@ export const NOTE_TEMPLATES: NoteTemplate[] = [
   ], { tags: ['brainstorm'] }),
 ];
 
-export function templateThumbBackground(t: NoteTemplate): string {
-  return t.cover?.color ?? CATEGORY_GRADIENT[t.category];
-}
-
-/** Instantiate a template into concrete note fields (fresh block ids). */
-export function instantiateTemplate(t: NoteTemplate): { title: string; blocks: Block[]; cover?: NoteCover; properties?: NoteProperties; tags: string[] } {
+/** Instantiate a template into concrete note fields (fresh ids), in the app language. */
+export function instantiateTemplate(t: NoteTemplate, tr: (s: string) => string): { title: string; blocks: Block[]; cover?: NoteCover; properties?: NoteProperties; tags: string[] } {
+  const say = (s?: string) => (s ? tr(s) : s);
   return {
-    title: t.title,
-    blocks: t.blocks.map(b => newBlock(b.type, b.content ?? {})),
+    title: tr(t.title),
+    blocks: t.blocks.map(({ type, content: c = {} }) => newBlock(type, {
+      ...c,
+      ...(c.text !== undefined && { text: say(c.text) }),
+      ...(c.heading !== undefined && { heading: say(c.heading) }),
+      ...(c.items && { items: c.items.map(i => ({ ...i, id: nanoid(), text: say(i.text) ?? '' })) }),
+      ...(c.listItems && { listItems: c.listItems.map(i => ({ ...i, id: nanoid(), text: say(i.text) ?? '' })) }),
+      ...(c.config && { config: { ...c.config, title: tr(c.config.title) } }),
+    })),
     cover: t.cover,
     properties: t.properties,
-    tags: t.tags ?? [],
+    tags: (t.tags ?? []).map(tr),
   };
 }

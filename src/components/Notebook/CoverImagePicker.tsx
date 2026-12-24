@@ -1,172 +1,95 @@
-import { useRef, useState } from 'react';
-import { Image as ImageIcon, Move, RefreshCw, Trash2, Upload, Link2, LayoutGrid, X } from 'lucide-react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { useTranslation } from '../../i18n/i18n';
 import { processImageForUpload } from '../../utils/imageProcessing';
+import { SCENE } from '../../data/noteTemplates';
 import type { NoteCover } from '../../store/notebookStore';
+import { Btn, Input, Modal, ModalHead, Segmented } from '../noche/ui';
+import { Icon } from '../noche/icons';
 
-const fontBody = "var(--font)";
-const fontHead = "var(--font)";
-const C = {
-  card: '#151519', card2: '#131418', border: '#1e2029', borderEl: '#2a2c33',
-  blue: '#4f8fff', text: '#f7f8fa', text2: '#d0d0dc', muted: '#6b7280',
+const GRADIENTS = ['linear-gradient(135deg,#12275c,#4f8fff)', 'linear-gradient(135deg,#0a1328,#2b4a86)', 'linear-gradient(160deg,#16305f,#7fa9e8)', 'linear-gradient(135deg,#0b1122,#33415f)', 'linear-gradient(200deg,#1c4f8f,#0a1328)', 'linear-gradient(135deg,#1b2c55,#9fc3ff)'];
+const COLORS = ['#0a1328', '#12275c', '#1c3f80', '#2b4a86', '#33415f', '#5b6b8f'];
+const SCENE_CUTS = [12, 34, 58, 76];
+/** Covers saved before the redesign keep their data; only the way they look changes. */
+const LEGACY: Record<string, string> = {
+  'linear-gradient(135deg,#1e3a8a,#4f8fff)': GRADIENTS[0], 'linear-gradient(135deg,#0f172a,#334155)': GRADIENTS[3], 'linear-gradient(135deg,#312e81,#8b5cf6)': GRADIENTS[2],
+  'linear-gradient(135deg,#7c2d12,#f59e0b)': GRADIENTS[5], 'linear-gradient(135deg,#064e3b,#22c55e)': GRADIENTS[4], 'linear-gradient(135deg,#1e1b4b,#be123c)': GRADIENTS[1], 'linear-gradient(135deg,#1e1b4b,#4338ca)': GRADIENTS[1],
+  '#1e2029': COLORS[0], '#1e3a8a': COLORS[1], '#312e81': COLORS[2], '#7c2d12': COLORS[3], '#064e3b': COLORS[4], '#4c1d95': COLORS[5],
 };
 
-// Preset gradients + solid colors (blue-leaning to match the TRACE palette).
-export const COVER_GRADIENTS = [
-  'linear-gradient(135deg,#1e3a8a,#4f8fff)',
-  'linear-gradient(135deg,#0f172a,#334155)',
-  'linear-gradient(135deg,#312e81,#8b5cf6)',
-  'linear-gradient(135deg,#7c2d12,#f59e0b)',
-  'linear-gradient(135deg,#064e3b,#22c55e)',
-  'linear-gradient(135deg,#1e1b4b,#be123c)',
-];
-export const COVER_COLORS = ['#1e2029', '#1e3a8a', '#312e81', '#7c2d12', '#064e3b', '#4c1d95'];
-
-export function coverBackground(cover?: NoteCover): string | undefined {
-  if (!cover) return undefined;
-  if (cover.type === 'image' && cover.url) return undefined; // handled as <img>
-  return cover.color; // color or gradient css string
+/** Background for any cover, at any size. */
+export function coverStyle(cover?: NoteCover, pos = cover?.position ?? 50): CSSProperties {
+  if (cover?.type === 'image' && cover.url) return { background: `#0a1328 url("${cover.url.replace(/"/g, '%22')}") 50% ${pos}% / cover no-repeat` };
+  return { background: (cover?.color && (LEGACY[cover.color] ?? cover.color)) || GRADIENTS[0] };
 }
 
-/* ── Display bar with hover actions + vertical reposition drag ───────────── */
-export function CoverBar({ cover, onReposition, onChange, onRemove, height = 240 }: {
-  cover: NoteCover;
-  onReposition: (position: number) => void;
-  onChange: () => void;
-  onRemove: () => void;
-  height?: number;
-}) {
-  const [hover, setHover] = useState(false);
-  const [repositioning, setRepositioning] = useState(false);
-  const barRef = useRef<HTMLDivElement>(null);
-  const pos = cover.position ?? 50;
-
-  const startDrag = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const bar = barRef.current; if (!bar) return;
-    const rect = bar.getBoundingClientRect();
-    const move = (ev: MouseEvent) => {
-      const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
-      onReposition(Math.round(y * 100));
-    };
-    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
-    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-  };
-
+/* ── Cover with its actions and vertical reposition ── */
+export function CoverBar({ cover, onReposition, onChange, onRemove }: { cover: NoteCover; onReposition: (position: number) => void; onChange: () => void; onRemove?: () => void }) {
+  const { t } = useTranslation();
+  const [moving, setMoving] = useState(false);
+  const [draft, setDraft] = useState<number | null>(null);
+  const pos = draft ?? cover.position ?? 50;
+  const at = (e: React.PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 100); };
+  const save = () => { if (draft !== null) { onReposition(draft); setDraft(null); } };
   return (
-    <div
-      ref={barRef}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      onMouseDown={repositioning ? startDrag : undefined}
-      style={{ position: 'relative', width: '100%', height, overflow: 'hidden', cursor: repositioning ? 'ns-resize' : 'default', background: cover.type === 'image' ? '#0d0d0f' : (cover.color ?? C.border) }}
-    >
-      {cover.type === 'image' && cover.url && (
-        <img src={cover.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `50% ${pos}%`, userSelect: 'none', pointerEvents: 'none' }} />
-      )}
-      {(hover || repositioning) && (
-        <div style={{ position: 'absolute', top: 16, right: 24, display: 'flex', gap: 8 }}>
-          {cover.type === 'image' && (
-            <CoverBtn active={repositioning} onClick={() => setRepositioning(r => !r)}><Move size={13} />{repositioning ? 'Guardar posición' : 'Reposicionar'}</CoverBtn>
-          )}
-          <CoverBtn onClick={onChange}><RefreshCw size={13} />Cambiar</CoverBtn>
-          <CoverBtn onClick={onRemove}><Trash2 size={13} />Eliminar</CoverBtn>
-        </div>
-      )}
-      {repositioning && (
-        <div style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', fontSize: '0.72rem', color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.8)', fontFamily: fontBody, pointerEvents: 'none' }}>
-          Arrastra para recolocar la portada
-        </div>
-      )}
+    <div className="nb-cover" style={coverStyle(cover, pos)} data-moving={moving || undefined}
+      onPointerDown={e => { if (moving && e.target === e.currentTarget) { e.currentTarget.setPointerCapture(e.pointerId); setDraft(at(e)); } }}
+      onPointerMove={e => { if (moving && e.currentTarget.hasPointerCapture(e.pointerId)) setDraft(at(e)); }}
+      onPointerUp={save}>
+      <div className="nb-cover__acts">
+        <Btn variant="glass" size="sm" onClick={onChange}>{t('nb.cover.change')}</Btn>
+        {cover.type === 'image' && (
+          <Btn variant="glass" size="sm" aria-pressed={moving} onClick={() => { save(); setMoving(m => !m); }}
+            onKeyDown={e => { if (moving && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); onReposition(Math.max(0, Math.min(100, pos + (e.key === 'ArrowDown' ? 5 : -5)))); } }}>{t(moving ? 'nb.cover.done' : 'nb.cover.move')}</Btn>
+        )}
+        {onRemove && <Btn variant="glass" size="sm" onClick={onRemove}>{t('nb.cover.remove')}</Btn>}
+      </div>
+      {moving && <p className="nb-cover__hint">{t('nb.cover.hint')}</p>}
     </div>
   );
 }
 
-function CoverBtn({ children, onClick, active }: { children: React.ReactNode; onClick: () => void; active?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: active ? C.blue : 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', border: '1px solid rgba(255,255,255,0.14)', color: '#fff', borderRadius: 7, padding: '6px 10px', fontSize: '0.72rem', fontWeight: 500, cursor: 'pointer', fontFamily: fontBody }}>{children}</button>
-  );
-}
-
-/* ── Picker modal: Subir / Galería / Enlace ─────────────────────────────── */
-export function CoverImagePicker({ recent, onPick, onClose }: {
-  recent: string[];
-  onPick: (cover: NoteCover) => void;
-  onClose: () => void;
-}) {
-  const [tab, setTab] = useState<'subir' | 'galeria' | 'enlace'>('subir');
+/* ── Picker: upload / gallery / link ── */
+export function CoverImagePicker({ open, recent, onPick, onClose }: { open: boolean; recent: string[]; onPick: (cover: NoteCover) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<'gallery' | 'up' | 'link'>('gallery');
   const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<'' | 'busy' | 'fail'>('');
   const fileRef = useRef<HTMLInputElement>(null);
-
   const onFile = async (files: FileList | null) => {
     if (!files?.length) return;
-    setBusy(true);
-    try {
-      const dataUrl = await processImageForUpload(files[0]);
-      onPick({ type: 'image', url: dataUrl, position: 50 });
-    } catch { /* ignore */ } finally { setBusy(false); }
+    setState('busy');
+    try { onPick({ type: 'image', url: await processImageForUpload(files[0]), position: 50 }); setState(''); } catch { setState('fail'); }
   };
-
+  const group = (title: string, covers: NoteCover[]) => covers.length > 0 && (
+    <>
+      <h3 className="n-field-label">{title}</h3>
+      <div className="nb-covers">{covers.map((c, i) => <button key={i} type="button" aria-label={`${title}: ${t('nb.cover.opt', { n: i + 1 })}`} style={coverStyle(c)} onClick={() => onPick(c)} />)}</div>
+    </>
+  );
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 220, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: C.card, border: `1px solid ${C.borderEl}`, borderRadius: 14, width: '100%', maxWidth: 560, fontFamily: fontBody, overflow: 'hidden', boxShadow: '0 24px 60px rgba(0,0,0,0.6)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: `1px solid ${C.border}` }}>
-          <span style={{ fontFamily: fontHead, fontWeight: 700, fontSize: '1rem', color: C.text }}>Portada</span>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', display: 'inline-flex' }}><X size={18} /></button>
-        </div>
-        <div style={{ display: 'flex', gap: 4, padding: '12px 20px 0' }}>
-          {([['subir', 'Subir', Upload], ['galeria', 'Galería', LayoutGrid], ['enlace', 'Enlace', Link2]] as const).map(([k, lbl, Icon]) => (
-            <button key={k} onClick={() => setTab(k)} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: tab === k ? 'rgba(79,143,255,0.1)' : 'transparent', border: `1px solid ${tab === k ? 'rgba(79,143,255,0.4)' : 'transparent'}`, color: tab === k ? C.blue : C.muted, borderRadius: 8, padding: '8px 14px', fontSize: '0.8rem', fontWeight: 500, cursor: 'pointer', fontFamily: fontBody }}><Icon size={14} />{lbl}</button>
-          ))}
-        </div>
-        <div style={{ padding: 20, minHeight: 180 }}>
-          {tab === 'subir' && (
-            <div
-              onClick={() => fileRef.current?.click()}
-              onDragOver={e => e.preventDefault()}
-              onDrop={e => { e.preventDefault(); onFile(e.dataTransfer.files); }}
-              style={{ border: `1.5px dashed ${C.borderEl}`, borderRadius: 10, padding: '40px 20px', textAlign: 'center', cursor: 'pointer', color: C.muted }}
-            >
-              <ImageIcon size={28} style={{ margin: '0 auto 10px' }} />
-              <div style={{ fontSize: '0.85rem', color: C.text2 }}>{busy ? 'Procesando…' : 'Arrastra una imagen o haz clic para subir'}</div>
-              <div style={{ fontSize: '0.72rem', marginTop: 4 }}>Se redimensiona a 1920px</div>
-              <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { onFile(e.target.files); e.target.value = ''; }} />
-            </div>
-          )}
-          {tab === 'galeria' && (
-            <div>
-              {recent.length > 0 && (
-                <>
-                  <div style={{ fontSize: '0.72rem', color: C.muted, marginBottom: 8 }}>Usadas recientemente</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8, marginBottom: 18 }}>
-                    {recent.slice(0, 8).map((u, i) => (
-                      <button key={i} onClick={() => onPick({ type: 'image', url: u, position: 50 })} style={{ height: 56, borderRadius: 8, border: `1px solid ${C.border}`, background: `#0d0d0f center/cover url(${u})`, cursor: 'pointer' }} />
-                    ))}
-                  </div>
-                </>
-              )}
-              <div style={{ fontSize: '0.72rem', color: C.muted, marginBottom: 8 }}>Degradados</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginBottom: 18 }}>
-                {COVER_GRADIENTS.map(g => (
-                  <button key={g} onClick={() => onPick({ type: 'gradient', color: g })} style={{ height: 48, borderRadius: 8, border: `1px solid ${C.border}`, background: g, cursor: 'pointer' }} />
-                ))}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: C.muted, marginBottom: 8 }}>Colores</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8 }}>
-                {COVER_COLORS.map(c => (
-                  <button key={c} onClick={() => onPick({ type: 'color', color: c })} style={{ height: 40, borderRadius: 8, border: `1px solid ${C.border}`, background: c, cursor: 'pointer' }} />
-                ))}
-              </div>
-            </div>
-          )}
-          {tab === 'enlace' && (
-            <div>
-              <div style={{ fontSize: '0.78rem', color: C.text2, marginBottom: 10 }}>Pega la URL de una imagen</div>
-              <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder="https://…" style={{ width: '100%', boxSizing: 'border-box', background: C.card2, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', fontSize: '0.84rem', color: C.text, outline: 'none', fontFamily: fontBody }} />
-              <button disabled={!url.trim()} onClick={() => url.trim() && onPick({ type: 'image', url: url.trim(), position: 50 })} style={{ marginTop: 12, background: C.blue, color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: '0.82rem', fontWeight: 600, cursor: url.trim() ? 'pointer' : 'default', opacity: url.trim() ? 1 : 0.5, fontFamily: fontBody }}>Usar imagen</button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <Modal open={open} onClose={onClose} label={t('nb.cover.t')} width={540}>
+      <ModalHead title={t('nb.cover.t')} onClose={onClose} closeLabel={t('lbl.close')} />
+      <Segmented inner className="nb-gap" aria-label={t('nb.cover.t')} value={tab} onChange={setTab} options={(['gallery', 'up', 'link'] as const).map(v => ({ value: v, label: t(`nb.cover.${v}`) }))} />
+      {tab === 'up' && (
+        <button type="button" className="nb-drop" onClick={() => fileRef.current?.click()} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onFile(e.dataTransfer.files); }}>
+          <Icon name="plus" size={24} /><b role="status">{t(state === 'busy' ? 'nb.cover.busy' : state === 'fail' ? 'nb.cover.fail' : 'nb.cover.drop')}</b><span className="n-mut-card n-small">{t('nb.cover.dropText')}</span>
+        </button>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { onFile(e.target.files); e.target.value = ''; }} />
+      {tab === 'gallery' && (
+        <>
+          {group(t('nb.cover.recent'), recent.filter(u => u !== SCENE).slice(0, 8).map(u => ({ type: 'image', url: u, position: 50 })))}
+          {group(t('nb.cover.scene'), SCENE_CUTS.map(position => ({ type: 'image', url: SCENE, position })))}
+          {group(t('nb.cover.grads'), GRADIENTS.map(color => ({ type: 'gradient', color })))}
+          {group(t('nb.cover.colors'), COLORS.map(color => ({ type: 'color', color })))}
+        </>
+      )}
+      {tab === 'link' && (
+        <form className="nb-gap" onSubmit={e => { e.preventDefault(); if (url.trim()) onPick({ type: 'image', url: url.trim(), position: 50 }); }}>
+          <Input label={t('nb.cover.paste')} type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://…" />
+          <div className="n-modal__foot"><Btn type="submit" disabled={!url.trim()}>{t('nb.cover.use')}</Btn></div>
+        </form>
+      )}
+    </Modal>
   );
 }

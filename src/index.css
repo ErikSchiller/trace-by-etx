@@ -104,9 +104,9 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.12); }
 
 /* Scoped auth-app inputs */
-.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)),
-.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)),
-.trace-app select:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)) {
+.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)),
+.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)),
+.trace-app select:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)) {
   background: var(--glass-inner);
   border: 1px solid transparent;
   color: var(--text-primary);
@@ -117,14 +117,14 @@ body {
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)):focus,
-.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)):focus,
-.trace-app select:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input)):focus {
+.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)):focus,
+.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)):focus,
+.trace-app select:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in)):focus {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(79,143,255,0.08);
 }
-.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input))::placeholder,
-.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input))::placeholder {
+.trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in))::placeholder,
+.trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in))::placeholder {
   color: var(--text-4);
 }
 .trace-app select option { background: #0f162a; color: var(--text); }

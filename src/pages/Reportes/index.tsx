@@ -1,161 +1,138 @@
-import { useEffect, useRef, useState } from 'react';
-import { useFilteredTrades, usePreviousPeriodTrades } from '../../store/tradeStore';
-import { useUserAccounts } from '../../store/propFirmStore';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from '../../i18n/i18n';
+import { useFilteredTrades, usePreviousPeriodTrades, type Trade } from '../../store/tradeStore';
+import { useUserAccounts, getAccountsByFirm, type PropFirmAccount } from '../../store/propFirmStore';
 import { useDateRangeStore, COMPARE_LABEL } from '../../store/dateRangeStore';
+import { useInsightPanel } from '../../store/insightPanelStore';
 import { ProLock } from '../../components/UI/ProLock';
-import { RecapPrompt } from '../../components/WeeklyRecap/RecapPrompt';
+import { InsightBody } from '../../components/UI/InsightBody';
 import { useToast } from '../../components/UI/ToastProvider';
+import { Btn, Card, EmptyState, Modal, Segmented } from '../../components/noche/ui';
+import { Reveal } from '../../components/noche/motion';
+import { Icon } from '../../components/noche/icons';
 import { exportToCSV } from '../../utils/export';
 import { copyNodeImage, shareNodeImage } from '../../utils/domImage';
-import type { InsightTab } from '../../utils/reportInsights';
-import { fontBody, SectionEmpty, WidgetSkeleton } from './shared';
-import { Overview } from './Overview';
+import type { InsightContext } from '../../utils/insightEngine';
+import { Selection, byWeekday, bySetup } from './shared';
+import { Overview, OverviewKpis } from './Overview';
 import { Tecnico } from './Tecnico';
-import { Psicologico } from './Psicologico';
-import { PropFirmsReport } from './PropFirmsReport';
+import { Psicologico, errorRows } from './Psicologico';
+import { PropFirmsReport, PropFirmsKpis, PropFirmsEmpty } from './PropFirmsReport';
 import { Personalizado } from './Personalizado';
+import './reports.css';
 
 type SectionId = 'overview' | 'tecnico' | 'psicologico' | 'propfirms' | 'custom';
+const TABS: SectionId[] = ['overview', 'tecnico', 'psicologico', 'propfirms', 'custom'];
 
-const TABS: { id: SectionId; label: string }[] = [
-  { id: 'overview', label: 'Visión general' },
-  { id: 'tecnico', label: 'Técnico' },
-  { id: 'psicologico', label: 'Psicológico' },
-  { id: 'propfirms', label: 'Prop Firms' },
-  { id: 'custom', label: 'Personalizado' },
-];
+const WIDE = '(min-width: 1100px)';
+const useWide = () => useSyncExternalStore(cb => { const m = window.matchMedia(WIDE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); }, () => window.matchMedia(WIDE).matches);
+
+/** What the panel shows before anything is picked: the most telling element of each tab. */
+function firstPick(tab: SectionId, trades: Trade[], accounts: PropFirmAccount[]): InsightContext | null {
+  if (tab === 'overview') {
+    const days = byWeekday(trades).filter(d => d.n).sort((a, b) => a.pnl - b.pnl);
+    return days.length ? { type: 'weekday', value: (days[0].pnl < 0 ? days[0] : days[days.length - 1]).day } : null;
+  }
+  if (tab === 'tecnico') { const s = bySetup(trades)[0]; return s ? { type: 'setup', value: s.setup } : null; }
+  if (tab === 'psicologico') { const e = errorRows(trades)[0]; return e ? { type: 'errortag', value: e.tag } : trades[0] ? { type: 'emotional', value: trades[0].emotionalState } : null; }
+  if (tab === 'propfirms') { const f = getAccountsByFirm(accounts)[0]; return f ? { type: 'firm', value: f.firm } : null; }
+  return null;
+}
 
 export default function Reportes() {
+  const { t } = useTranslation();
   const trades = useFilteredTrades();
   const prevTrades = usePreviousPeriodTrades();
   const accounts = useUserAccounts();
   const preset = useDateRangeStore(s => s.preset);
   const canCompare = !!COMPARE_LABEL[preset] && prevTrades !== null;
   const { push } = useToast();
+  const wide = useWide();
 
   const [tab, setTab] = useState<SectionId>('overview');
   const [compareOn, setCompareOn] = useState(() => localStorage.getItem('reportes_compare') === '1');
-  const toggleCompare = () => setCompareOn(v => { const n = !v; localStorage.setItem('reportes_compare', n ? '1' : '0'); return n; });
+  const toggleCompare = () => setCompareOn(v => { localStorage.setItem('reportes_compare', v ? '0' : '1'); return !v; });
   const [exportOpen, setExportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  // Loading gate: brief skeleton on tab change for large datasets (heavy compute).
-  const [computing, setComputing] = useState(false);
+  // Charts talk to the shared insight store; here it is shown beside them.
+  const { context, isOpen, open, close, setDocked } = useInsightPanel();
+  useEffect(() => { setDocked(true); return () => setDocked(false); }, [setDocked]);
+  const goTab = (next: SectionId) => { setTab(next); setDocked(true); };
+  const first = useMemo(() => firstPick(tab, trades, accounts), [tab, trades, accounts]);
+  const sel = wide ? context ?? first : isOpen ? context : null;
+  const selection = useMemo(() => ({ sel, select: open }), [sel, open]);
+
   useEffect(() => {
-    if (trades.length <= 500) { setComputing(false); return; }
-    setComputing(true);
-    const id = setTimeout(() => setComputing(false), 60);
-    return () => clearTimeout(id);
-  }, [tab, trades.length]);
-
-  const goTab = (t: InsightTab) => { if (t === 'overview') setTab('overview'); else setTab(t as SectionId); };
-  const effectiveCompare = compareOn && canCompare;
-  const base = { trades, prevTrades, compareOn: effectiveCompare };
+    if (!exportOpen) return;
+    const down = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setExportOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setExportOpen(false); };
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+  }, [exportOpen]);
 
   const runImage = async (fn: (n: HTMLElement) => Promise<'copied' | 'downloaded' | 'shared'>) => {
     if (!contentRef.current) return;
     setBusy(true); setExportOpen(false);
-    try {
-      const r = await fn(contentRef.current);
-      push({ kind: 'success', text: r === 'shared' ? 'Compartido' : r === 'copied' ? 'Imagen copiada' : 'Imagen descargada' });
-    } catch { push({ kind: 'error', text: 'No se pudo generar la imagen' }); }
+    try { push({ kind: 'success', text: t(`rep.done.${await fn(contentRef.current)}`) }); }
+    catch { push({ kind: 'error', text: t('rep.done.fail') }); }
     finally { setBusy(false); }
   };
 
-  const enoughForSection = trades.length >= 5;
+  const base = { trades, prevTrades: canCompare ? prevTrades : null, compareOn: compareOn && canCompare };
+  const needsTrades = tab !== 'custom' && tab !== 'propfirms';
+  const addTrade = <Btn onClick={() => window.dispatchEvent(new CustomEvent('trace:open-add-trade'))}>{t('rep.add')}</Btn>;
+  const empty = needsTrades && trades.length === 0 ? <EmptyState icon={<Icon name="rep" size={24} />} title={t('rep.empty')} text={t('rep.emptyText')} action={addTrade} />
+    : (tab === 'tecnico' || tab === 'psicologico') && trades.length < 5 ? <EmptyState icon={<Icon name="trend" size={24} />} title={t('rep.few')} text={t('rep.fewText', { n: trades.length })} action={addTrade} />
+    : null;
+  const content = empty ? <Card index={1}>{empty}</Card>
+    : tab === 'custom' ? <Personalizado trades={trades} accounts={accounts} />
+    : tab === 'propfirms' && !accounts.length ? <PropFirmsEmpty />
+    : (
+      <>
+        {tab === 'overview' && <OverviewKpis {...base} />}
+        {tab === 'propfirms' && <PropFirmsKpis accounts={accounts} />}
+        <div className="rep-body">
+          <div className="rep-main">
+            {tab === 'overview' && <Overview {...base} accounts={accounts} onTab={goTab} />}
+            {tab === 'tecnico' && <Tecnico {...base} />}
+            {tab === 'psicologico' && <Psicologico {...base} />}
+            {tab === 'propfirms' && <PropFirmsReport accounts={accounts} />}
+          </div>
+          {wide && (
+            <aside className="rep-aside" aria-label={t('rep.panel')}>
+              <Card index={4}>{sel ? <InsightBody context={sel} trades={trades} /> : <EmptyState title={t('ins.pick')} text={t('ins.pickText')} />}</Card>
+            </aside>
+          )}
+        </div>
+      </>
+    );
 
   return (
-    <ProLock feature="Reportes avanzados" description="Acceso a 50+ reportes para mejorar tu trading">
-      <div className="reportes-root" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-        {/* Tabs bar */}
-        <div className="reportes-chrome" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg2)', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: 4, overflowX: 'auto' }}>
-            {TABS.map(t => {
-              const active = tab === t.id;
-              return (
-                <button key={t.id} onClick={() => setTab(t.id)} style={{
-                  background: active ? 'rgba(79,143,255,0.1)' : 'transparent',
-                  color: active ? 'var(--blue)' : 'var(--text-secondary)',
-                  border: 'none', borderBottom: active ? '2px solid var(--blue)' : '2px solid transparent',
-                  padding: '8px 14px', fontSize: '0.82rem', fontWeight: active ? 600 : 500,
-                  cursor: 'pointer', fontFamily: fontBody, whiteSpace: 'nowrap',
-                }}>{t.label}</button>
-              );
-            })}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {canCompare && (
-              <button onClick={toggleCompare} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer',
-                background: compareOn ? 'rgba(79,143,255,0.08)' : 'transparent',
-                border: `1px solid ${compareOn ? 'rgba(79,143,255,0.25)' : 'var(--border)'}`,
-                color: compareOn ? 'var(--blue)' : 'var(--text-secondary)',
-                borderRadius: 20, padding: '5px 12px', fontSize: '0.7rem', fontFamily: fontBody,
-              }}>
-                <span style={{ width: 13, height: 13, borderRadius: 4, background: compareOn ? 'var(--blue)' : 'transparent', border: compareOn ? 'none' : '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: '#fff' }}>{compareOn ? '✓' : ''}</span>
-                Ver periodo comparado
-              </button>
-            )}
-            <button onClick={() => runImage(shareNodeImage)} disabled={busy} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', borderRadius: 8, padding: '6px 12px', fontSize: '0.75rem', cursor: busy ? 'default' : 'pointer', fontFamily: fontBody, opacity: busy ? 0.6 : 1 }}>Compartir vista</button>
-            <div style={{ position: 'relative' }}>
-              <button onClick={() => setExportOpen(o => !o)} disabled={busy} style={{
-                background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)',
-                borderRadius: 8, padding: '6px 12px', fontSize: '0.75rem', cursor: busy ? 'default' : 'pointer', fontFamily: fontBody, opacity: busy ? 0.6 : 1,
-              }}>{busy ? 'Generando…' : 'Exportar reporte ▾'}</button>
+    <ProLock feature={t('rep.lockTitle')} description={t('rep.lockText')}>
+      <Selection.Provider value={selection}>
+        <Reveal index={0} className="rep-bar">
+          <Segmented<SectionId> aria-label={t('rep.tabsAria')} value={tab} onChange={goTab} options={TABS.map(v => ({ value: v, label: t(`rep.tab.${v}`) }))} />
+          <div className="rep-bar__acts">
+            {canCompare && <button type="button" className="n-btn n-btn--glass rep-toggle" aria-pressed={compareOn} onClick={toggleCompare}>{t('rep.compare')}</button>}
+            <Btn variant="glass" onClick={() => runImage(shareNodeImage)} disabled={busy}>{t('rep.share')}</Btn>
+            <div ref={menuRef} style={{ position: 'relative' }}>
+              <Btn variant="glass" aria-haspopup="menu" aria-expanded={exportOpen} onClick={() => setExportOpen(o => !o)} disabled={busy}>{t(busy ? 'rep.busy' : 'rep.export')}<Icon name="chevron" size={16} /></Btn>
               {exportOpen && (
-                <>
-                  <div onClick={() => setExportOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
-                  <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, zIndex: 41, background: 'var(--card)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 6, minWidth: 200, boxShadow: '0 16px 40px rgba(0,0,0,0.5)' }}>
-                    <ExportItem label="Exportar como CSV" onClick={() => { exportToCSV(trades); setExportOpen(false); }} />
-                    <ExportItem label="Exportar como PDF" onClick={() => { setExportOpen(false); setTimeout(() => window.print(), 100); }} />
-                    <ExportItem label="Copiar como imagen" onClick={() => runImage(copyNodeImage)} />
-                  </div>
-                </>
+                <div className="n-pop rep-pop" role="menu">
+                  <button type="button" role="menuitem" className="n-pop__item" onClick={() => { exportToCSV(trades); setExportOpen(false); }}>{t('rep.csv')}</button>
+                  <button type="button" role="menuitem" className="n-pop__item" onClick={() => { setExportOpen(false); setTimeout(() => window.print(), 100); }}>{t('rep.pdf')}</button>
+                  <button type="button" role="menuitem" className="n-pop__item" onClick={() => runImage(copyNodeImage)}>{t('rep.image')}</button>
+                </div>
               )}
             </div>
           </div>
-        </div>
-
-        {/* Section content */}
-        <div ref={contentRef} style={{ flex: 1, padding: '18px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {tab === 'overview' && <RecapPrompt compact />}
-          {computing ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-              {Array.from({ length: 4 }).map((_, i) => <WidgetSkeleton key={i} height={110} />)}
-              <div style={{ gridColumn: '1 / -1' }}><WidgetSkeleton height={200} /></div>
-            </div>
-          ) : trades.length === 0 && tab !== 'custom' && tab !== 'propfirms' ? (
-            <SectionEmpty icon="📊" title="Aún no tienes operaciones" desc="Registra operaciones para desbloquear tus reportes y análisis." ctaLabel="Ir a operaciones" href="/trades" />
-          ) : (tab === 'tecnico' || tab === 'psicologico') && !enoughForSection ? (
-            <SectionEmpty icon="📈" title="Necesitas más operaciones" desc="Registra al menos 5 operaciones para desbloquear este análisis." ctaLabel="Ir a operaciones" href="/trades" />
-          ) : (
-            <>
-              {tab === 'overview' && <Overview {...base} accounts={accounts} onTab={goTab} />}
-              {tab === 'tecnico' && <Tecnico {...base} />}
-              {tab === 'psicologico' && <Psicologico {...base} />}
-              {tab === 'propfirms' && <PropFirmsReport {...base} accounts={accounts} />}
-              {tab === 'custom' && <Personalizado trades={trades} accounts={accounts} />}
-            </>
-          )}
-        </div>
-      </div>
-      {/* Print: isolate the report content */}
-      <style>{`
-        @media print {
-          aside, header, .reportes-chrome, .trace-watermark { display: none !important; }
-          .reportes-root { min-height: auto !important; }
-          body, .trace-app, main { background: #fff !important; }
-        }
-      `}</style>
+        </Reveal>
+        <div ref={contentRef} key={tab} className="rep-root">{content}</div>
+        {!wide && <Modal open={isOpen} onClose={close} label={t('rep.panel')} width={480}>{context && <InsightBody context={context} trades={trades} onClose={close} />}</Modal>}
+      </Selection.Provider>
     </ProLock>
-  );
-}
-
-function ExportItem({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} style={{ width: '100%', textAlign: 'left', background: 'transparent', border: 'none', color: 'var(--text-secondary)', padding: '8px 12px', fontSize: '0.78rem', cursor: 'pointer', borderRadius: 6, fontFamily: fontBody }}
-      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.04)')}
-      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>{label}</button>
   );
 }
