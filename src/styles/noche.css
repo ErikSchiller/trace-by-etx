@@ -10,6 +10,19 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* Stands in while Onest travels: same width, so nothing moves when it arrives. */
+@font-face {
+  font-family: 'Onest Fallback';
+  src: local('Roboto'), local('Arial');
+  size-adjust: 107%;
+}
+/* The logo. The exportable PnL cards load their own copy (utils/cardFonts). */
+@font-face {
+  font-family: 'Syne';
+  src: url('/fonts/syne.woff2') format('woff2');
+  font-weight: 700 800;
+  font-display: swap;
+}
 
 /* ── Type ── */
 .n-title { font-size: 28px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; color: var(--ink); margin: 0; }

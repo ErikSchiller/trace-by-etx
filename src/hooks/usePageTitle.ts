@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const BRAND = 'TRACE';
-const HOME_TITLE = 'TRACE by ETX — Tu diario de trading en español';
+const HOME_TITLE = 'TRACE: el journal para cuentas de fondeo';
 
 /**
  * Sets document.title to "<page> — TRACE" while mounted (or the branded home

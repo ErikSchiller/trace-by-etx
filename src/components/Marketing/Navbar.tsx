@@ -1,96 +1,90 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
+import { useTranslation } from '../../i18n/i18n';
+import { LOOKS_LIVE } from '../../config/marketing';
 import { LogoMark } from '../UI/LogoMark';
-import { SOCIAL } from '../../config/social';
-import { C } from './theme';
-import { NavDropdown, NavDropdownItem, NavDropdownSectionLabel, NavDropdownDivider } from './NavDropdown';
+import { NavDropdown } from './NavDropdown';
+import { PRODUCT, RESOURCES } from './links';
 
-const PRODUCT_ITEMS = [
-  { icon: '📓', title: 'Diario automático',  desc: 'Registra cada operación en segundos', href: '/#diario' },
-  { icon: '📊', title: 'Análisis y stats',   desc: 'Win rate, profit factor, drawdown',  href: '/#analisis' },
-  { icon: '🎯', title: 'TRACE Score',        desc: 'Tu puntuación global de trader',     href: '/#score' },
-  { icon: '📈', title: 'Progress Tracker',   desc: 'Construye consistencia día a día',   href: '/#progress' },
-  { icon: '📔', title: 'Notebook',           desc: 'Notas, estrategias y reflexiones',   href: '/#notebook' },
-  { icon: '▶',  title: 'Trade Replay',       desc: 'Revive cada operación visualmente',  href: '/#replay' },
-];
-
-const RESOURCE_ITEMS = [
-  { icon: '🎬', title: 'TikTok @etx',           desc: 'Contenido diario de trading',     href: SOCIAL.tiktok },
-  { icon: '📸', title: 'Instagram @etx',        desc: 'Behind the scenes y reflexiones', href: SOCIAL.instagram },
-  { icon: '🎥', title: 'YouTube ETX',           desc: 'Análisis profundos y tutoriales', href: SOCIAL.youtube },
-  { icon: '💬', title: 'Discord ETX Community', desc: 'Únete a la comunidad',            href: SOCIAL.discord },
-];
-
-export function Navbar() {
+/** Public header. The landing gets links to its own sections, the rest get the menus. */
+export function Navbar({ landing = false }: { landing?: boolean }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const top = useRef<HTMLElement>(null);
 
-  const link: React.CSSProperties = { fontSize: '0.8rem', color: C.text2, textDecoration: 'none', transition: 'color 0.15s', cursor: 'pointer' };
+  useEffect(() => {
+    const mark = () => top.current?.toggleAttribute('data-scrolled', window.scrollY > 12);
+    mark();
+    window.addEventListener('scroll', mark, { passive: true });
+    return () => window.removeEventListener('scroll', mark);
+  }, []);
 
   return (
-    <nav style={{
-      position: 'sticky', top: 0, zIndex: 50,
-      background: 'rgba(10,10,12,0.95)', backdropFilter: 'blur(12px)',
-      borderBottom: `1px solid ${C.card2}`,
-    }}>
-      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '16px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Link to="/" style={{ textDecoration: 'none' }}>
-          <LogoMark size="md" showByEtx={false} />
+    <header className="mk-top" ref={top}>
+      <div className="mk-w mk-top__in">
+        <Link to="/" className="mk-logo" aria-label={t('mk.nav.home')} onClick={() => { if (landing) window.scrollTo(0, 0); }}>
+          <LogoMark size="md" showByEtx={false} color="var(--ink)" />
         </Link>
-
-        <div className="lp-nav-center" style={{ display: 'flex', gap: 26, alignItems: 'center' }}>
-          {/* Producto dropdown */}
-          <NavDropdown label="Producto">
-            {PRODUCT_ITEMS.map(it => (
-              <NavDropdownItem key={it.title} icon={<span>{it.icon}</span>} title={it.title} description={it.desc} href={it.href} />
-            ))}
-          </NavDropdown>
-
-          <Link to="/funciones" style={link} onMouseEnter={e => (e.currentTarget.style.color = '#fff')} onMouseLeave={e => (e.currentTarget.style.color = C.text2)}>Funciones</Link>
-          <Link to="/brokers-soportados" style={link} onMouseEnter={e => (e.currentTarget.style.color = '#fff')} onMouseLeave={e => (e.currentTarget.style.color = C.text2)}>Brokers</Link>
-          <Link to="/precios" style={link} onMouseEnter={e => (e.currentTarget.style.color = '#fff')} onMouseLeave={e => (e.currentTarget.style.color = C.text2)}>Precios</Link>
-
-          {/* Recursos dropdown */}
-          <NavDropdown label="Recursos" align="right">
-            <NavDropdownSectionLabel>ETX — Mi presencia</NavDropdownSectionLabel>
-            {RESOURCE_ITEMS.map(it => (
-              <NavDropdownItem key={it.title} icon={<span>{it.icon}</span>} title={it.title} description={it.desc} href={it.href} external />
-            ))}
-            <NavDropdownDivider />
-            <NavDropdownItem icon={<span>📚</span>} title="FAQ" description="Preguntas frecuentes" href="/faq" />
-            <NavDropdownItem icon={<span>📧</span>} title="Soporte" description="Contáctanos" href={`mailto:${SOCIAL.email.support}`} external />
-          </NavDropdown>
+        <nav className="mk-nav" aria-label={t('mk.nav.aria')}>
+          {landing ? (
+            <>
+              <Link to="#subida">{t('mk.nav.propFirms')}</Link>
+              <Link to="#reportes">{t('mk.nav.reports')}</Link>
+              {LOOKS_LIVE && <Link to="#aspectos">{t('mk.nav.looks')}</Link>}
+              <Link to="#precios">{t('mk.nav.pricing')}</Link>
+              <Link to="#faq">{t('mk.nav.faq')}</Link>
+            </>
+          ) : (
+            <>
+              <NavDropdown label={t('mk.nav.product')} items={PRODUCT} />
+              <NavLink to="/funciones">{t('mk.nav.features')}</NavLink>
+              <NavLink to="/brokers-soportados">{t('mk.nav.brokers')}</NavLink>
+              <NavLink to="/precios">{t('mk.nav.pricing')}</NavLink>
+              <NavDropdown label={t('mk.nav.resources')} items={RESOURCES} />
+            </>
+          )}
+        </nav>
+        <div className="mk-top__right">
+          <Link to="/login">{t('mk.nav.login')}</Link>
+          <Link to="/register" className="mk-btn mk-btn--sm">{t('mk.nav.start')}</Link>
+          <button type="button" className="mk-burger" aria-label={t('mk.nav.open')} aria-expanded={open} onClick={() => setOpen(true)}><Menu size={20} aria-hidden="true" /></button>
         </div>
-
-        <div className="lp-nav-right" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <Link to="/login" style={link} onMouseEnter={e => (e.currentTarget.style.color = '#fff')} onMouseLeave={e => (e.currentTarget.style.color = C.text2)}>Iniciar sesión</Link>
-          <Link to="/register" style={{ background: C.blue, color: '#fff', padding: '9px 20px', borderRadius: 8, fontWeight: 600, fontSize: '0.82rem', textDecoration: 'none', transition: 'background 0.15s' }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#3d7aee')}
-            onMouseLeave={e => (e.currentTarget.style.background = C.blue)}
-          >Comenzar gratis →</Link>
-        </div>
-
-        <button className="lp-burger" onClick={() => setOpen(o => !o)} style={{ display: 'none', background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 18 }}>☰</button>
       </div>
+      {open && <Sheet close={() => setOpen(false)} />}
+    </header>
+  );
+}
 
-      {open && (
-        <div className="lp-mobile-menu" style={{ background: C.card, borderTop: `1px solid ${C.border}`, padding: 16, display: 'none', flexDirection: 'column', gap: 4 }}>
-          <Link to="/funciones" style={{ color: C.text2, textDecoration: 'none', padding: '8px 0' }}>Funciones</Link>
-          <Link to="/brokers-soportados" style={{ color: C.text2, textDecoration: 'none', padding: '8px 0' }}>Brokers</Link>
-          <Link to="/precios" style={{ color: C.text2, textDecoration: 'none', padding: '8px 0' }}>Precios</Link>
-          <Link to="/faq" style={{ color: C.text2, textDecoration: 'none', padding: '8px 0' }}>FAQ</Link>
-          <Link to="/login" style={{ color: C.text2, textDecoration: 'none', padding: '8px 0' }}>Iniciar sesión</Link>
-          <Link to="/register" style={{ color: C.blue, textDecoration: 'none', padding: '8px 0', fontWeight: 600 }}>Comenzar gratis →</Link>
-        </div>
-      )}
-
-      <style>{`
-        @media (max-width: 900px) {
-          .lp-nav-center, .lp-nav-right { display: none !important; }
-          .lp-burger { display: block !important; }
-          .lp-mobile-menu { display: flex !important; }
-        }
-      `}</style>
-    </nav>
+/** Full-screen menu for phones: every public page, one tap away. */
+function Sheet({ close }: { close: () => void }) {
+  const { t } = useTranslation();
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    // A native modal dialog keeps focus and Escape right and sits above the sticky header.
+    const el = box.current;
+    el?.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    return () => { el?.close(); document.documentElement.style.overflow = ''; };
+  }, []);
+  return (
+    <dialog ref={box} className="mk-sheet" aria-label={t('mk.nav.aria')} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if ((e.target as Element).closest('a')) close(); }}>
+      <div className="mk-sp" style={{ alignItems: 'center' }}>
+        <LogoMark size="md" showByEtx={false} />
+        <button type="button" className="mk-burger" aria-label={t('mk.nav.close')} onClick={close}><X size={20} aria-hidden="true" /></button>
+      </div>
+      <nav>
+        <Link to="/#demo">{t('mk.nav.demo')}</Link>
+        <Link to="/funciones">{t('mk.nav.features')}</Link>
+        <Link to="/precios">{t('mk.nav.pricing')}</Link>
+        <Link to="/brokers-soportados">{t('mk.nav.brokers')}</Link>
+        <Link to="/faq">{t('mk.nav.faq')}</Link>
+        <Link to="/roadmap">{t('mk.nav.roadmap')}</Link>
+        <Link to="/changelog">{t('mk.nav.changelog')}</Link>
+      </nav>
+      <Link to="/register" className="mk-btn" style={{ marginTop: 28 }}>{t('mk.nav.start')}</Link>
+      <Link to="/login" className="mk-btn mk-btn--quiet">{t('mk.nav.login')}</Link>
+    </dialog>
   );
 }
 

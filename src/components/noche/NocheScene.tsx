@@ -16,16 +16,19 @@ export const NocheScene = memo(function NocheScene({ cam, hero }: { cam: keyof t
         className="n-scene__cam"
         style={{ ['--px' as string]: px, ['--py' as string]: py, ['--pz' as string]: hero ? 1.04 : 1.13 }}
       >
-        <img
-          className="n-scene__img"
-          src="/noche/noche.webp"
-          alt=""
-          decoding="async"
-          fetchPriority="high"
-          data-ready={ready ? 'true' : undefined}
-          ref={el => { if (el?.complete && el.naturalWidth && !ready) setReady(true); }}
-          onLoad={() => setReady(true)}
-        />
+        <picture>
+          <source media="(max-width: 960px)" srcSet="/noche/noche-sm.webp" />
+          <img
+            className="n-scene__img"
+            src="/noche/noche.webp"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            data-ready={ready ? 'true' : undefined}
+            ref={el => { if (el?.complete && el.naturalWidth && !ready) setReady(true); }}
+            onLoad={() => setReady(true)}
+          />
+        </picture>
       </div>
       <div className="n-scene__veil" />
     </div>

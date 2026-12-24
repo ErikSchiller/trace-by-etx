@@ -1,0 +1,9 @@
+.pr-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 28px; }
+.pr-founder { grid-template-columns: repeat(2, auto); gap: 8px 28px; justify-content: start; }
+.pr-table { margin-top: 32px; padding: 10px 30px; overflow-x: auto; }
+.pr-table table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 16px; }
+.pr-table th, .pr-table td { padding: 14px 10px; text-align: center; font-weight: 400; } .pr-table svg { display: inline; vertical-align: -4px; }
+.pr-table thead th { font-weight: 600; } .pr-table tbody tr { border-top: 1px solid var(--line); }
+.pr-table th:first-child { text-align: left; padding-left: 0; } .pr-table tbody td:nth-child(2) { color: var(--gmut); } .pr-table td .lucide-check { color: var(--blue-text); } .pr-table td .lucide-minus { color: var(--gmut); }
+.pr-qa .mk-g { margin-top: 32px; padding-block: 12px; max-width: 860px; }
+@media (max-width: 960px) { .pr-founder { grid-template-columns: 1fr; } .pr-table { padding: 6px 18px; } }

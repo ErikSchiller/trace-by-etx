@@ -120,6 +120,8 @@ interface CountUpProps {
   format: (v: number) => string;
   /** Stagger index of the card it sits in (delay = index × 60ms). */
   index?: number;
+  /** Length of the count in ms. */
+  duration?: number;
   className?: string;
   style?: CSSProperties;
   title?: string;
@@ -130,7 +132,7 @@ interface CountUpProps {
  * value to the new one when the value changes in place. Writes to the DOM via
  * a ref — no React render per frame — and always ends on format(value).
  */
-export function CountUp({ value, format, index = 0, className, style, title }: CountUpProps) {
+export function CountUp({ value, format, index = 0, duration = COUNT_MS, className, style, title }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);   // number currently on screen
   const raf = useRef<number | undefined>(undefined);
@@ -154,7 +156,7 @@ export function CountUp({ value, format, index = 0, className, style, title }: C
     shown.current = from;
     el.textContent = fmt.current(from);
     const step = (t: number) => {
-      const x = Math.min(1, Math.max(0, (t - t0 - delay) / COUNT_MS));
+      const x = Math.min(1, Math.max(0, (t - t0 - delay) / duration));
       if (x >= 1 || document.hidden) { finish(); return; }
       const v = from + (to - from) * expoOut(x);
       shown.current = v;
@@ -163,7 +165,7 @@ export function CountUp({ value, format, index = 0, className, style, title }: C
     };
     raf.current = requestAnimationFrame(step);
     return () => { if (raf.current !== undefined) cancelAnimationFrame(raf.current); };
-    // index/fromZero only matter for the first run
+    // index/duration/fromZero only matter for the first run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 

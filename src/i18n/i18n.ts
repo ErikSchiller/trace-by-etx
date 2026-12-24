@@ -1,18 +1,11 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { shellEs, shellEn } from './locales/shell';
-import { dashboardEs, dashboardEn } from './locales/dashboard';
-import { diaryEs, diaryEn } from './locales/diary';
-import { propEs, propEn } from './locales/prop';
-import { reportsEs, reportsEn } from './locales/reports';
-import { accountEs, accountEn } from './locales/account';
-import { dialogsEs, dialogsEn } from './locales/dialogs';
-import { moreEs, moreEn } from './locales/more';
-import { notebookEs, notebookEn } from './locales/notebook';
+import { marketingEs, marketingEn } from './locales/marketing';
 
-type Tree = { [k: string]: string | Tree };
+export type Tree = { [k: string]: string | Tree };
 /** Deep-merge surface modules into the base resources (later wins). */
-function merge(...parts: Tree[]): Tree {
+export function merge(...parts: Tree[]): Tree {
   const out: Tree = {};
   for (const p of parts) for (const [k, v] of Object.entries(p)) {
     const cur = out[k];
@@ -22,7 +15,8 @@ function merge(...parts: Tree[]): Tree {
 }
 
 /**
- * App i18n (react-i18next). Migrated in tranches, namespaced by surface.
+ * i18n (react-i18next), namespaced by surface. This file holds what every visitor
+ * needs: the shell and the landing. `app.ts` and `public.ts` add the rest on demand.
  * Tranche 1 covers the persistent chrome: sidebar, topbar, user menus,
  * upgrade banner, sync label, page titles, plan labels and common buttons.
  */
@@ -125,8 +119,8 @@ function initialLang(): 'es' | 'en' {
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
     resources: {
-      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree, diaryEs as Tree, propEs as Tree, reportsEs as Tree, notebookEs as unknown as Tree, moreEs as unknown as Tree, accountEs as unknown as Tree, dialogsEs as unknown as Tree) },
-      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree, diaryEn as Tree, propEn as Tree, reportsEn as Tree, notebookEn as unknown as Tree, moreEn as unknown as Tree, accountEn as unknown as Tree, dialogsEn as unknown as Tree) },
+      es: { translation: merge(es.translation as Tree, shellEs as Tree, marketingEs as unknown as Tree) },
+      en: { translation: merge(en.translation as Tree, shellEn as Tree, marketingEn as unknown as Tree) },
     },
     lng: initialLang(),
     fallbackLng: 'es',

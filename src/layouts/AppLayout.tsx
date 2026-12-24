@@ -1,3 +1,4 @@
+import '../utils/cardFonts';
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { LogoMark } from '../components/UI/LogoMark';

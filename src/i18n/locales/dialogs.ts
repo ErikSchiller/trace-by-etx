@@ -36,8 +36,6 @@ export const dialogsEs = {
     g: { recent: 'Recientes', actions: 'Acciones', theme: 'Apariencia', trades: 'Trades', notes: 'Notas', accounts: 'Cuentas' },
     a: { add: 'Añadir operación', note: 'Nueva nota', payout: 'Registrar payout', recap: 'Generar recap semanal', dash: 'Ir al Dashboard', flow: 'Ir a Daily Flow', cal: 'Ir al calendario', journal: 'Ir al diario', trades: 'Ir a operaciones', book: 'Ir al Notebook', rep: 'Ir a reportes', prog: 'Ir a Progress Tracker', prop: 'Ir a Prop Firms', sim: 'Ir al simulador', replay: 'Ir a Trade Replay', gal: 'Ir a PnL Cards', brk: 'Ir a brokers', last: 'Generar PnL Card del último trade', card: 'Generar PnL Card personalizada', set: 'Ajustes', accent: 'Cambiar color principal', compactOn: 'Activar modo compacto', compactOff: 'Desactivar modo compacto', soundOn: 'Activar sonidos', soundOff: 'Silenciar sonidos' },
   },
-  ck: { title: 'Cookies', text: 'Usamos cookies esenciales para que TRACE funcione y cookies analíticas anónimas para mejorar el producto. Puedes elegir qué aceptar.', ess: 'Esenciales (siempre activas)', pref: 'Preferencias', ana: 'Analíticas anónimas', only: 'Solo esenciales', save: 'Guardar selección', custom: 'Personalizar', all: 'Aceptar todas', policy: 'Política de cookies' },
-  eb: { title: 'Algo no ha ido como esperábamos', text: 'Refresca la página o vuelve al inicio. Si el problema persiste, escríbenos a soporte@traceetx.com.', reload: 'Refrescar', home: 'Volver al inicio', tech: 'Detalles técnicos' },
 };
 
 export const dialogsEn: typeof dialogsEs = {
@@ -76,6 +74,4 @@ export const dialogsEn: typeof dialogsEs = {
     g: { recent: 'Recent', actions: 'Actions', theme: 'Appearance', trades: 'Trades', notes: 'Notes', accounts: 'Accounts' },
     a: { add: 'Add trade', note: 'New note', payout: 'Log payout', recap: 'Create weekly recap', dash: 'Go to Dashboard', flow: 'Go to Daily Flow', cal: 'Go to calendar', journal: 'Go to journal', trades: 'Go to trades', book: 'Go to Notebook', rep: 'Go to reports', prog: 'Go to Progress Tracker', prop: 'Go to Prop Firms', sim: 'Go to simulator', replay: 'Go to Trade Replay', gal: 'Go to PnL Cards', brk: 'Go to brokers', last: 'Create PnL card for the last trade', card: 'Create custom PnL card', set: 'Settings', accent: 'Change main colour', compactOn: 'Turn on compact mode', compactOff: 'Turn off compact mode', soundOn: 'Turn on sounds', soundOff: 'Mute sounds' },
   },
-  ck: { title: 'Cookies', text: 'We use essential cookies to make TRACE work and anonymous analytics cookies to improve it. You choose what to accept.', ess: 'Essential (always on)', pref: 'Preferences', ana: 'Anonymous analytics', only: 'Essential only', save: 'Save selection', custom: 'Customise', all: 'Accept all', policy: 'Cookie policy' },
-  eb: { title: 'Something did not go as expected', text: 'Refresh the page or go back to the start. If it keeps happening, write to soporte@traceetx.com.', reload: 'Refresh', home: 'Back to home', tech: 'Technical details' },
 };

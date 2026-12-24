@@ -133,10 +133,3 @@ export const PLANS: Record<PlanId, Plan> = {
     },
   },
 };
-
-/** Spots left in the Founder deal (localStorage counter until Supabase). */
-export function getFounderSpotsRemaining(): number {
-  let claimed = 0;
-  try { claimed = parseInt(localStorage.getItem('founder_claimed') || '0', 10) || 0; } catch { /* ignore */ }
-  return Math.max(0, (PLANS.founder.limit ?? 100) - claimed);
-}

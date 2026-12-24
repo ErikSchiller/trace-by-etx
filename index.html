@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>TRACE by ETX — Tu diario de trading en español</title>
-    <meta name="description" content="Registra, analiza y mejora tu trading con TRACE. El journal más completo en español para traders intradía. Gratis para siempre." />
+    <title>TRACE: el journal para cuentas de fondeo</title>
+    <meta name="description" content="Registra tus operaciones, sigue un ritual diario y descubre qué trades te cuestan la cuenta. Journal de trading en español, gratis para empezar." />
     <meta name="keywords" content="trading journal, diario de trading, journal trading español, prop firm, TopStep, Apex, futuros, day trading" />
     <meta name="author" content="ETX" />
-    <link rel="canonical" href="https://traceetx.com" />
+    <link rel="canonical" href="https://trace-by-etx.vercel.app/" />
     <meta name="theme-color" content="#05070d" />
 
     <!-- Favicons -->
@@ -18,24 +18,25 @@
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://traceetx.com" />
-    <meta property="og:title" content="TRACE by ETX — Tu journal de trading" />
-    <meta property="og:description" content="Registra cada operación, analiza tus patrones y mejora como trader." />
-    <meta property="og:image" content="https://traceetx.com/og-image.png" />
+    <meta property="og:url" content="https://trace-by-etx.vercel.app/" />
+    <meta property="og:title" content="Descubre qué trades te cuestan la cuenta" />
+    <meta property="og:description" content="El journal de trading en español para cuentas de fondeo. Empieza gratis, sin tarjeta." />
+    <meta property="og:image" content="https://trace-by-etx.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Una montaña de noche y el texto: Descubre qué trades te cuestan la cuenta" />
     <meta property="og:locale" content="es_ES" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="TRACE by ETX" />
-    <meta name="twitter:description" content="El journal de trading más completo en español." />
-    <meta name="twitter:image" content="https://traceetx.com/og-image.png" />
+    <meta name="twitter:title" content="Descubre qué trades te cuestan la cuenta" />
+    <meta name="twitter:description" content="El journal de trading en español para cuentas de fondeo. Empieza gratis, sin tarjeta." />
+    <meta name="twitter:image" content="https://trace-by-etx.vercel.app/og-image.png" />
 
     <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin />
 
-    <!-- Fonts (single consolidated request) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/noche/noche.webp" as="image" type="image/webp" media="(min-width: 961px)" fetchpriority="high" />
+    <link rel="preload" href="/noche/noche-sm.webp" as="image" type="image/webp" media="(max-width: 960px)" fetchpriority="high" />
   </head>
   <body>
     <div id="root">
@@ -46,6 +47,7 @@
         </svg>
       </div>
     </div>
+    <!--landing-shell-->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

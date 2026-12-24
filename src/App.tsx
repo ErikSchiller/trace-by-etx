@@ -1,47 +1,68 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-// Eager — most common entry paths, avoid lazy flash
-import LandingPage from './pages/LandingPage';
-import OnboardingPage from './pages/OnboardingPage';
-import LoginPage from './pages/Auth/LoginPage';
-import RegisterPage from './pages/Auth/RegisterPage';
-import ResetPassword from './pages/Auth/ResetPassword';
-import AppLayout from './layouts/AppLayout';
-import Dashboard from './pages/Dashboard';
+import i18n from './i18n/i18n';
+// The landing is the only page in the main bundle: it must paint at once.
+import Landing from './pages/Landing';
 import { ProtectedRoute } from './components/Auth/ProtectedRoute';
-import { UpgradeModal } from './components/Modals/UpgradeModal';
 import { ScrollToTop } from './components/ScrollToTop';
 import { LogoMark } from './components/UI/LogoMark';
 import { useSettingsStore } from './store/settingsStore';
+import { useUpgradeModal } from './store/upgradeModalStore';
 import { applyAccentColor } from './utils/export';
 
-// Lazy — heavier authenticated pages
-const Journal = lazy(() => import('./pages/Journal'));
-const Trades = lazy(() => import('./pages/Trades'));
-const Notebook = lazy(() => import('./pages/Notebook'));
-const Calendar = lazy(() => import('./pages/Calendar'));
-const DailyFlow = lazy(() => import('./pages/DailyFlow'));
-const Brokers = lazy(() => import('./pages/Brokers'));
-const Settings = lazy(() => import('./pages/Settings'));
-const Reportes = lazy(() => import('./pages/Reportes'));
-const Progress = lazy(() => import('./pages/Progress'));
-const Replay = lazy(() => import('./pages/Replay'));
-const Simulator = lazy(() => import('./pages/Simulator'));
-const PropFirms = lazy(() => import('./pages/PropFirms'));
-const PropFirmDetail = lazy(() => import('./pages/PropFirms/Detail'));
-const Gallery = lazy(() => import('./pages/Gallery'));
-// Lazy — marketing pages
-const Funciones = lazy(() => import('./pages/Funciones'));
-const BrokersLanding = lazy(() => import('./pages/BrokersLanding'));
-const Pricing = lazy(() => import('./pages/Pricing'));
-const FAQ = lazy(() => import('./pages/FAQ'));
-const Privacy = lazy(() => import('./pages/Legal/Privacy'));
-const Terms = lazy(() => import('./pages/Legal/Terms'));
-const CookiesPolicy = lazy(() => import('./pages/Legal/Cookies'));
-const LegalNotice = lazy(() => import('./pages/Legal/LegalNotice'));
-const Changelog = lazy(() => import('./pages/Changelog'));
-const Roadmap = lazy(() => import('./pages/Roadmap'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+type Page = { default: ComponentType };
+/** Lazy page of the app (or sign-in), downloaded together with the app's texts. */
+const app = (load: () => Promise<Page>) => lazy(() => Promise.all([load(), import('./i18n/app')]).then(([m]) => m));
+/** Lazy public page, downloaded together with the public pages' texts. */
+const open = (load: () => Promise<Page>) => lazy(() => Promise.all([load(), import('./i18n/public')]).then(([m]) => m));
+
+const loadLayout = () => import('./layouts/AppLayout');
+const loadDashboard = () => import('./pages/Dashboard');
+/** While someone signs in, get the first screen ready behind the form. */
+const auth = (load: () => Promise<Page>) => app(() => load().then(m => { setTimeout(() => { void loadLayout(); void loadDashboard(); }, 1200); return m; }));
+
+const LoginPage = auth(() => import('./pages/Auth/LoginPage'));
+const RegisterPage = auth(() => import('./pages/Auth/RegisterPage'));
+const ResetPassword = app(() => import('./pages/Auth/ResetPassword'));
+const OnboardingPage = app(() => import('./pages/OnboardingPage'));
+const AppLayout = app(() => { if (window.location.pathname === '/dashboard') void loadDashboard(); return loadLayout(); });
+const UpgradeModal = app(() => import('./components/Modals/UpgradeModal'));
+
+const Dashboard = app(loadDashboard);
+const Journal = app(() => import('./pages/Journal'));
+const Trades = app(() => import('./pages/Trades'));
+const Notebook = app(() => import('./pages/Notebook'));
+const Calendar = app(() => import('./pages/Calendar'));
+const DailyFlow = app(() => import('./pages/DailyFlow'));
+const Brokers = app(() => import('./pages/Brokers'));
+const Settings = app(() => import('./pages/Settings'));
+const Reportes = app(() => import('./pages/Reportes'));
+const Progress = app(() => import('./pages/Progress'));
+const Replay = app(() => import('./pages/Replay'));
+const Simulator = app(() => import('./pages/Simulator'));
+const PropFirms = app(() => import('./pages/PropFirms'));
+const PropFirmDetail = app(() => import('./pages/PropFirms/Detail'));
+const Gallery = app(() => import('./pages/Gallery'));
+const NotFound = app(() => import('./pages/NotFound'));
+
+const Funciones = open(() => import('./pages/Funciones'));
+const BrokersLanding = open(() => import('./pages/BrokersLanding'));
+const Pricing = open(() => import('./pages/Pricing'));
+const FAQ = open(() => import('./pages/FAQ'));
+const Privacy = open(() => import('./pages/Legal/Privacy'));
+const Terms = open(() => import('./pages/Legal/Terms'));
+const CookiesPolicy = open(() => import('./pages/Legal/Cookies'));
+const LegalNotice = open(() => import('./pages/Legal/LegalNotice'));
+const Changelog = open(() => import('./pages/Changelog'));
+const Roadmap = open(() => import('./pages/Roadmap'));
+
+/** Downloaded the first time it is opened, then kept mounted so it can close with its own exit. */
+function UpgradeGate() {
+  const isOpen = useUpgradeModal(s => s.isOpen);
+  const opened = useRef(false);
+  if (isOpen) opened.current = true;
+  return opened.current ? <Suspense fallback={null}><UpgradeModal /></Suspense> : null;
+}
 
 function LoadingScreen() {
   return (
@@ -54,13 +75,19 @@ function LoadingScreen() {
 export default function App() {
   const accent = useSettingsStore(s => s.accentColor);
   useEffect(() => { applyAccentColor(accent); }, [accent]);
+  useEffect(() => {
+    const set = (l: string) => { document.documentElement.lang = l; };
+    set(i18n.language);
+    i18n.on('languageChanged', set);
+    return () => i18n.off('languageChanged', set);
+  }, []);
 
   return (
     <BrowserRouter>
       <ScrollToTop />
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<Landing />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -110,7 +137,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      <UpgradeModal />
+      <UpgradeGate />
     </BrowserRouter>
   );
 }
