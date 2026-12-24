@@ -97,7 +97,7 @@
 .n-btn:disabled { opacity: .5; cursor: default; }
 .n-btn--secondary { background: var(--active); color: var(--on-active); }
 .n-btn--ghost { background: var(--glass-inner); color: var(--ink); }
-.n-btn--danger { background: var(--red); color: #fff; }
+.n-btn--danger { background: #d42a2a; color: #fff; } /* white on --red is only 3.8:1 */
 .n-btn--sm { height: 36px; padding: 0 14px; font-size: 14px; }
 .n-btn--icon { width: 44px; padding: 0; }
 .n-btn--glass {
@@ -246,6 +246,42 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
   box-shadow: inset 0 1px 0 var(--edge), 0 40px 80px -24px rgba(0,0,0,.75);
 }
 
+/* Header and footer stay put, the body scrolls */
+.n-modal--tall { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
+.n-modal--tall > .n-modal__head { padding: 20px 22px 14px 26px; }
+.n-modal--tall > .n-modal__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 26px 22px; }
+.n-modal--tall > .n-modal__foot { margin: 0; padding: 16px 26px; border-top: 1px solid var(--line); }
+.n-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.n-modal__title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.n-modal__title h2 { font-size: 18px; }
+.n-modal__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+
+/* ── Rating 1–5 ── */
+.n-rate { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 12px; }
+.n-rate__label { font-weight: 500; display: grid; line-height: 1.3; }
+.n-rate__label small { font-size: 13px; font-weight: 400; color: var(--mut-card); }
+.n-rate__opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.n-rate button { height: 44px; border: 0; border-radius: 12px; background: var(--glass-inner); color: var(--ink); font: 600 14px/1 var(--font); cursor: pointer; transition: background .35s, color .35s, transform .35s var(--ease); }
+.n-rate button:hover { background: rgba(150,180,255,.16); }
+.n-rate button:active { transform: scale(.92); }
+.n-rate button[data-below] { background: color-mix(in srgb, var(--blue) 42%, transparent); }
+.n-rate button[aria-pressed='true'] { background: var(--blue); color: var(--on-blue); }
+
+/* ── Chips (single or multiple choice) ── */
+.n-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.n-chip { min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: var(--glass-inner); color: var(--ink); font: 500 14px/1 var(--font); cursor: pointer; transition: background .3s, color .3s; }
+.n-chip:hover { background: rgba(150,180,255,.16); }
+.n-chip[aria-pressed='true'] { background: var(--active); color: var(--on-active); }
+.n-chip[data-tone='neg'][aria-pressed='true'] { background: rgba(239,68,68,.28); color: #ffd4d4; }
+
+/* Side and result tags: blue = long/won, red = short/lost */
+.n-tag[data-tone='win'] { background: var(--blue-dim); color: var(--blue-text); }
+.n-tag[data-tone='loss'] { background: var(--red-dim); color: var(--red-text); }
+.n-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--glass-inner); font-size: 14px; font-weight: 600; }
+.n-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-rot-l { transform: rotate(90deg); }
+.n-rot-r { transform: rotate(-90deg); }
+
 /* ── Inputs ── */
 .n-input, .n-select, .n-textarea {
   width: 100%; border: 0; border-radius: 14px; background: var(--glass-inner); color: var(--ink);
@@ -253,6 +289,9 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
   transition: box-shadow .2s;
 }
 .n-textarea { height: auto; min-height: 92px; padding: 14px; resize: vertical; font-size: 16px; }
+.n-input, .n-select, .n-textarea { color-scheme: dark; }
+.n-select option { background: #0f162a; color: var(--ink); }
+.n-input[aria-invalid='true'] { box-shadow: 0 0 0 2px var(--red); }
 .n-input::placeholder, .n-textarea::placeholder { color: var(--mut-card); }
 .n-input:focus-visible, .n-select:focus-visible, .n-textarea:focus-visible { box-shadow: 0 0 0 2px var(--blue); outline: none; }
 .n-field-label { display: block; font-size: 13px; color: var(--mut-card); margin-bottom: 6px; }
@@ -301,7 +340,13 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
   .n-cal__wk, .n-cal__meta { display: none; }
   .n-cal__day { height: 66px; padding: 7px 6px; border-radius: 12px; font-size: 12px; }
   .n-cal__day b { font-size: 12.5px; }
-  .n-seg__btn { height: 44px; }
+  .n-seg__btn, .n-chip { height: 44px; }
+  .n-rate { grid-template-columns: 1fr; gap: 6px; }
+  .n-rate__label { display: flex; justify-content: space-between; align-items: baseline; }
+  .n-modal--tall > .n-modal__head { padding: 16px 16px 10px 20px; }
+  .n-modal--tall > .n-modal__body { padding: 4px 20px 18px; }
+  .n-modal--tall > .n-modal__foot { padding: 14px 20px; }
+  .n-modal--tall > .n-modal__foot > .n-btn:last-child { flex: 1; }
   .n-link { min-height: 44px; }
   .n-fill { overflow-x: auto; }
   .n-help { display: none; } /* its options live in the More menu */
@@ -314,7 +359,15 @@ html[data-density='comfortable'] .n-card { padding: 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .n-check, .n-check svg, .n-rate button, .n-chip { transition: none !important; }
   .n-reveal, .n-radar, .n-bar[data-anim='true'] > i { animation: none !important; }
   .n-scene__cam, .n-dock__pill, .n-ring .n-ring__v, .n-scene__img, .n-scene__veil { transition: none !important; }
   .n-btn, .n-pop { transition: none !important; animation: none !important; }
 }
+
+/* Trade line (Calendar panel, Journal) */
+.n-tradeline { width: 100%; min-height: 48px; background: none; border-width: 1px 0 0; border-style: solid; border-color: var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.n-tradeline:first-child { border-top: 0; }
+.n-tradeline__time { width: 40px; flex: none; }
+.n-tradeline__pnl { margin-left: auto; padding-left: 8px; white-space: nowrap; }
+.n-flip { transform: rotate(180deg); }

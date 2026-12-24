@@ -1,3 +1,4 @@
+import { consumeNoteIntent } from '../../utils/noteIntent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
@@ -156,7 +157,8 @@ export function Notebook() {
   }, [notes, search, searching, view]);
 
   useEffect(() => {
-    if (!listNotes.some(n => n.id === activeNoteId)) setActiveNoteId(listNotes[0]?.id ?? null);
+    // Reads the current value, so a note requested in the same tick is not overridden.
+    setActiveNoteId(cur => (listNotes.some(n => n.id === cur) ? cur : listNotes[0]?.id ?? null));
   }, [listNotes, activeNoteId]);
 
   useEffect(() => {
@@ -349,6 +351,7 @@ export function Notebook() {
     };
     window.addEventListener('trace:new-note', onNew);
     window.addEventListener('trace:open-note', onOpen as EventListener);
+    consumeNoteIntent();
     return () => { window.removeEventListener('trace:new-note', onNew); window.removeEventListener('trace:open-note', onOpen as EventListener); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, folders]);

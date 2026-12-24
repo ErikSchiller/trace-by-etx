@@ -1,3 +1,4 @@
+import { goToNote } from '../../utils/noteIntent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserTrades, type Trade } from '../../store/tradeStore';
@@ -95,7 +96,7 @@ export function CommandPalette() {
   // Static action + navigation items
   const actionItems = useMemo<CmdItem[]>(() => [
     { id: 'act-add-trade', section: 'ACCIONES', icon: '✚', label: 'Añadir operación', shortcut: '⌘N', keywords: 'nueva trade operacion registrar', recordable: true, run: () => { close(); window.dispatchEvent(new CustomEvent('trace:open-add-trade')); } },
-    { id: 'act-new-note', section: 'ACCIONES', icon: '📝', label: 'Nueva nota', keywords: 'notebook nota crear', recordable: true, run: () => afterNav(() => { navigate('/notebook'); setTimeout(() => window.dispatchEvent(new CustomEvent('trace:new-note')), 220); }) },
+    { id: 'act-new-note', section: 'ACCIONES', icon: '📝', label: 'Nueva nota', keywords: 'notebook nota crear', recordable: true, run: () => afterNav(() => goToNote(navigate, { type: 'new' })) },
     { id: 'act-payout', section: 'ACCIONES', icon: '💰', label: 'Registrar payout', keywords: 'prop firm cobro payout', recordable: true, run: () => go('/prop-firms') },
     { id: 'act-recap', section: 'ACCIONES', icon: '📅', label: 'Generar recap semanal', keywords: 'resumen semana recap', recordable: true, run: () => { close(); openWeeklyRecap(); } },
     { id: 'nav-dashboard', section: 'ACCIONES', icon: '📊', label: 'Ir al dashboard', shortcut: '⌘1', keywords: 'inicio home', recordable: true, run: () => go('/dashboard') },
@@ -154,7 +155,7 @@ export function CommandPalette() {
         id: `note-${n.id}`, section: 'NOTAS', icon: '📄',
         label: n.title || 'Sin título',
         subtitle: n.content.replace(/<[^>]+>/g, ' ').trim().slice(0, 48) || undefined,
-        run: () => afterNav(() => { navigate('/notebook'); setTimeout(() => window.dispatchEvent(new CustomEvent('trace:open-note', { detail: { id: n.id } })), 220); }),
+        run: () => afterNav(() => goToNote(navigate, { type: 'open', id: n.id })),
       }));
 
     const accountItems: CmdItem[] = accounts

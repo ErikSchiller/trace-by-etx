@@ -104,7 +104,10 @@ function Dock(p: TopBarProps) {
     if (!placed.current) el.dataset.instant = 'true';
     el.style.width = `${b.offsetWidth}px`;
     el.style.height = `${b.offsetHeight}px`;
-    el.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+    // The "more" button sits in its own positioned wrapper: add up to the dock.
+    let x = b.offsetLeft, y = b.offsetTop;
+    for (let o = b.offsetParent; o instanceof HTMLElement && o !== n; o = o.offsetParent) { x += o.offsetLeft; y += o.offsetTop; }
+    el.style.transform = `translate(${x}px, ${y}px)`;
     if (!placed.current) { void el.offsetWidth; delete el.dataset.instant; placed.current = true; }
   }, []);
 

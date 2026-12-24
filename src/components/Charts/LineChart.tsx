@@ -57,8 +57,8 @@ export function LineChart({
     <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ overflow: 'visible' }}>
       <defs>
         <linearGradient id={`lg-${gid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4f8fff" stopOpacity="0.15" />
-          <stop offset="100%" stopColor="#4f8fff" stopOpacity="0" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.15" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       {gridLines.map((y, i) => (

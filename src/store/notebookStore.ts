@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/dates';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
@@ -402,14 +403,14 @@ export const useNotebookStore = create<NotebookStore>()(
           folderId,
           title,
           content: content || deriveContentFromBlocks(blocks),
-          date: now.slice(0, 10),
+          date: localDateKey(),
           tags: [],
           linkedTradeDate,
           images: [],
           createdAt: now,
           updatedAt: now,
           blocks,
-          meta: { date: now.slice(0, 10), tradesCount: 0 },
+          meta: { date: localDateKey(), tradesCount: 0 },
         };
         set(s => ({ notes: [...s.notes, note] }));
         return note;
@@ -479,9 +480,9 @@ export const useNotebookStore = create<NotebookStore>()(
         const now = new Date().toISOString();
         const note: Note = {
           id: nanoid(), userId, folderId: folder.id, title, content,
-          date: now.slice(0, 10), tags: ['auto-generado'], linkedTradeId: tradeId,
+          date: localDateKey(), tags: ['auto-generado'], linkedTradeId: tradeId,
           images: [], createdAt: now, updatedAt: now,
-          blocks: blocksFromContent(content), meta: { date: now.slice(0, 10) },
+          blocks: blocksFromContent(content), meta: { date: localDateKey() },
         };
         set(s => ({ notes: [...s.notes, note] }));
       },

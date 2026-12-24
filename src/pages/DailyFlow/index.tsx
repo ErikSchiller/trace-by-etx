@@ -1,81 +1,109 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useTranslation } from '../../i18n/i18n';
+import { relTime, decimal1 } from '../../i18n/labels';
 import { useUserTrades } from '../../store/tradeStore';
 import {
-  useDailyFlowStore, useDailyFlowDay, localDateKey, stepComplete, stepSkipped,
-  STEP_ORDER, type StepId,
+  useDailyFlowStore, useDailyFlowDay, localDateKey, stepComplete, stepHandled, stepSkipped,
+  STEP_ORDER, type DailyFlowDay, type Grade, type StepId,
 } from '../../store/dailyFlowStore';
-import { StepCard, DF } from '../../components/DailyFlow/StepCard';
-import { STEP_META, describeStep } from '../../components/DailyFlow/steps';
-import { PreMarketModal, DisciplineModal, TradeRecapModal, DayWrapModal } from '../../components/DailyFlow/StepModals';
+import { Card } from '../../components/noche/ui';
+import { CountUp } from '../../components/noche/motion';
+import { RadarChart } from '../../components/Charts/RadarChart';
+import { useFlowDraft } from './drafts';
+import { PreMarket } from './PreMarket';
+import { Rules } from './Rules';
+import { Recap } from './Recap';
+import { Wrap } from './Wrap';
+import './flow.css';
 
-const fontHead = "var(--font)";
-const fontBody = "var(--font)";
-const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const GRADE_SCORE: Record<Grade, number> = { A: 1, B: .8, C: .6, D: .4, F: .2 };
+const ratio = (n: number, of: number) => (of ? n / of : null);
 
 export function DailyFlow() {
+  // A new day remounts everything, so no draft leaks into the next date.
   const today = localDateKey();
-  const day = useDailyFlowDay(today);
-  const skipPreMarket = useDailyFlowStore(s => s.skipPreMarket);
-  const trades = useUserTrades();
-  const todayTrades = useMemo(() => trades.filter(t => t.date === today).sort((a, b) => a.time.localeCompare(b.time)), [trades, today]);
-  const todayTradeIds = useMemo(() => todayTrades.map(t => t.id), [todayTrades]);
-  const [openStep, setOpenStep] = useState<StepId | null>(null);
+  return <FlowDay key={today} date={today} />;
+}
 
-  const completed = STEP_ORDER.filter(s => stepComplete(day, s)).length;
-  const next = STEP_ORDER.find(s => !stepComplete(day, s) && !stepSkipped(day, s)) ?? null;
-  const now = new Date();
-  const dateLabel = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+function FlowDay({ date }: { date: string }) {
+  const { t } = useTranslation();
+  const day = useDailyFlowDay(date);
+  const template = useDailyFlowStore(s => s.defaultChecklist);
+  const trades = useUserTrades();
+  const todayTrades = useMemo(() => trades.filter(x => x.date === date).sort((a, b) => a.time.localeCompare(b.time)), [trades, date]);
+
+  const [draft, patch] = useFlowDraft(date, () => {
+    const pre = day.preMarket && !day.preMarket.skipped ? day.preMarket : undefined;
+    return {
+      mood: pre?.mood ?? null,
+      items: pre?.checklist ?? template.map(i => ({ ...i, checked: false })),
+      notes: pre?.notes ?? '',
+      reflection: day.dayWrap?.reflection ?? '', focus: day.dayWrap?.tomorrowFocus ?? '', energy: day.dayWrap?.energyLevel ?? null,
+    };
+  });
+
+  // The radar only uses what the day really records; an axis with nothing yet
+  // stays at the centre and is left out of the average.
+  const rules = day.discipline?.tasks ?? [];
+  const grades = (day.tradeRecap?.entries ?? []).filter(e => todayTrades.some(x => x.id === e.tradeId));
+  const checked = draft.items.filter(i => i.checked).length;
+  const axes: { key: string; v: number | null }[] = [
+    { key: 'mood', v: draft.mood && draft.mood / 5 },
+    { key: 'checklist', v: checked ? ratio(checked, draft.items.length) : null },
+    { key: 'rules', v: rules.some(r => r.done) ? ratio(rules.filter(r => r.done).length, rules.length) : null },
+    { key: 'execution', v: ratio(grades.reduce((s, e) => s + GRADE_SCORE[e.grade], 0), grades.length) },
+    { key: 'energy', v: draft.energy && draft.energy / 5 },
+  ];
+  const rated = axes.filter(a => a.v !== null);
+  const score = rated.length ? rated.reduce((s, a) => s + a.v!, 0) / rated.length * 10 : 0;
+  const labels = axes.map(a => t(`flow.radar.${a.key}`));
 
   return (
-    <div style={{ padding: '32px 36px 56px', maxWidth: 1180, margin: '0 auto', fontFamily: fontBody }}>
-      <style>{`
-        .df-step-card:hover { border-color: rgba(79,143,255,0.3) !important; transform: translateY(-2px); }
-        @keyframes dfPulse { 0%, 100% { opacity: 0.9; } 50% { opacity: 1; } }
-        .df-next-badge { animation: dfPulse 2s ease-in-out infinite; }
-        .df-item .df-item-x { opacity: 0; transition: opacity 0.12s; }
-        .df-item:hover .df-item-x { opacity: 1; }
-        @media (max-width: 1000px) { .df-grid { grid-template-columns: 1fr !important; } }
-      `}</style>
-
-      {/* header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap', marginBottom: 28 }}>
-        <div>
-          <h1 style={{ fontFamily: fontHead, fontWeight: 800, fontSize: '1.8rem', color: DF.text, margin: 0 }}>Daily Flow</h1>
-          <div style={{ fontSize: '0.9rem', color: DF.muted, marginTop: 6 }}>Tu ritual diario en 4 pasos — opera con intención.</div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
-          <span style={{ background: DF.card, border: `1px solid ${DF.border}`, borderRadius: 8, padding: '6px 12px', fontSize: '0.8rem', color: DF.text2 }}>{dateLabel}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {STEP_ORDER.map(s => (
-                <span key={s} title={STEP_META[s].title} style={{ width: 34, height: 6, borderRadius: 3, background: stepComplete(day, s) ? DF.blue : stepSkipped(day, s) ? DF.indigo : '#1e2029' }} />
-              ))}
-            </div>
-            <span style={{ fontSize: '0.8rem', color: DF.text2 }}><b style={{ color: DF.text }}>{completed}</b> / 4 completados hoy</span>
-          </div>
-        </div>
-      </div>
-
-      {/* steps */}
-      <div className="df-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        {STEP_ORDER.map(s => {
-          const meta = STEP_META[s];
-          const { state, text } = describeStep(s, day, todayTradeIds);
-          return (
-            <StepCard key={s} number={meta.number} title={meta.title} description={meta.description} Icon={meta.Icon}
-              state={state} statusText={text} isNext={next === s}
-              onOpen={() => setOpenStep(s)}
-              onSkip={s === 'pre_market' ? () => skipPreMarket(today) : undefined} />
-          );
-        })}
-      </div>
-
-      {openStep === 'pre_market' && <PreMarketModal date={today} onClose={() => setOpenStep(null)} onContinue={() => setOpenStep('discipline')} />}
-      {openStep === 'discipline' && <DisciplineModal date={today} onClose={() => setOpenStep(null)} />}
-      {openStep === 'trade_recap' && <TradeRecapModal date={today} trades={todayTrades} onClose={() => setOpenStep(null)} />}
-      {openStep === 'day_wrap' && <DayWrapModal date={today} onClose={() => setOpenStep(null)} />}
+    <div className="n-grid flow">
+      <Steps day={day} tradeIds={todayTrades.map(x => x.id)} />
+      <PreMarket date={date} saved={day.preMarket} draft={draft} patch={patch} />
+      <Card span={5} index={2} as="section" className="flow-radar" aria-label={t('flow.radar.aria', { list: axes.map((a, i) => `${labels[i]} ${a.v === null ? '-' : decimal1(a.v * 10)}`).join(', ') })}>
+        <RadarChart values={axes.map(a => a.v ?? 0)} labels={labels} size={300} morph />
+        <b className="n-big flow-radar__n">{rated.length ? <CountUp value={score} format={decimal1} /> : '—'}</b>
+        <span className="n-mut n-small">{t(rated.length ? 'flow.radar.caption' : 'flow.radar.empty')}</span>
+      </Card>
+      <Rules date={date} />
+      <Recap date={date} trades={todayTrades} />
+      <Wrap date={date} saved={day.dayWrap} draft={draft} patch={patch} />
     </div>
+  );
+}
+
+function Steps({ day, tradeIds }: { day: DailyFlowDay; tradeIds: string[] }) {
+  const { t } = useTranslation();
+  const next = STEP_ORDER.find(s => !stepHandled(day, s));
+  const status = (s: StepId): string => {
+    if (stepSkipped(day, s)) return t('flow.status.skipped');
+    const done = (iso?: string) => t('flow.status.done', { when: iso ? relTime(t, iso) : '' }).trim();
+    if (s === 'discipline') {
+      const tasks = day.discipline?.tasks ?? [];
+      const n = t('flow.status.rules', { done: tasks.filter(x => x.done).length, total: tasks.length });
+      if (stepComplete(day, s)) return `${done(day.discipline?.completedAt)} · ${n}`;
+      if (tasks.length) return n;
+    } else if (s === 'trade_recap') {
+      const graded = (day.tradeRecap?.entries ?? []).filter(e => tradeIds.includes(e.tradeId)).length;
+      const n = tradeIds.length ? t('flow.status.graded', { done: graded, total: tradeIds.length }) : t('flow.status.noTrades');
+      return stepComplete(day, s) ? `${done(day.tradeRecap?.completedAt)} · ${n}` : n;
+    } else if (stepComplete(day, s)) {
+      return s === 'day_wrap' ? t('flow.status.signed', { when: relTime(t, day.dayWrap!.signedAt) }) : done(day.preMarket?.completedAt);
+    }
+    return t(s === next ? 'flow.status.next' : 'flow.status.none');
+  };
+  return (
+    <Card span={12} index={0} as="section" className="flow-steps">
+      {STEP_ORDER.map(s => (
+        <button key={s} type="button" data-done={stepComplete(day, s) || undefined} data-skipped={stepSkipped(day, s) || undefined} aria-current={s === next ? 'step' : undefined}
+          onClick={() => document.getElementById(`flow-${s}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+          <b>{t(`dash.flow.steps.${s}`)}</b>
+          <span className="n-mut n-small">{status(s)}</span>
+        </button>
+      ))}
+    </Card>
   );
 }
 

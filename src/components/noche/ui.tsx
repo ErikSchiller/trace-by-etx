@@ -4,6 +4,7 @@ import {
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './icons';
 import { useReveal, useEntryAnimation, prefersReducedMotion } from './motion';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -192,7 +193,33 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   },
 );
 
+/* ── Checkmark that draws itself ── */
+
+export function Check({ on }: { on: boolean }) {
+  return <span className="n-check" data-on={on || undefined} aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 9.5l4 4L15 5" /></svg></span>;
+}
+
+/* ── 1–5 rating row: lower values stay tinted, the chosen one is solid ── */
+
+export function Rating<V extends number>({ value, onChange, label, names }: { value: V | null; onChange: (v: V) => void; label: string; names: Record<string, string> }) {
+  return (
+    <div className="n-rate" role="group" aria-label={label}>
+      <span className="n-rate__label">{label}{value && <small>{names[value]}</small>}</span>
+      <div className="n-rate__opts">
+        {[1, 2, 3, 4, 5].map(n => (
+          <button key={n} type="button" aria-pressed={value === n} data-below={value !== null && n < value || undefined}
+            aria-label={`${n}: ${names[n]}`} title={names[n]} onClick={() => onChange(n as V)}>{n}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ── Modal (portal; rises 40px with a slight scale over a blurred backdrop) ── */
+
+// Only the top-most modal answers Escape and traps Tab.
+const modalStack: symbol[] = [];
+const FOCUSABLE = 'button:not(:disabled),[href],input:not(:disabled):not([type="file"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
 
 interface ModalProps {
   open: boolean;
@@ -207,6 +234,8 @@ export function Modal({ open, onClose, label, children, width = 460, className }
   const panel = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
 
   useEffect(() => {
     if (open) {
@@ -222,11 +251,23 @@ export function Modal({ open, onClose, label, children, width = 460, className }
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const me = Symbol('modal');
+    modalStack.push(me);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || modalStack[modalStack.length - 1] !== me) return;
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab' || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1], at = document.activeElement;
+      if (!panel.current.contains(at)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener('keydown', onKey);
-    const f = window.setTimeout(() => panel.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus({ preventScroll: true }), 80);
-    return () => { window.removeEventListener('keydown', onKey); window.clearTimeout(f); prev?.focus?.({ preventScroll: true }); };
-  }, [open, onClose]);
+    const f = window.setTimeout(() => (panel.current?.querySelector<HTMLElement>('[data-autofocus]') ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true }), 80);
+    return () => { modalStack.splice(modalStack.indexOf(me), 1); window.removeEventListener('keydown', onKey); window.clearTimeout(f); prev?.focus?.({ preventScroll: true }); };
+  }, [open]);
 
   if (!mounted) return null;
   const calm = prefersReducedMotion();
@@ -253,5 +294,15 @@ export function Modal({ open, onClose, label, children, width = 460, className }
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** Modal title row with the close button. */
+export function ModalHead({ title, onClose, closeLabel, children }: { title: ReactNode; onClose: () => void; closeLabel: string; children?: ReactNode }) {
+  return (
+    <div className="n-modal__head">
+      <div className="n-modal__title"><h2 className="n-card-title">{title}</h2>{children}</div>
+      <button type="button" className="n-btn n-btn--ghost n-btn--icon" aria-label={closeLabel} onClick={onClose}><Icon name="close" /></button>
+    </div>
   );
 }

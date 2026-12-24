@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { shellEs, shellEn } from './locales/shell';
 import { dashboardEs, dashboardEn } from './locales/dashboard';
+import { diaryEs, diaryEn } from './locales/diary';
 
 type Tree = { [k: string]: string | Tree };
 /** Deep-merge surface modules into the base resources (later wins). */
@@ -118,8 +119,8 @@ function initialLang(): 'es' | 'en' {
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
     resources: {
-      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree) },
-      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree) },
+      es: { translation: merge(es.translation as Tree, shellEs as Tree, dashboardEs as Tree, diaryEs as Tree) },
+      en: { translation: merge(en.translation as Tree, shellEn as Tree, dashboardEn as Tree, diaryEn as Tree) },
     },
     lng: initialLang(),
     fallbackLng: 'es',

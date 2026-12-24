@@ -29,18 +29,6 @@ export const useDateRangeStore = create<DateRangeStore>()(
   )
 );
 
-export const PRESET_LABEL: Record<DatePreset, string> = {
-  all: 'Todo el tiempo',
-  today: 'Hoy',
-  yesterday: 'Ayer',
-  this_week: 'Esta semana',
-  this_month: 'Este mes',
-  last_30: 'Últimos 30 días',
-  last_90: 'Últimos 90 días',
-  this_year: 'Este año',
-  custom: 'Personalizado',
-};
-
 function iso(d: Date) { return localDateKey(d); }
 
 /** Resolve a preset/custom state to a concrete {from,to} or null (all time). */

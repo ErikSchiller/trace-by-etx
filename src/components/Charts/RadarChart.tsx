@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
+import { prefersReducedMotion } from '../noche/motion';
+
 interface RadarChartProps {
   /** Each value 0..1, same order as labels. */
   values: number[];
@@ -7,21 +10,51 @@ interface RadarChartProps {
   animate?: boolean;
   /** When set, axis labels become clickable (passes the axis index). */
   onAxisClick?: (index: number) => void;
+  /** Ease the shape to new values instead of jumping (Daily Flow). */
+  morph?: boolean;
 }
 
-/** Hexagonal radar for the TRACE Score dimensions. */
-export function RadarChart({ values, labels, size = 240, animate, onAxisClick }: RadarChartProps) {
+/** Radar with any number of axes (TRACE Score, Daily Flow). */
+export function RadarChart({ values, labels, size = 240, animate, onAxisClick, morph }: RadarChartProps) {
   const cx = size / 2, cy = size / 2;
   const rMax = size * 0.36;
   const angles = labels.map((_, i) => (2 * Math.PI / labels.length) * i - Math.PI / 2);
   const at = (a: number, r: number) => `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
   const ring = (f: number) => angles.map(a => at(a, rMax * f)).join(' ');
-  const poly = angles.map((a, i) => at(a, rMax * Math.max(0, Math.min(1, values[i] ?? 0)))).join(' ');
+  const shape = (vals: number[]) => angles.map((a, i) => at(a, rMax * Math.max(0, Math.min(1, vals[i] ?? 0)))).join(' ');
+  const poly = useRef<SVGPolygonElement>(null);
+  const live = useRef<number[]>([]);
+  const target = values.join();
+
+  // Written straight to the DOM: no React render per frame.
+  useLayoutEffect(() => {
+    if (!morph) return;
+    const to = target.split(',').map(Number);
+    const paint = () => poly.current?.setAttribute('points', shape(live.current));
+    if (prefersReducedMotion() || document.hidden) { live.current = to; paint(); return; }
+    if (live.current.length !== to.length) live.current = to.map(() => 0);
+    let raf = 0;
+    const step = () => {
+      let moving = false;
+      live.current = live.current.map((v, i) => {
+        const d = to[i] - v;
+        if (Math.abs(d) < .002) return to[i];
+        moving = true;
+        return v + d * .13;
+      });
+      paint();
+      if (moving) raf = requestAnimationFrame(step);
+    };
+    paint();
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, morph, size]);
 
   return (
     <svg width="100%" viewBox={`0 0 ${size} ${size}`} style={{ maxWidth: size, display: 'block', margin: '0 auto', overflow: 'visible' }}>
       {[0.34, 0.67, 1].map(f => <polygon key={f} points={ring(f)} fill="none" stroke="var(--line)" strokeWidth="1.2" />)}
-      <polygon points={poly} className={animate ? 'n-radar' : undefined} fill="var(--blue)" fillOpacity=".5" stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" />
+      <polygon ref={poly} points={morph ? undefined : shape(values)} className={animate ? 'n-radar' : undefined} fill="var(--blue)" fillOpacity=".5" stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" />
       {angles.map((a, i) => {
         const c = Math.cos(a);
         const act = onAxisClick ? () => onAxisClick(i) : undefined;

@@ -1,0 +1,61 @@
+/* Daily Flow. Shared pieces live in styles/noche.css. */
+.flow-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.flow-steps button { position: relative; min-width: 0; min-height: 44px; padding: 14px 0 0; border: 0; background: none; color: var(--ink); font: 600 14px/1.4 var(--font); text-align: left; cursor: pointer; display: grid; align-content: start; gap: 2px; }
+.flow-steps button::before, .flow-steps button::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 2px; background: var(--glass-inner); }
+.flow-steps button::after { background: var(--blue); transform: scaleX(0); transform-origin: 0 50%; transition: transform .8s var(--ease); }
+.flow-steps button[data-done]::after { transform: none; }
+.flow-steps button[data-skipped]::after { transform: none; background: var(--mut-card); }
+.flow-steps span { font-weight: 400; }
+.flow-head { margin-bottom: 16px; }
+.flow-head p { margin: 2px 0 0; }
+.flow-col { display: flex; flex-direction: column; }
+.flow-sub { margin: 20px 0 4px; }
+.flow-sub h3 { margin: 0; font-size: 14px; font-weight: 600; }
+
+.flow-radar { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.flow-radar__n { font-size: 40px; }
+
+.flow-check { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.flow-check:first-child { border-top: 0; }
+.flow-check__box { flex: none; width: 44px; margin-right: -8px; height: 44px; padding: 0; display: grid; place-items: center start; border: 0; background: none; cursor: pointer; }
+.flow-check input, .flow-add input { flex: 1; min-width: 0; height: 44px; border: 0; padding: 0; background: none; color: var(--ink); font: 400 15px/1.3 var(--font); outline: none; border-radius: 8px; text-overflow: ellipsis; }
+.flow-check input:focus-visible, .flow-add input:focus-visible { box-shadow: 0 2px 0 var(--blue); border-radius: 0; }
+.flow-check__full { flex: 1; min-width: 0; min-height: 48px; padding: 4px 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--ink); font: 400 15px/1.35 var(--font); text-align: left; cursor: pointer; }
+.flow-x { flex: none; width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: var(--mut-card); cursor: pointer; opacity: 0; transition: opacity .2s; }
+.flow-x .n-icon { width: 14px; height: 14px; }
+.flow-check:hover .flow-x, .flow-x:focus-visible { opacity: 1; }
+@media (hover: none) { .flow-x { opacity: .8; } }
+.flow-add { display: flex; align-items: center; gap: 16px; min-height: 48px; border-top: 1px solid var(--line); color: var(--mut-card); padding-left: 4px; }
+.flow-add input::placeholder { color: var(--mut-card); }
+
+.flow-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 14px; margin-top: auto; padding-top: 16px; }
+.flow-foot > :first-child:not(:last-child) { margin-right: auto; }
+.flow-empty { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.flow-short.n-textarea { min-height: 64px; font-size: 15px; }
+
+.flow-trade { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.flow-trade:first-child { border-top: 0; padding-top: 4px; }
+.flow-trade__top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.flow-trade__rules { min-height: 44px; }
+.flow-trade .n-input { width: 220px; }
+.flow-grades { display: flex; gap: 5px; }
+.flow-grades button { width: 40px; height: 40px; border: 0; border-radius: 11px; background: var(--glass-inner); color: var(--ink); font: 600 14px/1 var(--font); cursor: pointer; transition: background .3s, color .3s, transform .35s var(--ease); }
+.flow-grades button:hover { background: rgba(150,180,255,.16); }
+.flow-grades button:active { transform: scale(.92); }
+.flow-grades button[aria-pressed='true'] { background: var(--active); color: var(--on-active); }
+
+.flow-wrap { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; }
+.flow-wrap .n-field-label { font-size: 14px; }
+.flow-wrap__side { display: grid; gap: 14px; align-content: start; }
+.flow-wrap .n-textarea { display: block; }
+.flow-streak b { font-size: 34px; }
+
+@media (max-width: 899px) {
+  .flow-steps { grid-template-columns: 1fr 1fr; gap: 16px 10px; }
+  .flow-wrap { grid-template-columns: 1fr; gap: 18px; }
+  .flow-trade { grid-template-columns: 1fr; }
+  .flow-trade .n-input { width: 100%; }
+  .flow-grades button { flex: 1; width: auto; height: 44px; }
+  .flow-foot > .n-btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .flow-steps button::after, .flow-grades button { transition: none; } }

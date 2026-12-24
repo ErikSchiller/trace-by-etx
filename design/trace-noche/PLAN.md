@@ -16,7 +16,7 @@ Herramientas de verificación (fuera del repo, no se commitean): `C:\Users\erikh
 |---|---|
 | 0. Plan, auditoría, capturas "antes" | **Hecha** |
 | 1. Tokens, fuentes, fondo, dock, motion, UI base, Dashboard | Siguiente → parar para aprobación |
-| 2. Daily Flow, Calendario, Trades, Diario, modal Añadir trade | Pendiente |
+| 2. Daily Flow, Calendario, Trades, Diario, modal Añadir trade (+ detalle, filtros, fechas) | Hecha (24 dic 2026). Capturas en `screens/phase-2/` |
 | 3. Prop Firms, Reportes, Notebook | Pendiente |
 | 4. Resto de pantallas + limpieza total | Pendiente |
 
@@ -148,3 +148,11 @@ Capturas en `screens/phase-1/` (`compare-*.png` junto a la referencia).
 - `pages/Calendar/index.tsx` (`iso`): cada trade se pinta un día más tarde.
 - Mismo patrón en `calendarStore`, `AddTradeModal`, `Journal`, `recap`, `streaks`, `milestones`, `calculations`: por revisar.
 Sin tocar (regla 7): espera decisión.
+
+## Fase 2: notas
+
+- **Radar de Daily Flow**: cinco ejes con datos que ya se guardan (ánimo, checklist, reglas, ejecución, energía). Los del prototipo (sueño, calma, foco, paciencia, energía) necesitan un campo nuevo en el store: pendiente de permiso.
+- **Eventos del calendario** creados antes del arreglo de fechas pueden estar guardados un día antes. No se tocan los datos; ahora se pueden editar.
+- **Trades en móvil**: entrada, salida y R:R se ven en el detalle, no en la fila.
+- **Editar un trade** ya no lo mueve a la fase actual de la cuenta, ni borra stop, TP y tipo de salida.
+- **Con aspecto antiguo todavía**: PnL Card, TRACE Score y avisos (toasts). Fase 4.

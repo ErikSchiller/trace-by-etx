@@ -1,48 +1,35 @@
-import { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '../../i18n/i18n';
+import { errorLabel, sessionLabel, shortDate } from '../../i18n/labels';
 import { useTradeStore, useUserTrades, type Trade } from '../../store/tradeStore';
 import { useUserAccounts, getActiveAccounts } from '../../store/propFirmStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { useToast } from '../UI/ToastProvider';
-import { AddTradeModal } from './AddTradeModal';
 import { ConfirmDialog } from '../UI/ConfirmDialog';
 import { ImageLightbox } from '../UI/ImageLightbox';
-
-const mono: React.CSSProperties = { fontFamily: "var(--font)" };
-function firmColor(firm: string) {
-  const colors = ['#3b82f6', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444', '#eab308'];
-  let h = 0; for (const ch of firm) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return colors[Math.abs(h) % colors.length];
-}
-
-const SESSION_LABEL: Record<string, string> = {
-  london: 'Londres', new_york: 'Nueva York', asia: 'Asia', premarket: 'Pre-market',
-};
-const EXIT_LABEL: Record<string, string> = {
-  sl_hit: 'SL tocado', tp_hit: 'TP tocado', manual: 'Manual',
-};
-
-function fmtMoney(n: number) {
-  return `${n >= 0 ? '+' : '-'}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function Field({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
-  return (
-    <div style={{ background: 'var(--dim2)', padding: 10, borderRadius: 6 }}>
-      <div style={{ fontSize: 9, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>{label}</div>
-      <div style={{ ...mono, fontSize: 13, color: color || '#fff', marginTop: 3 }}>{value}</div>
-    </div>
-  );
-}
+import { Btn, Check, Modal, ModalHead } from '../noche/ui';
+import { DirTag, ResultTag } from '../noche/trade';
+import { AddTradeModal } from './AddTradeModal';
+import './trade-modals.css';
 
 export function TradeDetailModal({ trade, onClose }: { trade: Trade | null; onClose: () => void }) {
+  // Keep the last trade on screen while the modal leaves.
+  const [last, setLast] = useState(trade);
+  if (trade && trade !== last) setLast(trade);
+  const shown = trade ?? last;
+  return shown ? <Detail key={shown.id} trade={shown} open={!!trade} onClose={onClose} /> : null;
+}
+
+function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const deleteTrade = useTradeStore(s => s.deleteTrade);
   const deleteGroup = useTradeStore(s => s.deleteGroup);
   const updateTrade = useTradeStore(s => s.updateTrade);
   const addTrade = useTradeStore(s => s.addTrade);
   const allTrades = useUserTrades();
-  const allAccounts = useUserAccounts();
-  const activeAccounts = getActiveAccounts(allAccounts);
+  const accounts = useUserAccounts();
+  const sym = useSettingsStore(s => s.currencySymbol);
   const { push } = useToast();
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
@@ -50,268 +37,110 @@ export function TradeDetailModal({ trade, onClose }: { trade: Trade | null; onCl
   const [deleteScope, setDeleteScope] = useState<'one' | 'group'>('one');
   const [copyOpen, setCopyOpen] = useState(false);
   const [copySel, setCopySel] = useState<string[]>([]);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [lightbox, setLightbox] = useState({ open: false, index: 0 });
 
-  const groupMembers = useMemo(() => (trade?.groupId ? allTrades.filter(t => t.groupId === trade.groupId) : []), [trade?.groupId, allTrades]);
-  const firmById = useMemo(() => { const m = new Map<string, string>(); allAccounts.forEach(a => m.set(a.id, a.firm)); return m; }, [allAccounts]);
-  if (!trade) return null;
-
-  const isGrouped = !!trade.groupId && groupMembers.length > 1;
-  const groupFirms = groupMembers.map(m => (m.accountId && firmById.get(m.accountId)) || 'Sin cuenta');
-  const usedAccountIds = new Set(groupMembers.length ? groupMembers.map(m => m.accountId) : [trade.accountId]);
-  const copyTargets = activeAccounts.filter(a => !usedAccountIds.has(a.id));
-  const status = trade.pnl > 0 ? 'WIN' : trade.pnl < 0 ? 'LOSS' : 'BE';
+  const group = useMemo(() => (trade.groupId ? allTrades.filter(x => x.groupId === trade.groupId) : []), [trade.groupId, allTrades]);
+  const firmOf = (id?: string) => accounts.find(a => a.id === id)?.firm;
+  const grouped = group.length > 1;
+  const used = new Set(group.length ? group.map(m => m.accountId) : [trade.accountId]);
+  const copyTargets = getActiveAccounts(accounts).filter(a => !used.has(a.id));
+  const direct = trade.inputMode === 'direct';
+  const money = (n: number) => `${sym}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const signed = (n: number) => `${n >= 0 ? '+' : '-'}${money(n)}`;
 
   const doDelete = () => {
-    if (isGrouped && deleteScope === 'group') { deleteGroup(trade.groupId!); push({ kind: 'success', text: `Grupo eliminado (${groupMembers.length} operaciones)` }); }
-    else { deleteTrade(trade.id); push({ kind: 'success', text: 'Operación eliminada' }); }
+    if (grouped && deleteScope === 'group') { deleteGroup(trade.groupId!); push({ kind: 'success', text: t('det.deletedGroup', { n: group.length }) }); }
+    else { deleteTrade(trade.id); push({ kind: 'success', text: t('det.deleted') }); }
     setConfirmDelete(false);
     onClose();
   };
-
   const doCopy = () => {
     if (!copySel.length) return;
     let gid = trade.groupId;
     if (!gid) { gid = crypto.randomUUID(); updateTrade(trade.id, { groupId: gid, isMultiAccount: true }); }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, userId, createdAt, pnl, grossPnl, plannedRR, realRR, ...rest } = trade;
-    copySel.forEach(acc => addTrade({ ...rest, accountId: acc, groupId: gid, isMultiAccount: true, directPnl: trade.inputMode === 'direct' ? trade.pnl : undefined }));
-    push({ kind: 'success', text: `Copiada a ${copySel.length} cuenta${copySel.length === 1 ? '' : 's'} ✓` });
+    const { id, userId, createdAt, pnl, grossPnl, plannedRR, realRR, accountPhaseId, ...rest } = trade;
+    copySel.forEach(acc => addTrade({ ...rest, accountId: acc, accountPhaseId: accounts.find(a => a.id === acc)?.currentPhaseId, groupId: gid, isMultiAccount: true, directPnl: direct ? trade.pnl : undefined }));
+    push({ kind: 'success', text: t('det.copied', { count: copySel.length }) });
     setCopyOpen(false); setCopySel([]); onClose();
   };
 
+  const rows: [string, ReactNode][] = [
+    [t('det.date'), `${shortDate(trade.date)}, ${trade.time}`],
+    [t('det.session'), sessionLabel(t, trade.session)],
+    [t('det.rr'), trade.realRR.toFixed(2)],
+    [t('det.prr'), trade.plannedRR.toFixed(2)],
+    [t('det.entry'), direct ? '—' : trade.entryPrice.toLocaleString('en-US')],
+    [t('det.exit'), direct ? '—' : trade.exitPrice.toLocaleString('en-US')],
+    [t('det.size'), direct ? '—' : trade.positionSize],
+    [t('det.sltp'), direct ? '—' : `${trade.stopLoss} / ${trade.takeProfit}`],
+    [t('det.fees'), money(trade.commission)],
+    [t('det.exitType'), t(`lbl.exit.${trade.exitType}`, { defaultValue: trade.exitType })],
+    [t('det.setup'), trade.setup || '—'],
+    [t('det.mood'), t(`lbl.mood.${trade.emotionalState}`)],
+    [t('det.plan'), t(trade.isPlanBased ? 'tm.planYes' : 'tm.planNo')],
+  ];
+  const texts: [string, string | undefined][] = [[t('det.quick'), trade.quickNote], [t('det.reason'), trade.entryReason], [t('det.post'), trade.postTradeNotes]];
+  const firm = firmOf(trade.accountId);
+
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 100,
-        background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '40px 20px',
-        overflowY: 'auto',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: '#0a0a0f', border: '1px solid rgba(79,143,255,0.15)',
-          borderRadius: 12, padding: 22, width: '100%', maxWidth: 640,
-          fontFamily: "'Inter', sans-serif", color: '#c8d4e8',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h2 style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: 18, color: '#fff' }}>
-              {trade.asset}
-            </h2>
-            <span style={{ color: trade.direction === 'long' ? 'var(--blue)' : 'var(--red)', fontWeight: 700, fontSize: 12 }}>
-              {trade.direction.toUpperCase()}
-            </span>
-            <span style={{
-              fontSize: 10, padding: '2px 8px', borderRadius: 4, fontWeight: 700, letterSpacing: '0.06em',
-              background: status === 'WIN' ? 'var(--blue-dim)' : status === 'LOSS' ? 'var(--red-dim)' : 'var(--dim2)',
-              color: status === 'WIN' ? 'var(--blue)' : status === 'LOSS' ? 'var(--red)' : 'var(--muted)',
-            }}>{status}</span>
-            {isGrouped && (
-              <span title={`Copiado en ${groupMembers.length} cuentas — ${groupFirms.join(', ')}`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, padding: '2px 8px', borderRadius: 4, fontWeight: 700, background: 'rgba(79,143,255,0.12)', color: 'var(--blue)', cursor: 'help' }}>
-                🔗 ×{groupMembers.length}
-              </span>
-            )}
-            {trade.accountId && firmById.get(trade.accountId) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--muted)' }}>
-                <span style={{ width: 12, height: 12, borderRadius: 3, background: firmColor(firmById.get(trade.accountId)!), color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 6, fontWeight: 700 }}>{firmById.get(trade.accountId)!.slice(0, 2).toUpperCase()}</span>
-                {firmById.get(trade.accountId)}
-              </span>
-            )}
-          </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#3a4560', cursor: 'pointer' }}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
-          <Field label="Net PnL" value={fmtMoney(trade.pnl)} color={trade.pnl >= 0 ? 'var(--blue)' : 'var(--red)'} />
-          <Field label="R:R real" value={trade.realRR.toFixed(2)} />
-          <Field label="R:R planificado" value={trade.plannedRR.toFixed(2)} />
-          <Field label="Fecha" value={`${trade.date} ${trade.time}`} />
-          <Field label="Tamaño" value={trade.inputMode === 'direct' ? '—' : trade.positionSize.toString()} />
-          <Field label="Comisiones" value={`$${trade.commission.toFixed(2)}`} />
-          <Field label="Entrada" value={trade.inputMode === 'direct' ? '—' : trade.entryPrice.toLocaleString('en-US')} />
-          <Field label="Salida" value={trade.inputMode === 'direct' ? '—' : trade.exitPrice.toLocaleString('en-US')} />
-          <Field label="Stop / TP" value={trade.inputMode === 'direct' ? '—' : `${trade.stopLoss} / ${trade.takeProfit}`} />
-          <Field label="Sesión" value={SESSION_LABEL[trade.session] || trade.session} />
-          <Field label="Setup" value={trade.setup || '—'} />
-          <Field label="Salida" value={EXIT_LABEL[trade.exitType]} />
-        </div>
-
-        {trade.errorTags.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>
-              Errores
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {trade.errorTags.map(tag => (
-                <span key={tag} style={{ background: 'var(--red-dim)', color: 'var(--red)', border: '1px solid var(--red)', borderRadius: 999, padding: '3px 9px', fontSize: 11 }}>{tag}</span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {trade.entryReason && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>
-              Razón de entrada
-            </div>
-            <div style={{ background: 'var(--dim2)', padding: 10, borderRadius: 6, fontSize: 13, lineHeight: 1.5 }}>{trade.entryReason}</div>
-          </div>
-        )}
-
-        {trade.postTradeNotes && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>
-              Notas post-trade
-            </div>
-            <div style={{ background: 'var(--dim2)', padding: 10, borderRadius: 6, fontSize: 13, lineHeight: 1.5 }}>{trade.postTradeNotes}</div>
-          </div>
-        )}
-
-        {trade.screenshots.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <style>{`.trace-shot:hover .trace-shot-ov{opacity:1}`}</style>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>
-              Capturas
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: 8 }}>
-              {trade.screenshots.map((src, i) => (
-                <div
-                  key={i}
-                  className="trace-shot"
-                  onClick={() => { setLightboxIndex(i); setLightboxOpen(true); }}
-                  title="Ver captura"
-                  style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: '#1a1c22', border: '1px solid #1e2029', cursor: 'pointer' }}
-                >
-                  <img src={src} alt={`Captura ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                  <div className="trace-shot-ov" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', opacity: 0, transition: 'opacity 0.15s', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 18 }}>🔍</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: 8, marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--dim)', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => { setDeleteScope('one'); setConfirmDelete(true); }}
-            style={{ background: 'var(--red-dim)', color: 'var(--red)', border: '1px solid var(--red)', padding: '8px 14px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-          >
-            Eliminar
-          </button>
-          <button
-            onClick={() => setEditOpen(true)}
-            style={{ background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)', padding: '8px 14px', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}
-          >
-            Editar
-          </button>
-          {copyTargets.length > 0 && (
-            <button
-              onClick={() => { setCopySel([]); setCopyOpen(true); }}
-              style={{ background: 'transparent', color: 'var(--blue)', border: '1px solid rgba(79,143,255,0.3)', padding: '8px 14px', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}
-            >
-              Copiar a otra cuenta →
-            </button>
+    <>
+      <Modal open={open} onClose={onClose} label={`${trade.asset} ${signed(trade.pnl)}`} width={680} className="n-modal--tall">
+        <ModalHead title={trade.asset} onClose={onClose} closeLabel={t('lbl.close')}>
+          <DirTag direction={trade.direction} /><ResultTag pnl={trade.pnl} />
+          {firm && <span className="n-tag">{firm}</span>}
+          {grouped && <span className="n-tag">{t('det.inAccounts', { n: group.length, firms: group.map(m => firmOf(m.accountId) ?? t('lbl.noAccount')).join(', ') })}</span>}
+        </ModalHead>
+        <div className="n-modal__body">
+          <div className={`n-big td-pnl ${trade.pnl >= 0 ? 'n-pos' : 'n-neg'}`}>{signed(trade.pnl)}</div>
+          <dl className="td-grid">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          {trade.errorTags.length > 0 && (
+            <div className="td-block"><h3>{t('tm.errors')}</h3><div className="n-chips">{trade.errorTags.map(x => <span key={x} className="n-tag" data-tone="loss">{errorLabel(t, x)}</span>)}</div></div>
           )}
-          <button
-            onClick={() => { const id = trade.id; onClose(); setTimeout(() => window.dispatchEvent(new CustomEvent('trace:open-pnl-card', { detail: { tradeId: id } })), 60); }}
-            style={{ background: 'rgba(120,97,255,0.1)', color: '#7861ff', border: '1px solid rgba(120,97,255,0.3)', padding: '8px 14px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-          >
-            Compartir PnL Card ✨
-          </button>
-          <button
-            onClick={() => { onClose(); navigate(`/replay?trade=${trade.id}`); }}
-            style={{ background: 'var(--blue)', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-          >
-            Ver en replay →
-          </button>
-          <button
-            onClick={onClose}
-            style={{ marginLeft: 'auto', background: 'transparent', color: 'var(--text)', border: '1px solid var(--border)', padding: '8px 14px', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}
-          >
-            Cerrar
-          </button>
+          {texts.map(([k, v]) => v && <div key={k} className="td-block"><h3>{k}</h3><p>{v}</p></div>)}
+          {trade.screenshots.length > 0 && (
+            <div className="td-block">
+              <h3>{t('tm.shots')}</h3>
+              <div className="td-shots">
+                {trade.screenshots.map((src, i) => <div key={i} className="tm-shot"><button type="button" aria-label={t('tm.viewShot', { n: i + 1 })} onClick={() => setLightbox({ open: true, index: i })}><img src={src} alt="" /></button></div>)}
+              </div>
+            </div>
+          )}
         </div>
-      </div>
-      <div onClick={e => e.stopPropagation()}>
-        <ImageLightbox
-          images={trade.screenshots ?? []}
-          initialIndex={lightboxIndex}
-          isOpen={lightboxOpen}
-          onClose={() => setLightboxOpen(false)}
-          caption={`${trade.asset} ${trade.direction.toUpperCase()} — ${trade.date}`}
-          tradeId={trade.id}
-        />
-        <AddTradeModal open={editOpen} onClose={() => setEditOpen(false)} mode="edit" tradeId={trade.id} />
+        <div className="n-modal__foot td-actions">
+          <Btn className="td-del" onClick={() => { setDeleteScope('one'); setConfirmDelete(true); }}>{t('lbl.delete')}</Btn>
+          {copyTargets.length > 0 && <Btn variant="ghost" onClick={() => { setCopySel([]); setCopyOpen(true); }}>{t('det.copy')}</Btn>}
+          <Btn variant="ghost" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('trace:open-pnl-card', { detail: { tradeId: trade.id } })); }}>{t('det.share')}</Btn>
+          <Btn variant="ghost" onClick={() => { onClose(); navigate(`/replay?trade=${trade.id}`); }}>{t('det.replay')}</Btn>
+          <Btn data-autofocus onClick={() => setEditOpen(true)}>{t('lbl.edit')}</Btn>
+        </div>
+      </Modal>
 
-        {/* Delete: grouped → radio modal, else simple confirm */}
-        {confirmDelete && isGrouped ? (
-          <div onClick={() => setConfirmDelete(false)} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "var(--font)", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
-              <div style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Esta operación está agrupada</div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14 }}>¿Qué quieres eliminar?</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
-                {([['one', 'Solo esta'], ['group', `Todas las del grupo (${groupMembers.length} operaciones)`]] as const).map(([sc, lbl]) => (
-                  <label key={sc} onClick={() => setDeleteScope(sc)} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.85rem', color: deleteScope === sc ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                    <span style={{ width: 16, height: 16, borderRadius: '50%', border: `1px solid ${deleteScope === sc ? 'var(--blue)' : 'var(--border)'}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      {deleteScope === sc && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--blue)' }} />}
-                    </span>
-                    {lbl}
-                  </label>
-                ))}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button onClick={() => setConfirmDelete(false)} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 7, padding: '8px 14px', fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
-                <button onClick={doDelete} style={{ background: 'var(--danger)', color: '#fff', border: 'none', borderRadius: 7, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Eliminar</button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <ConfirmDialog
-            open={confirmDelete}
-            title="¿Eliminar esta operación?"
-            description="Esta acción no se puede deshacer."
-            confirmText="Eliminar"
-            destructive
-            onConfirm={doDelete}
-            onCancel={() => setConfirmDelete(false)}
-          />
-        )}
+      <ImageLightbox images={trade.screenshots} initialIndex={lightbox.index} isOpen={lightbox.open} onClose={() => setLightbox(l => ({ ...l, open: false }))}
+        caption={`${trade.asset} ${t(`lbl.dir.${trade.direction}`)}, ${shortDate(trade.date)}`} tradeId={trade.id} />
+      <AddTradeModal open={editOpen} onClose={() => setEditOpen(false)} mode="edit" tradeId={trade.id} />
 
-        {/* Copy to other accounts */}
-        {copyOpen && (
-          <div onClick={() => setCopyOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, width: '100%', maxWidth: 420, padding: 24, fontFamily: "var(--font)", boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
-              <div style={{ fontFamily: "var(--font)", fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>Copiar a otras cuentas</div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 14 }}>Se creará una copia de esta operación en las cuentas seleccionadas.</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
-                {copyTargets.map(a => {
-                  const sel = copySel.includes(a.id);
-                  return (
-                    <label key={a.id} onClick={() => setCopySel(s => s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id])} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '0.85rem', color: sel ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                      <span style={{ width: 16, height: 16, borderRadius: 4, border: `1px solid ${sel ? 'var(--blue)' : 'var(--border)'}`, background: sel ? 'var(--blue)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, flexShrink: 0 }}>{sel ? '✓' : ''}</span>
-                      <span style={{ width: 16, height: 16, borderRadius: 4, background: firmColor(a.firm), color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, fontWeight: 700 }}>{a.firm.slice(0, 2).toUpperCase()}</span>
-                      {a.firm} ${Math.round(a.accountSize / 1000)}K
-                    </label>
-                  );
-                })}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button onClick={() => setCopyOpen(false)} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 7, padding: '8px 14px', fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
-                <button onClick={doCopy} disabled={!copySel.length} style={{ background: 'var(--blue)', color: '#fff', border: 'none', borderRadius: 7, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: copySel.length ? 'pointer' : 'not-allowed', opacity: copySel.length ? 1 : 0.5 }}>Copiar</button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      <ConfirmDialog open={confirmDelete && !grouped} title={t('det.askTitle')} description={t('det.askText')} confirmText={t('lbl.delete')} destructive onConfirm={doDelete} onCancel={() => setConfirmDelete(false)} />
+      <Modal open={confirmDelete && grouped} onClose={() => setConfirmDelete(false)} label={t('det.groupTitle')} width={420}>
+        <h2 className="n-card-title">{t('det.groupTitle')}</h2>
+        <p className="n-mut-card" style={{ margin: '8px 0 0' }}>{t('det.groupText')}</p>
+        <div className="td-choices" role="radiogroup" aria-label={t('det.groupText')}>
+          {(['one', 'group'] as const).map(s => <button key={s} type="button" role="radio" aria-checked={deleteScope === s} className="td-choice" onClick={() => setDeleteScope(s)}><Check on={deleteScope === s} />{s === 'one' ? t('det.onlyThis') : t('det.wholeGroup', { n: group.length })}</button>)}
+        </div>
+        <div className="n-modal__foot"><Btn variant="ghost" onClick={() => setConfirmDelete(false)}>{t('lbl.cancel')}</Btn><Btn variant="danger" onClick={doDelete}>{t('lbl.delete')}</Btn></div>
+      </Modal>
+      <Modal open={copyOpen} onClose={() => setCopyOpen(false)} label={t('det.copyTitle')} width={420}>
+        <h2 className="n-card-title">{t('det.copyTitle')}</h2>
+        <p className="n-mut-card" style={{ margin: '8px 0 0' }}>{t('det.copyText')}</p>
+        <div className="td-choices">
+          {copyTargets.map(a => {
+            const on = copySel.includes(a.id);
+            return <button key={a.id} type="button" aria-pressed={on} className="td-choice" onClick={() => setCopySel(s => (on ? s.filter(x => x !== a.id) : [...s, a.id]))}><Check on={on} />{a.firm} {Math.round(a.accountSize / 1000)}K</button>;
+          })}
+        </div>
+        <div className="n-modal__foot"><Btn variant="ghost" onClick={() => setCopyOpen(false)}>{t('lbl.cancel')}</Btn><Btn disabled={!copySel.length} onClick={doCopy}>{t('det.copyDo')}</Btn></div>
+      </Modal>
+    </>
   );
 }
 

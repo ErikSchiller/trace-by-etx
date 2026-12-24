@@ -37,7 +37,7 @@ export interface RouteMeta {
 export const ROUTES: RouteMeta[] = [
   { path: '/dashboard', dock: 'dash', titleKey: 'nav.dashboard', cam: 'dash', ownHeader: true },
   { path: '/daily-flow', dock: 'flow', titleKey: 'nav.dailyFlow', subtitleKey: 'pages.dailyFlow.sub', cam: 'flow' },
-  { path: '/calendar', dock: 'day', titleKey: 'nav.calendar', subtitleKey: 'pages.calendar.sub', cam: 'day', fill: true },
+  { path: '/calendar', dock: 'day', titleKey: 'nav.calendar', subtitleKey: 'pages.calendar.sub', cam: 'day' },
   { path: '/trades', dock: 'day', titleKey: 'nav.trades', subtitleKey: 'pages.trades.sub', cam: 'day' },
   { path: '/journal', dock: 'day', titleKey: 'nav.journal', subtitleKey: 'pages.journal.sub', cam: 'day' },
   { path: '/prop-firms', dock: 'prop', titleKey: 'nav.propFirms', subtitleKey: 'pages.propFirms.sub', cam: 'prop' },

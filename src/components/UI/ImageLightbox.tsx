@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from '../../i18n/i18n';
 
 export interface ImageLightboxProps {
   images: string[];       // array of image URLs / dataURLs
@@ -16,7 +18,7 @@ const ZOOM_STEP = 0.25;
 const fontBody = "var(--font)";
 
 const iconBtn: React.CSSProperties = {
-  width: 40, height: 40, flexShrink: 0,
+  width: 44, height: 44, flexShrink: 0,
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 8,
   color: '#fff', fontSize: 16, cursor: 'pointer', fontFamily: fontBody, lineHeight: 1,
@@ -24,6 +26,7 @@ const iconBtn: React.CSSProperties = {
 };
 
 export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, tradeId }: ImageLightboxProps) {
+  const { t } = useTranslation();
   const [index, setIndex] = useState(initialIndex);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -84,7 +87,7 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       switch (e.key) {
-        case 'Escape': onClose(); break;
+        case 'Escape': e.stopPropagation(); onClose(); break; // do not also close the modal underneath
         case 'ArrowLeft': go(-1); break;
         case 'ArrowRight': go(1); break;
         case '+': case '=': zoomBy(ZOOM_STEP); break;
@@ -164,14 +167,14 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
     swipeRef.current = null;
   };
 
-  return (
+  return createPortal(
     <div
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label={caption || `Visor de imágenes (${index + 1} de ${count})`}
+      aria-label={caption || t('lb.viewer', { n: index + 1, total: count })}
       tabIndex={-1}
-      onClick={onClose}
+      onClick={e => { e.stopPropagation(); onClose(); }}
       onWheel={onWheel}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
@@ -191,11 +194,11 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
         <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 13, minWidth: 60 }}>{multiple ? `${index + 1} / ${count}` : ''}</div>
         <div style={{ flex: 1, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{caption}</div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="trace-lb-icon" style={iconBtn} title="Descargar (D)" aria-label="Descargar" onClick={download}>⬇</button>
-          <button className="trace-lb-icon" style={iconBtn} title="Alejar (-)" aria-label="Alejar" onClick={() => zoomBy(-ZOOM_STEP)}>−</button>
-          <button className="trace-lb-icon" style={iconBtn} title="Acercar (+)" aria-label="Acercar" onClick={() => zoomBy(ZOOM_STEP)}>+</button>
-          <button className="trace-lb-icon" style={{ ...iconBtn, width: 'auto', padding: '0 10px', fontSize: 12 }} title="Restablecer zoom (0)" aria-label="Restablecer zoom" onClick={resetView}>{Math.round(zoom * 100)}%</button>
-          <button className="trace-lb-icon" style={iconBtn} title="Cerrar (Esc)" aria-label="Cerrar" onClick={onClose}>✕</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.download')} (D)`} aria-label={t('lb.download')} onClick={download}>⬇</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.out')} (-)`} aria-label={t('lb.out')} onClick={() => zoomBy(-ZOOM_STEP)}>−</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lb.in')} (+)`} aria-label={t('lb.in')} onClick={() => zoomBy(ZOOM_STEP)}>+</button>
+          <button className="trace-lb-icon" style={{ ...iconBtn, width: 'auto', padding: '0 10px', fontSize: 12 }} title={`${t('lb.reset')} (0)`} aria-label={t('lb.reset')} onClick={resetView}>{Math.round(zoom * 100)}%</button>
+          <button className="trace-lb-icon" style={iconBtn} title={`${t('lbl.close')} (Esc)`} aria-label={t('lbl.close')} onClick={onClose}>✕</button>
         </div>
       </div>
 
@@ -203,13 +206,13 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       {multiple && (
         <>
           <button
-            className="trace-lb-icon" aria-label="Anterior"
+            className="trace-lb-icon" aria-label={t('cal.prev')}
             onClick={e => { e.stopPropagation(); go(-1); }}
             disabled={index === 0}
             style={{ ...iconBtn, position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', width: 48, height: 48, background: 'rgba(255,255,255,0.1)', fontSize: 22, opacity: index === 0 ? 0.3 : 1, cursor: index === 0 ? 'default' : 'pointer', zIndex: 2 }}
           >←</button>
           <button
-            className="trace-lb-icon" aria-label="Siguiente"
+            className="trace-lb-icon" aria-label={t('cal.next')}
             onClick={e => { e.stopPropagation(); go(1); }}
             disabled={index === count - 1}
             style={{ ...iconBtn, position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', width: 48, height: 48, background: 'rgba(255,255,255,0.1)', fontSize: 22, opacity: index === count - 1 ? 0.3 : 1, cursor: index === count - 1 ? 'default' : 'pointer', zIndex: 2 }}
@@ -224,7 +227,7 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       >
         <img
           src={src}
-          alt={caption ? `${caption} — captura ${index + 1}` : `Captura ${index + 1} de ${count}`}
+          alt={`${caption ? `${caption}. ` : ''}${t('tm.shot', { n: index + 1 })}`}
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
           onMouseUp={endDrag}
@@ -252,16 +255,17 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
           {images.map((img, i) => (
             <button
               key={i}
-              aria-label={`Ver imagen ${i + 1}`}
+              aria-label={t('tm.viewShot', { n: i + 1 })}
               onClick={() => { setIndex(i); resetView(); }}
-              style={{ width: 60, height: 60, flexShrink: 0, padding: 0, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: 'transparent', border: i === index ? '2px solid #4f8fff' : '2px solid transparent', opacity: i === index ? 1 : 0.6 }}
+              style={{ width: 60, height: 60, flexShrink: 0, padding: 0, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: 'transparent', border: i === index ? '2px solid var(--blue)' : '2px solid transparent', opacity: i === index ? 1 : 0.6 }}
             >
               <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} draggable={false} />
             </button>
           ))}
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

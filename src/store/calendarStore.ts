@@ -42,7 +42,7 @@ interface CalendarStore {
 }
 
 export const EVENT_CATEGORY_COLOR: Record<EventCategory, string> = {
-  personal: '#8b5cf6', trading: '#4f8fff', content: '#f59e0b', other: '#6b7382', custom: '#22c55e',
+  personal: '#c3d2ef', trading: '#4f8fff', content: '#8fb4ff', other: '#8f9bb6', custom: '#f4f7fd',
 };
 
 export const useCalendarStore = create<CalendarStore>()(
