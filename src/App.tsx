@@ -67,7 +67,7 @@ function UpgradeGate() {
 function LoadingScreen() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <LogoMark symbolOnly size="xl" />
+      <LogoMark symbolOnly size="xl" chevronColor="var(--logo-mark)" />
     </div>
   );
 }

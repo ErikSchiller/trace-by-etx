@@ -29,7 +29,7 @@ export function LineChart({
       <div style={{
         height, display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: 'var(--text-muted)', fontSize: 11,
-        backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 6px, transparent 6px 12px)',
+        backgroundImage: 'repeating-linear-gradient(45deg, rgb(var(--tint) / .05) 0 6px, transparent 6px 12px)',
         borderRadius: 8,
       }}>{emptyLabel}</div>
     );
@@ -62,7 +62,7 @@ export function LineChart({
         </linearGradient>
       </defs>
       {gridLines.map((y, i) => (
-        <line key={i} x1={padL} y1={y} x2={W} y2={y} stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
+        <line key={i} x1={padL} y1={y} x2={W} y2={y} stroke="var(--line)" strokeWidth="1" />
       ))}
       {yTicks.map((v, i) => (
         <text key={i} x={padL - 6} y={[16, height / 2, height - 12][i]} textAnchor="end"
@@ -72,7 +72,7 @@ export function LineChart({
       ))}
       <polygon points={`${padL},${height} ${path} ${W},${height}`} fill={`url(#lg-${gid})`} />
       {overlayPath && (
-        <polyline points={overlayPath} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2" strokeLinejoin="round" strokeDasharray="3 3" />
+        <polyline points={overlayPath} fill="none" stroke="rgb(var(--tint) / .4)" strokeWidth="2" strokeLinejoin="round" strokeDasharray="3 3" />
       )}
       <polyline points={path} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
       {showPeak && peakIdx >= 0 && (

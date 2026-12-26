@@ -178,7 +178,7 @@ export function Notebook() {
     setSharing(true);
     content.current.dataset.export = '';
     try {
-      const blob = await nodeToPngBlob(content.current, { bg: '#0b1122', scale: 2 });
+      const blob = await nodeToPngBlob(content.current, { scale: 2 });
       if (how === 'download') { download(URL.createObjectURL(blob), `${fileName(title)}.png`); ok('nb.done.img'); }
       else try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); ok('nb.done.copied'); } catch { push({ kind: 'error', text: t('nb.done.noCopy') }); }
     } catch { push({ kind: 'error', text: t('nb.done.imgFail') }); }

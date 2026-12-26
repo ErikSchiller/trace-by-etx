@@ -21,7 +21,7 @@ export const dialogsEs = {
   },
   up: {
     title: 'Elige tu plan', cycle: 'Facturación', monthly: 'Mensual', annual: 'Anual', save: 'Ahorra hasta un {{n}} %', mo: '/mes', billed: 'Facturado €{{n}} al año', free: 'Sin permanencia', popular: 'Más popular', choose: 'Elegir {{p}}', welcome: 'Bienvenido al plan {{p}}', founder: '¿Te interesa la oferta Fundador?', more: 'Ver más',
-    pro: ['Operaciones ilimitadas', 'Analíticas avanzadas completas', 'Trade Replay y brokers', 'Notebook y multicuenta', 'Todos los PnL Cards'], ai: ['Todo lo de Pro', 'TRACE IA, incluida cuando salga', 'Simulador Monte Carlo', 'Perfil público'],
+    pro: ['Operaciones ilimitadas', 'Analíticas avanzadas completas', 'Trade Replay y brokers', 'Notebook y multicuenta', 'Todos los PnL Cards', 'Niebla, Cristal y rotación'], ai: ['Todo lo de Pro', 'TRACE IA, incluida cuando salga', 'Simulador Monte Carlo', 'Perfil público'],
   },
   wl: { title: 'Lista de espera de TRACE IA', text: 'Te avisaremos por email en cuanto el coach virtual esté disponible. Sin spam.', go: 'Avísame', ok: 'Te avisaremos en cuanto TRACE IA esté disponible' },
   sc: { title: 'Atajos de teclado', add: 'Añadir operación', find: 'Buscar', dash: 'Ir al Dashboard', journal: 'Ir al Diario', trades: 'Ir a Operaciones', note: 'Ir al Notebook', set: 'Abrir Ajustes', esc: 'Cerrar cualquier ventana', help: 'Abrir esta ventana' },
@@ -59,7 +59,7 @@ export const dialogsEn: typeof dialogsEs = {
   },
   up: {
     title: 'Choose your plan', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly', save: 'Save up to {{n}}%', mo: '/month', billed: 'Billed €{{n}} a year', free: 'No commitment', popular: 'Most popular', choose: 'Choose {{p}}', welcome: 'Welcome to the {{p}} plan', founder: 'Interested in the Founder offer?', more: 'See more',
-    pro: ['Unlimited trades', 'Full advanced analytics', 'Trade Replay and brokers', 'Notebook and multi-account', 'Every PnL card'], ai: ['Everything in Pro', 'TRACE IA, included at launch', 'Monte Carlo simulator', 'Public profile'],
+    pro: ['Unlimited trades', 'Full advanced analytics', 'Trade Replay and brokers', 'Notebook and multi-account', 'Every PnL card', 'Niebla, Cristal and rotation'], ai: ['Everything in Pro', 'TRACE IA, included at launch', 'Monte Carlo simulator', 'Public profile'],
   },
   wl: { title: 'TRACE IA waitlist', text: 'We will email you as soon as the virtual coach is available. No spam.', go: 'Notify me', ok: 'We will let you know as soon as TRACE IA is available' },
   sc: { title: 'Keyboard shortcuts', add: 'Add trade', find: 'Search', dash: 'Go to Dashboard', journal: 'Go to Journal', trades: 'Go to Trades', note: 'Go to Notebook', set: 'Open Settings', esc: 'Close any window', help: 'Open this window' },

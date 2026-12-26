@@ -122,10 +122,10 @@ export function EmbeddedTradesTable({ config, trades, onConfigChange, onRemove, 
 }
 
 /* ── Chart ── */
-const BLUE = '#4f8fff', RED = '#ef4444', GRID = 'rgba(150,180,255,.12)', INK = '#a9b8d6';
-const SHADES = [BLUE, '#9fc3ff', '#2f62c9', '#c9d6f2', '#6f83ad', '#1f3f80'];
-const tip = { background: '#101a33', border: 0, borderRadius: 12, fontSize: 13, color: '#f4f7ff' };
-const axis = { stroke: INK, fontSize: 12, tickLine: false, axisLine: false } as const;
+const BLUE = 'var(--blue)', RED = 'var(--red)', GRID = 'var(--line)', INK = 'var(--mut-card)';
+const SHADES = [BLUE, ...[2, 3, 4, 5, 6].map(n => `var(--cat-${n})`)];
+const tip = { background: 'var(--pop)', border: 0, borderRadius: 12, fontSize: 13, color: 'var(--ink)', boxShadow: 'var(--shadow-tip)' };
+const axis = { stroke: INK, tick: { fill: INK }, fontSize: 12, tickLine: false, axisLine: false } as const;
 
 function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['type']; rows: Trade[]; sym: string }) {
   const { t } = useTranslation();
@@ -147,10 +147,10 @@ function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['typ
       const m = new Map<string, number>();
       rows.forEach(x => { const k = x.setup || t('rep.noSetup'); m.set(k, (m.get(k) ?? 0) + 1); });
       const data = [...m].map(([name, value]) => ({ name, value }));
-      return <PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>{data.map((_, i) => <Cell key={i} fill={SHADES[i % SHADES.length]} />)}</Pie><Tooltip contentStyle={tip} itemStyle={{ color: '#f4f7ff' }} /></PieChart>;
+      return <PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>{data.map((_, i) => <Cell key={i} fill={SHADES[i % SHADES.length]} />)}</Pie><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} /></PieChart>;
     }
     const data = rows.map(x => ({ rr: x.realRR ?? 0, pnl: x.pnl }));
-    return <ScatterChart margin={margin}><CartesianGrid stroke={GRID} /><XAxis type="number" dataKey="rr" name="R:R" {...axis} /><YAxis type="number" dataKey="pnl" name="PnL" {...axis} /><Tooltip contentStyle={tip} itemStyle={{ color: '#f4f7ff' }} /><Scatter data={data} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Scatter></ScatterChart>;
+    return <ScatterChart margin={margin}><CartesianGrid stroke={GRID} /><XAxis type="number" dataKey="rr" name="R:R" {...axis} /><YAxis type="number" dataKey="pnl" name="PnL" {...axis} /><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} /><Scatter data={data} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Scatter></ScatterChart>;
   };
   return <div className="nb-tt__chart"><ResponsiveContainer width="100%" height={190}>{chart()}</ResponsiveContainer></div>;
 }

@@ -10,6 +10,7 @@ import { goToNote } from '../../utils/noteIntent';
 import { modKey } from '../../utils/platform';
 import { fmtMoney } from '../../pages/Dashboard/format';
 import { TradeDetailModal } from '../Modals/TradeDetailModal';
+import { openLooks } from '../../looks/lookStore';
 import { openWeeklyRecap } from '../WeeklyRecap/RecapPrompt';
 import { Modal } from '../noche/ui';
 import { Icon, type IconName } from '../noche/icons';
@@ -119,6 +120,7 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
       a('nav-settings', 'settings', 'set', 'settings configuracion ajustes', go('/settings'), ','),
     ];
     const theme: CmdItem[] = [
+      { id: 'theme-look', icon: 'look', label: t('look.cmd'), keywords: 'aspecto look tema theme noche niebla cristal claro light fondo', run: then(openLooks) },
       { id: 'theme-accent', icon: 'spark', label: t('cp.a.accent'), keywords: 'color tema', run: () => setColors(c => !c) },
       { id: 'theme-compact', icon: 'dash', label: t(compactMode ? 'cp.a.compactOff' : 'cp.a.compactOn'), run: () => { updateSettings({ compactMode: !compactMode }); close(); } },
       { id: 'theme-sounds', icon: 'chat', label: t(soundsEnabled ? 'cp.a.soundOff' : 'cp.a.soundOn'), run: () => { updateSettings({ soundsEnabled: !soundsEnabled }); close(); } },

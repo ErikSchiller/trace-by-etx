@@ -9,6 +9,7 @@ const P: Record<string, string> = {
   rep: 'M4 15V9M9 15V3M14 15v-4',
   note: 'M4 3h7l3 3v9H4zM7 9h4M7 12h4',
   more: 'M4.5 9h.01M9 9h.01M13.5 9h.01',
+  look: 'M2 14l5-9 3.5 5.5L12 8l4 6zM12.5 4.5h.01',
   plus: 'M9 3v12M3 9h12',
   search: 'M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 12l3.5 3.5',
   filter: 'M3 4.5h12M5.5 9h7M8 13.5h2',

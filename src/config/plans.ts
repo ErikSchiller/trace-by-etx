@@ -9,6 +9,8 @@ export interface PlanFeatures {
   tradeReplay: boolean;
   brokerSync: boolean;
   customColor: boolean;
+  /** Niebla, Cristal and the rotation. Noche is for everyone. */
+  looks: boolean;
   exportData: boolean;
   multiAccountTrade: boolean;
   propFirmHub: 'basic' | 'standard' | 'advanced';
@@ -47,6 +49,7 @@ const freeFeatures: PlanFeatures = {
   tradeReplay: false,
   brokerSync: false,
   customColor: false,
+  looks: false,
   exportData: false,
   multiAccountTrade: false,
   propFirmHub: 'basic',
@@ -71,6 +74,7 @@ const proFeatures: PlanFeatures = {
   tradeReplay: true,
   brokerSync: true,
   customColor: true,
+  looks: true,
   exportData: true,
   multiAccountTrade: true,
   propFirmHub: 'standard',

@@ -40,7 +40,7 @@
 .flow-trade .n-input { width: 220px; }
 .flow-grades { display: flex; gap: 5px; }
 .flow-grades button { width: 40px; height: 40px; border: 0; border-radius: 11px; background: var(--glass-inner); color: var(--ink); font: 600 14px/1 var(--font); cursor: pointer; transition: background .3s, color .3s, transform .35s var(--ease); }
-.flow-grades button:hover { background: rgba(150,180,255,.16); }
+.flow-grades button:hover { background: rgb(var(--tint) / .16); }
 .flow-grades button:active { transform: scale(.92); }
 .flow-grades button[aria-pressed='true'] { background: var(--active); color: var(--on-active); }
 

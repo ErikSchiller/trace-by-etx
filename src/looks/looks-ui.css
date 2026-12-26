@@ -1,0 +1,26 @@
+/* The "Aspecto" control and the trial bar. */
+.lk-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0 22px; }
+.lk-list button { padding: 6px; border: 0; border-radius: 18px; background: var(--glass-inner); color: var(--ink); font: 600 15px/1.2 var(--font); text-align: left; cursor: pointer; transition: box-shadow .3s, transform .45s var(--ease); }
+.lk-list button:hover { transform: translateY(-3px); }
+.lk-list button[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--blue); }
+.lk-list i { display: grid; place-items: center; aspect-ratio: 4 / 3; padding-bottom: 26%; border-radius: 13px; background: var(--photo) center 34% / cover; color: var(--on-photo); font: 600 clamp(13px, 1.5vw, 19px)/1 var(--font); letter-spacing: -.04em; }
+.lk-list i[data-l='niebla'] { color: var(--on-photo-light); }
+.lk-list i[data-l='cristal'] { box-shadow: inset 0 0 0 200px var(--photo-blue); }
+.lk-list span:not(.n-tag) { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; padding: 10px 6px 6px; box-sizing: content-box; }
+.n-tag.lk-pro { background: var(--blue-dim); color: var(--blue-text); }
+.lk-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; padding: 4px; border-radius: 16px; background: var(--glass-inner); }
+.lk-modes button { min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 500 14px/1.2 var(--font); cursor: pointer; transition: background .3s, color .3s; }
+.lk-modes button[aria-pressed='true'] { background: var(--active); color: var(--on-active); }
+.lk-modes button:disabled { cursor: not-allowed; } .lk-modes button:disabled:not([aria-pressed='true']) { color: var(--mut-card); }
+.lk-hint { margin: 12px 0 0; }
+.lk-bar-wrap { position: fixed; z-index: 65; left: 50%; bottom: var(--float-bottom); translate: -50% 0; }
+.lk-bar.n-toast { padding: 8px 8px 8px 20px; border-radius: 99px; gap: 8px; max-width: calc(100vw - 24px); white-space: nowrap; }
+.lk-bar > span { margin-right: 8px; } .lk-bar .n-btn { height: 44px; }
+.set .lk { max-width: 620px; padding-bottom: 26px; } .set .lk-list { margin-top: 8px; }
+@media (max-width: 599px) {
+  .lk-list { gap: 8px; } .lk-list i { aspect-ratio: 1; }
+  .lk-list span:not(.n-tag) { flex-direction: column; align-items: flex-start; justify-content: flex-start; font-size: 14px; }
+  .lk-modes button { font-size: 13px; }
+  .lk-bar.n-toast { padding-left: 16px; font-size: 14px; gap: 6px; } .lk-bar > span { margin-right: 2px; } .lk-bar .n-btn { padding: 0 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .lk-list button { transition: none; } }

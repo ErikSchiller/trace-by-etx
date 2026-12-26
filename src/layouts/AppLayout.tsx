@@ -28,6 +28,8 @@ import { useFilterStore, activeFilterCount } from '../store/filterStore';
 import { useDateRangeStore } from '../store/dateRangeStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useTranslation } from '../i18n/i18n';
+import { useLook } from '../looks/useLook';
+import { LookTrialBar, LookWindow } from '../looks/LookPicker';
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -64,7 +66,8 @@ export function AppLayout() {
   const trades = useUserTrades();
   const { t } = useTranslation();
   useSettingsStore(s => s.language); // re-render the shell when language changes
-  const { isPro, isFree, isAtTradeLimit } = usePlan();
+  const { isPro, isFree, isAtTradeLimit, features } = usePlan();
+  useLook(location.pathname);
   const openUpgrade = useUpgradeModal(s => s.open);
 
   // Count trades this calendar month for free-plan gating
@@ -75,9 +78,9 @@ export function AppLayout() {
   }, [trades]);
   const atLimit = isAtTradeLimit(thisMonthCount);
   const addTrade = useCallback(() => {
-    if (atLimit) openUpgrade(t('shell.tradeLimit'));
+    if (atLimit) openUpgrade(t('shell.tradeLimit', { n: features.maxTradesPerMonth }));
     else setModalOpen(true);
-  }, [atLimit, openUpgrade, t]);
+  }, [atLimit, openUpgrade, t, features]);
 
   const outlet = useOutlet();
   const meta = routeFor(location.pathname);
@@ -185,7 +188,7 @@ export function AppLayout() {
           onTraceIA={() => setAiOpen(true)}
         />
         <main className="n-main">
-          <PageTransition pageKey={pageKey(location.pathname)} fallback={<div className="n-loading"><LogoMark symbolOnly size="lg" /></div>}>
+          <PageTransition pageKey={pageKey(location.pathname)} fallback={<div className="n-loading"><LogoMark symbolOnly size="lg" chevronColor="var(--logo-mark)" /></div>}>
             {meta && !meta.ownHeader && meta.path === location.pathname && <SectionHeader meta={meta} />}
             <div className={meta?.fill ? 'n-fill' : undefined}>{outlet}</div>
           </PageTransition>
@@ -209,6 +212,8 @@ export function AppLayout() {
       <WeeklyRecapModal open={recapOpen} onClose={() => setRecapOpen(false)} />
       <PnLCardModal open={pnlOpen} trade={pnlTrade} initialOpts={pnlInitial as unknown as Partial<import('../components/PnLCard').CardOpts> | undefined} onClose={() => setPnlOpen(false)} />
       <CommandPalette />
+      <LookWindow />
+      <LookTrialBar />
       <AiWaitlistModal open={aiOpen} onClose={() => setAiOpen(false)} defaultEmail={user?.email} />
       <Suspense fallback={null}><ChartInsightPanel /></Suspense>
     </div>

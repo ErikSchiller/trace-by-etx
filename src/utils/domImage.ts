@@ -62,7 +62,7 @@ export async function nodeToPngBlob(node: HTMLElement, opts: PngOpts = {}): Prom
   const rect = node.getBoundingClientRect();
   const width = Math.max(1, Math.ceil(opts.width ?? rect.width));
   const height = Math.max(1, Math.ceil(opts.height ?? node.scrollHeight ?? rect.height));
-  const bg = opts.bg ?? '#0a1328';
+  const bg = opts.bg ?? getComputedStyle(document.documentElement).getPropertyValue('--export');
 
   const clone = node.cloneNode(true) as HTMLElement;
   inlineStyles(node, clone);

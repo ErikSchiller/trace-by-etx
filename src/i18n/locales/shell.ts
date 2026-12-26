@@ -11,7 +11,7 @@ export const shellEs = {
     help: { title: '¿Necesitas ayuda?', aria: 'Ayuda y soporte', faq: 'Ver FAQ', contact: 'Contactar soporte', guide: 'Guía de inicio rápido' },
     undo: 'Deshacer',
     restored: 'Restaurado',
-    tradeLimit: 'Has alcanzado el límite de 30 operaciones este mes en el plan gratuito.',
+    tradeLimit: 'Has alcanzado el límite de {{n}} operaciones este mes en el plan gratuito.',
   },
   pages: {
     dailyFlow: { sub: 'Tu ritual de cada día' },
@@ -42,7 +42,7 @@ export const shellEn: typeof shellEs = {
     help: { title: 'Need help?', aria: 'Help and support', faq: 'Read the FAQ', contact: 'Contact support', guide: 'Quick start guide' },
     undo: 'Undo',
     restored: 'Restored',
-    tradeLimit: 'You reached the limit of 30 trades this month on the free plan.',
+    tradeLimit: 'You reached the limit of {{n}} trades this month on the free plan.',
   },
   pages: {
     dailyFlow: { sub: 'Your daily ritual' },

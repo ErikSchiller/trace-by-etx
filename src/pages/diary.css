@@ -40,7 +40,7 @@ button.cal-item__main { cursor: pointer; min-height: 44px; align-content: center
 .cal-week__day[data-tone] b { color: var(--ink); }
 .cal-week__day[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--blue); }
 .cal-week__day[data-now] > :first-child { font-weight: 600; }
-.cal-week__items { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #ccd7ee; }
+.cal-week__items { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--soft); }
 .cal-week__items > span { display: inline-flex; align-items: center; gap: 6px; }
 
 .cal-form { display: grid; gap: 16px; }
@@ -66,7 +66,7 @@ button.cal-item__main { cursor: pointer; min-height: 44px; align-content: center
 .tr-table th { font-weight: 500; font-size: 13px; color: var(--mut-card); text-align: left; padding: 0 10px; height: 44px; white-space: nowrap; }
 .tr-table td { padding: 0 10px; height: 52px; border-top: 1px solid var(--line); white-space: nowrap; }
 .tr-table tbody tr { cursor: pointer; transition: background .2s; }
-.tr-table tbody tr:hover { background: rgba(150,180,255,.05); }
+.tr-table tbody tr:hover { background: rgb(var(--tint) / .05); }
 .tr-table tbody tr[data-sel] { background: var(--blue-dim); }
 .tr-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 .tr-table .is-check { width: 44px; padding: 0; }

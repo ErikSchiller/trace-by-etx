@@ -1,64 +1,36 @@
 /* UI font: Onest (self-hosted, see styles/noche.css). Syne stays for the logo,
    the exportable PnL cards and the marketing site (index.html <link>). */
 @import "tailwindcss";
+@import "./styles/looks.css";
 @import "./styles/noche.css";
 
 :root {
-  /* ── Noche tokens (design/trace-noche/PROMPT.md §3) ── */
-  --ink: #f4f7fd;                       /* primary text */
-  --mut: #b4c0d8;                       /* secondary text on the scene */
-  --mut-card: #aab6ce;                  /* secondary text on glass */
-  --glass: rgba(11,17,34,.56);
-  --glass-inner: rgba(150,180,255,.09); /* controls and tiles inside a card */
-  --glass-solid: rgba(11,17,34,.78);    /* long-reading surfaces (Notebook) */
-  --popover: rgba(15,22,42,.95);        /* modals and popovers */
-  --line: rgba(160,190,255,.13);        /* row separators inside cards */
-  --edge: rgba(190,212,255,.16);        /* 1px top highlight */
-  --blue-text: color-mix(in srgb, var(--blue) 82%, white); /* #6ea3ff with the default accent */
-  --blue: #4f8fff;
-  --on-blue: #04112b;
-  --red-text: #ff7b7b;
-  --red: #ef4444;
-  --active: #f4f7fd;
-  --on-active: #0a1020;
-  --win-tile: color-mix(in srgb, var(--blue) 30%, transparent);
-  --loss-tile: rgba(239,68,68,.26);
+  /* Colours: styles/looks.css. Here, what does not change with the look. */
   --radius: 22px;
-  --shadow: 0 24px 60px -20px rgba(0,4,20,.6);
   --ease: cubic-bezier(.16,1,.3,1);
   --font: 'Onest', 'Onest Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Extended palette — accents & states (no green anywhere) */
-  --blue-secondary: #3d7aee;
-  --indigo: #7861ff;           /* TRACE IA and Pro AI only */
-  --warning: #f5b942;          /* warnings only, never success */
-  --danger: var(--red-text);
+  --blue-secondary: color-mix(in srgb, var(--blue) 86%, black);
 
   /* ── Legacy names remapped onto Noche so untouched screens follow ── */
   --bg: #05070d;               /* dark fallback on <html> only */
-  --card: rgba(13,20,38,.88);  /* solid-enough surface where no blur is applied */
   --card-2: var(--glass-inner);
   --border: var(--line);
-  --border-subtle: rgba(160,190,255,.09);
+  --border-subtle: var(--line);
   --divider: var(--line);
 
-  --text-primary: var(--ink);
-  --text-secondary: var(--mut-card);
-  --text-tertiary: #8f9bb6;
-  --text-muted: #8591ad;
 
-  --blue-dim: rgba(79,143,255,0.14);
-  --blue-dim2: rgba(79,143,255,0.08);
-  --red-dim: rgba(239,68,68,0.14);
-  --indigo-dim: rgba(120,97,255,0.14);
-  --warning-dim: rgba(245,185,66,0.12);
+  --blue-dim: color-mix(in srgb, var(--blue) 14%, transparent);
+  --blue-dim2: color-mix(in srgb, var(--blue) 8%, transparent);
+  --red-dim: color-mix(in srgb, var(--red) 14%, transparent);
+  --indigo-dim: color-mix(in srgb, var(--indigo) 14%, transparent);
+  --warning-dim: color-mix(in srgb, var(--sc-warn) 14%, transparent);
 
   --bg2: var(--card);
   --bg3: var(--card-2);
-  --text: var(--text-primary);
   --text-2: var(--text-secondary);
   --text-3: var(--text-muted);
-  --text-4: #7f8ba6;
   --text-5: var(--line);
   --dim: var(--line);
   --dim2: var(--glass-inner);
@@ -79,7 +51,8 @@ html, body, #root {
 
 /* Only <html> paints: a dark fallback under the fixed Noche scene. Everything
    between <html> and the cards stays transparent. */
-html { background-color: var(--bg); color-scheme: dark; }
+:where(html) { color-scheme: dark; }
+html { background-color: var(--bg); }
 
 body {
   background: transparent;
@@ -95,8 +68,8 @@ body {
 
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.12); }
+::-webkit-scrollbar-thumb { background: rgb(var(--tint) / .16); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--tint) / .3); }
 
 /* Scoped auth-app inputs */
 .trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in, .sim-range input, .set-colors input, .cmd-in, .n-cookies input)),
@@ -116,13 +89,13 @@ body {
 .trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in, .sim-range input, .set-colors input, .cmd-in, .n-cookies input)):focus,
 .trace-app select:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in, .sim-range input, .set-colors input, .cmd-in, .n-cookies input)):focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(79,143,255,0.08);
+  box-shadow: 0 0 0 3px var(--blue-dim2);
 }
 .trace-app input:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in, .sim-range input, .set-colors input, .cmd-in, .n-cookies input))::placeholder,
 .trace-app textarea:where(:not(.n-input, .n-select, .n-textarea, .tm-result__in, .flow-check input, .flow-add input, .nb-tags__in, .sim-range input, .set-colors input, .cmd-in, .n-cookies input))::placeholder {
   color: var(--text-4);
 }
-.trace-app select option { background: #0f162a; color: var(--text); }
+.trace-app select option { background: var(--field); color: var(--text); }
 
 .nb-editor:empty::before { content: attr(data-placeholder); color: var(--text-muted); pointer-events: none; }
 /* Appearance density (scales rem-based UI globally) */

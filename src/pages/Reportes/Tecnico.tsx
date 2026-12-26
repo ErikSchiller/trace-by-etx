@@ -105,7 +105,7 @@ function Timing({ trades }: { trades: Trade[] }) {
   const shade = (c: Cell) => {
     if (!c.n) return undefined;
     const x = metric === 'winrate' ? (val(c) - 50) / 50 : val(c) / max;
-    return `rgba(${x >= 0 ? '79,143,255' : '239,68,68'},${(0.16 + Math.min(1, Math.abs(x)) * 0.36).toFixed(2)})`;
+    return `color-mix(in srgb, var(--${x >= 0 ? 'blue' : 'red'}) ${Math.round(16 + Math.min(1, Math.abs(x)) * 36)}%, transparent)`;
   };
   const text = (c: Cell) => (metric === 'pnl' ? money(c.sum) : metric === 'winrate' ? pct(val(c)) : metric === 'volume' ? String(c.n) : `${signedR(val(c))}R`);
 

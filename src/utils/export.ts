@@ -1,3 +1,4 @@
+import { applyAccent, currentLook } from '../looks/looks';
 import { localDateKey } from './dates';
 import type { Trade } from '../store/tradeStore';
 
@@ -87,12 +88,4 @@ export async function parseCSV(file: File): Promise<Partial<Trade>[]> {
   return result;
 }
 
-export function applyAccentColor(hex: string) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
-  document.documentElement.style.setProperty('--blue', hex);
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  document.documentElement.style.setProperty('--blue-dim', `rgba(${r},${g},${b},0.10)`);
-  document.documentElement.style.setProperty('--blue-dim2', `rgba(${r},${g},${b},0.06)`);
-}
+export function applyAccentColor(hex: string) { applyAccent(hex, currentLook()); }

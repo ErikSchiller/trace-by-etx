@@ -15,6 +15,7 @@ import { CsvImport, downloadCsvTemplate } from '../../components/CsvImport';
 import { VARIANTS, isCurrentVariant } from '../../components/PnLCard';
 import { Bar, Btn, Card, Input, Modal, Segmented, Select } from '../../components/noche/ui';
 import { Icon } from '../../components/noche/icons';
+import { LookPicker } from '../../looks/LookPicker';
 import { exportToCSV, exportToJSON, applyAccentColor } from '../../utils/export';
 import { localDateKey } from '../../utils/dates';
 import { previewSound } from '../../utils/sounds';
@@ -141,7 +142,8 @@ export default function Settings() {
         {sel('tz', draft.timezone, v => setD('timezone', v), TIMEZONES.map(z => [z.value, t(`set.tz.${z.value}`, { defaultValue: z.label })]))}
       </>
     ),
-    appearance: () => (
+    appearance: () => (<>
+      <LookPicker />
       <ProLock feature={t('settings.appearance')} description={t('set.sub.appearance')}>
         {row('accent', <div className="set-colors">
           {ACCENT_COLORS.map(hex => <button key={hex} type="button" aria-label={t('set.color', { c: hex })} aria-pressed={st.accentColor.toLowerCase() === hex} style={{ background: hex }} onClick={() => pickColor(hex)} />)}
@@ -158,7 +160,7 @@ export default function Settings() {
         {row('handle', <Input aria-label={lab('handle')} placeholder={t('set.handlePh')} value={st.cardHandle} onChange={e => st.updateSettings({ cardHandle: e.target.value })} />)}
         {flag('suggest', 'cardSuggest')}
       </ProLock>
-    ),
+    </>),
     trading: () => (
       <>
         {num('size', 'accountSize', 0, true)}

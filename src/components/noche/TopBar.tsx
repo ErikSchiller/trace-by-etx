@@ -6,6 +6,7 @@ import { DOCK, MORE, routeFor, type DockId } from '../../layouts/sections';
 import { useTranslation } from '../../i18n/i18n';
 import i18n from '../../i18n/i18n';
 import { useSettingsStore } from '../../store/settingsStore';
+import { openLooks } from '../../looks/lookStore';
 import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 
 const DOCK_ICON: Record<DockId, IconName> = { dash: 'dash', flow: 'flow', day: 'day', prop: 'prop', rep: 'rep', note: 'note', more: 'more' };
@@ -51,7 +52,7 @@ export function TopBar(p: TopBarProps) {
     <header className="n-top">
       <div className="n-top__left">
         <Link to="/dashboard" aria-label="TRACE — Dashboard" style={{ display: 'inline-flex', textDecoration: 'none' }}>
-          <LogoMark size="md" showByEtx={false} />
+          <LogoMark size="md" showByEtx={false} color="var(--logo)" chevronColor="var(--logo-mark)" />
         </Link>
       </div>
 
@@ -72,6 +73,9 @@ export function TopBar(p: TopBarProps) {
           </button>
           <UserMenu {...p} />
         </div>
+        <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip" data-tip={t('look.title')} aria-label={t('look.title')} onClick={openLooks}>
+          <Icon name="look" />
+        </button>
         <button type="button" className="n-btn" onClick={p.onAddTrade} aria-label={t('addTrade')}>
           <Icon name="plus" /><span>{t('shell.trade')}</span>
         </button>
@@ -207,7 +211,7 @@ function MoreMenu(p: TopBarProps & { close: () => void; pathname: string }) {
 function Avatar({ avatar, initials, size }: { avatar?: string; initials: string; size: number }) {
   if (avatar) return <img src={avatar} alt="" style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />;
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: 'rgba(79,143,255,.22)', color: 'var(--ink)', display: 'grid', placeItems: 'center', fontSize: Math.max(12, size * 0.4), fontWeight: 600, flex: 'none' }}>
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: 'color-mix(in srgb, var(--blue) 22%, transparent)', color: 'var(--ink)', display: 'grid', placeItems: 'center', fontSize: Math.max(12, size * 0.4), fontWeight: 600, flex: 'none' }}>
       {initials}
     </span>
   );

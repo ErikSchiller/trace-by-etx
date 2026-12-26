@@ -8,6 +8,7 @@ import { useTranslation } from '../../i18n/i18n';
 import { Card, EmptyState, Segmented } from '../noche/ui';
 import { CountUp, useEntryAnimation } from '../noche/motion';
 import { Icon } from '../noche/icons';
+import '../../pages/Dashboard/dashboard.css'; // Reports shows this panel too
 
 type Range = 'all' | '1y' | '6m' | '3m' | '1m' | '1w';
 const LOOKBACK: Record<Range, number | null> = { all: null, '1y': 365, '6m': 180, '3m': 90, '1m': 30, '1w': 7 };

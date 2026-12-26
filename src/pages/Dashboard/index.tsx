@@ -9,6 +9,7 @@ import {
 import { useDateRangeStore, COMPARE_LABEL } from '../../store/dateRangeStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { usePlan } from '../../hooks/usePlan';
+import { PLANS } from '../../config/plans';
 import { tradingDaysLast7 } from '../../utils/recap';
 import { hasJoinedAiWaitlist } from '../../config/tracer-ai-content';
 import { RecapPrompt } from '../../components/WeeklyRecap/RecapPrompt';
@@ -33,7 +34,7 @@ import './dashboard.css';
 
 const pct0 = (n: number) => `${n.toFixed(0)}%`;
 const dec2 = (n: number) => (isFinite(n) ? n.toFixed(2) : '∞');
-const FREE_LIMIT = 30;
+const FREE_LIMIT = PLANS.free.features.maxTradesPerMonth;
 
 /** Headline numbers for a set of trades. */
 function computeStats(trades: Trade[], beCountsAsWin: boolean) {
@@ -134,7 +135,7 @@ export function Dashboard() {
             {isFree && (
               <div className="dash-free">
                 <span className="n-sp n-small">
-                  <span>{t('dash.freeCounter', { n: monthCount })}</span>
+                  <span>{t('dash.freeCounter', { n: monthCount, max: FREE_LIMIT })}</span>
                   {monthCount >= FREE_LIMIT && <b className="n-neg">{t('dash.freeLimit')}</b>}
                 </span>
                 <Bar pct={(monthCount / FREE_LIMIT) * 100} negative={monthCount >= FREE_LIMIT} index={3} />

@@ -20,8 +20,8 @@ const ZOOM_STEP = 0.25;
 const iconBtn: React.CSSProperties = {
   width: 44, height: 44, flexShrink: 0,
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  background: 'rgb(26,34,56)', border: 'none', borderRadius: 99,
-  color: '#fff', fontSize: 16, cursor: 'pointer', fontFamily: 'var(--font)', lineHeight: 1,
+  background: 'var(--viewer-btn)', border: 'none', borderRadius: 99,
+  color: 'var(--ink)', fontSize: 16, cursor: 'pointer', fontFamily: 'var(--font)', lineHeight: 1,
   transition: 'background 0.12s',
 };
 
@@ -176,6 +176,7 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
   return createPortal(
     <div
       ref={overlayRef}
+      className="n-dark"
       role="dialog"
       aria-modal="true"
       aria-label={caption || t('lb.viewer', { n: index + 1, total: count })}
@@ -184,12 +185,12 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       onWheel={onWheel}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(3,7,18,0.985)',
+        background: 'var(--viewer)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         animation: 'traceLbFade 0.2s ease', outline: 'none', fontFamily: 'var(--font)', userSelect: 'none',
       }}
     >
-      <style>{`@keyframes traceLbFade{from{opacity:0}to{opacity:1}} .trace-lb-icon:not(:disabled):hover{background:rgb(44,56,88)!important}`}</style>
+      <style>{`@keyframes traceLbFade{from{opacity:0}to{opacity:1}} .trace-lb-icon:not(:disabled):hover{background:var(--viewer-btn-on)!important}`}</style>
 
       {/* Top bar */}
       <div
@@ -256,7 +257,7 @@ export function ImageLightbox({ images, initialIndex, isOpen, onClose, caption, 
       {multiple && (
         <div
           onClick={e => e.stopPropagation()}
-          style={{ position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8, padding: '8px 10px', background: 'rgba(10,20,44,0.7)', borderRadius: 22, maxWidth: 'calc(100vw - 40px)', overflowX: 'auto', zIndex: 2 }}
+          style={{ position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 8, padding: '8px 10px', background: 'var(--viewer-bar)', borderRadius: 22, maxWidth: 'calc(100vw - 40px)', overflowX: 'auto', zIndex: 2 }}
         >
           {images.map((img, i) => (
             <button

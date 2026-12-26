@@ -4,7 +4,7 @@
 .pf-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 12px 0 18px; }
 .pf-totals > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .pf-totals b { font-size: clamp(30px, 3.6vw, 50px); font-weight: 500; }
-.pf-totals span { color: #bccae6; }
+.pf-totals span { color: var(--mut); }
 .pf-totals b span { color: var(--ink); }
 .pf-sect { margin-bottom: 12px; }
 .pf-count { margin-left: 8px; font-weight: 400; color: var(--mut); }
@@ -20,10 +20,10 @@
 .pf-steps li:not(:first-child)::before { content: ''; }
 .pf-steps li:not(:first-child) { flex: 1; justify-content: flex-end; }
 .pf-steps li:not(:first-child)::before { flex: 1; height: 1px; margin-right: 3px; background: var(--line); }
-.pf-steps i { width: 11px; height: 11px; flex: none; border-radius: 50%; background: rgba(150,180,255,.16); }
+.pf-steps i { width: 11px; height: 11px; flex: none; border-radius: 50%; background: rgb(var(--tint) / .16); }
 .pf-steps [data-state] { color: var(--ink); }
 .pf-steps [data-state] i { background: var(--blue); }
-.pf-steps [data-state='now'] i { box-shadow: 0 0 0 5px rgba(79,143,255,.28); }
+.pf-steps [data-state='now'] i { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 28%, transparent); }
 .pf-steps [data-state='wait'] i { background: none; box-shadow: inset 0 0 0 2.5px var(--blue); }
 .pf-card__pnl { font-size: 36px; }
 .pf-card__line { margin: 4px 0 18px; }
@@ -88,9 +88,9 @@
 .pf-curve svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .pf-curve line, .pf-curve polyline { vector-effect: non-scaling-stroke; fill: none; }
 .pf-curve polyline { stroke: var(--blue); stroke-width: 2.2; stroke-linejoin: round; }
-.pf-curve polygon { fill: rgba(79,143,255,.12); }
+.pf-curve polygon { fill: color-mix(in srgb, var(--blue) 12%, transparent); }
 .pf-curve[data-neg] polyline { stroke: var(--red); }
-.pf-curve[data-neg] polygon { fill: rgba(242,69,69,.12); }
+.pf-curve[data-neg] polygon { fill: color-mix(in srgb, var(--red) 12%, transparent); }
 .pf-curve .is-zero { stroke: var(--line); }
 .pf-curve .is-target { stroke: var(--blue); stroke-dasharray: 5 5; opacity: .7; }
 .pf-curve line.is-dd { stroke: var(--red); stroke-dasharray: 5 5; opacity: .8; }

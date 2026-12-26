@@ -73,7 +73,7 @@
 .dash-heat i[data-l='1'], .dash-heat__key i[data-l='1'] { background: color-mix(in srgb, var(--blue) 28%, transparent); }
 .dash-heat i[data-l='2'], .dash-heat__key i[data-l='2'] { background: color-mix(in srgb, var(--blue) 55%, transparent); }
 .dash-heat i[data-l='3'], .dash-heat__key i[data-l='3'] { background: var(--blue); }
-.dash-heat i[data-l='-1'], .dash-heat__key i[data-l='-1'] { background: rgba(239, 68, 68, .5); }
+.dash-heat i[data-l='-1'], .dash-heat__key i[data-l='-1'] { background: color-mix(in srgb, var(--red) 50%, transparent); }
 .dash-streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; flex: 1; }
 .dash-streak { padding: 16px; display: flex; flex-direction: column; gap: 4px; }
 .dash-streak__label { display: flex; align-items: center; gap: 8px; }
@@ -84,8 +84,8 @@
 .dash-recent__row { width: 100%; min-height: 48px; background: none; border-width: 1px 0 0; border-style: solid; border-color: var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .dash-recent__row:first-child { border-top: 0; }
 
-.dash-ai { background: var(--indigo-dim); color: #a897ff; }
-.dash-ai-btn { background: color-mix(in srgb, var(--indigo) 86%, black); color: #fff; }
+.dash-ai { background: var(--indigo-dim); color: var(--ia); }
+.dash-ai-btn { background: var(--indigo-btn); color: var(--on-indigo); }
 
 @media (max-width: 899px) {
   .dash-hero { min-height: min(calc(100svh - 230px), 700px); }

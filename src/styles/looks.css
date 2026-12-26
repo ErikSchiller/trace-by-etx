@@ -1,0 +1,169 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   The three looks. A look is only this: a full set of tokens and a background
+   image. `data-look` sits on <html> while the app is on screen (src/looks);
+   without it, everything is Noche.
+
+   Text on the scene and text on a card can have different colours, so each
+   look gives both: --sc-* (scene) and --g-* (cards, popovers, modals…).
+   Components only ever use --ink, --mut, --mut-card, --blue-text, --red-text,
+   --warning and --ia: section 3 points them to the right pair by context.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Noche. `.n-dark` keeps it inside things that are always dark. ── */
+:root, .n-dark {
+  --page: #0a1430;                /* behind the scene while its image loads */
+  --veil: rgba(3,6,16,.46);
+  --veil-hero: linear-gradient(180deg, rgba(3,6,16,.1) 40%, rgba(3,6,16,.62));
+  --scrim: 0 1px 18px rgba(2,5,14,.55), 0 0 2px rgba(2,5,14,.35);
+
+  --sc-ink: #f4f7fd; --sc-mut: #b4c0d8;
+  --sc-blue: color-mix(in srgb, var(--blue) 82%, white); --sc-red: #ff7b7b; --sc-warn: #f5b942;
+  --g-ink: #f4f7fd; --g-mut: #aab6ce;
+  --g-blue: color-mix(in srgb, var(--blue) 82%, white); --g-red: #ff7b7b; --g-warn: #f5b942; --g-ia: #a897ff;
+  --logo: #fff; --logo-mark: #4f8fff; --logo-bed: transparent; --sc-focus: var(--blue);
+
+  --blue: #4f8fff; --on-blue: #04112b; --red: #ef4444;
+  --active: #f4f7fd; --on-active: #0a1020;
+
+  --tint: 150 180 255;            /* faint fills: rgb(var(--tint) / .1) */
+  --glass: rgba(11,17,34,.56);
+  --glass-inner: rgba(150,180,255,.09);
+  --glass-solid: rgba(11,17,34,.78);   /* long reading (Notebook) */
+  --card: rgba(13,20,38,.88);          /* where no blur is applied */
+  --popover: rgba(15,22,42,.95);
+  --pop: rgb(15 22 42 / .985);         /* menus inside glass: no blur of their own */
+  --chip: rgba(8,14,30,.8);            /* round buttons over the scene or a photo */
+  --raised: #1b2747;                   /* small opaque buttons over text */
+  --sheet: #080f22;                    /* full-screen Notebook */
+  --export: #0a1328;                   /* behind anything saved as an image */
+  --code: rgba(3,7,18,.6);
+  --field: #0f162a;                    /* native option lists */
+  --backdrop: rgba(4,8,20,.42);
+  --line: rgba(160,190,255,.13);
+  --edge: rgba(190,212,255,.16);
+
+  --read: #e6ecfa; --soft: #c9d6f2; --hint: #8f9dbd;   /* long text, secondary long text, placeholders */
+  --win-tile: color-mix(in srgb, var(--blue) 30%, transparent); --win-ink: var(--g-ink); --win-mut: #ccd7ee; --win-blue: var(--g-blue);
+  --loss-tile: rgba(239,68,68,.26); --loss-mut: #ccd7ee;
+  --loss-chip: #5a2230; --on-loss-chip: #ffdcdc; --win-chip: #1b3a75; --on-win-chip: #dce8ff;
+
+  --shadow: 0 24px 60px -20px rgba(0,4,20,.6);
+  --shadow-tip: 0 12px 30px -10px rgba(0,0,0,.6);
+  --shadow-pop: 0 30px 60px -20px rgba(0,0,0,.7);
+  --shadow-modal: 0 40px 80px -24px rgba(0,0,0,.75);
+
+  --cat-2: #9fc3ff; --cat-3: #2f62c9; --cat-4: #c9d6f2; --cat-5: #6f83ad; --cat-6: #1f3f80;   /* pie slices after --blue */
+
+  /* the same in the three looks */
+  --knob: #f4f7fd; --danger-btn: #d42a2a; --on-danger: #fff;   /* white on --red is only 3.8:1 */
+  --indigo: #7861ff; --indigo-btn: #6950f0; --on-indigo: #fff;       /* TRACE IA and Pro AI only */
+  --viewer: rgba(3,7,18,.985); --viewer-btn: rgb(26,34,56); --viewer-btn-on: rgb(44,56,88); --viewer-bar: rgba(10,20,44,.7);
+  --photo-blue: rgba(5,25,90,.34); --on-photo: #fff; --on-photo-light: #0b1120;
+  --photo: #0a1328;                           /* behind covers and PnL cards while they load */
+}
+
+/* ── 2. Niebla (light) and Cristal (blue) ── */
+html[data-look='niebla'] {
+  color-scheme: light;
+  --page: #dfe5ee; --bg: #dfe5ee;
+  --veil: rgba(240,243,248,.5);
+  --veil-hero: linear-gradient(180deg, rgba(240,243,248,.15), rgba(240,243,248,0) 40%, rgba(240,243,248,.5));
+  --scrim: 0 0 20px rgba(244,247,251,.75), 0 0 3px rgba(244,247,251,.5);
+
+  --sc-ink: #0b1120; --sc-mut: #3d475b;
+  --sc-blue: #1450c4; --sc-red: #b3232f; --sc-warn: #7a4d00;
+  --g-ink: #0b1120; --g-mut: #4d586e;
+  --g-blue: #1652cc; --g-red: #a8202d; --g-warn: #855500; --g-ia: #5a43e0;
+  --logo: #0b1120; --logo-mark: #2b6df0;
+
+  --blue: #2b6df0; --on-blue: #fff; --red: #dc4450;
+  --active: #0f1524; --on-active: #fff;
+
+  --tint: 15 25 50;
+  --glass: rgba(255,255,255,.7);
+  --glass-inner: rgba(15,25,50,.055);
+  --glass-solid: rgba(255,255,255,.86);
+  --card: rgba(255,255,255,.88);
+  --popover: rgba(250,252,255,.97);
+  --pop: rgb(250 252 255 / .985);
+  --chip: rgba(255,255,255,.84);
+  --raised: #e3e8f1; --sheet: #f3f5f9; --export: #f3f5f9; --code: rgba(15,25,50,.07); --field: #fff;
+  --backdrop: rgba(70,84,112,.34);
+  --line: rgba(15,25,50,.1); --edge: rgba(255,255,255,.9);
+
+  --read: #1a2236; --soft: #38435a; --hint: #626d83;
+  --win-tile: #0f1524; --win-ink: #fff; --win-mut: #b7c2d8; --win-blue: #8db6ff;
+  --loss-tile: rgba(220,68,80,.17); --loss-mut: #47536a;
+  --loss-chip: #f7d9dc; --on-loss-chip: #8f1b27; --win-chip: #d7e4ff; --on-win-chip: #12449f;
+
+  --shadow: 0 24px 50px -24px rgba(30,45,80,.32);
+  --shadow-tip: 0 12px 30px -10px rgba(30,45,80,.35);
+  --shadow-pop: 0 30px 60px -20px rgba(30,45,80,.42);
+  --shadow-modal: 0 40px 80px -24px rgba(30,45,80,.5);
+  --cat-2: #7fa9f5; --cat-3: #14408f; --cat-4: #a9b8d4; --cat-5: #62728f; --cat-6: #0f1524;
+}
+html[data-look='cristal'] {
+  color-scheme: light;
+  --page: #0c2f7d; --bg: #0c2f7d;
+  --veil: rgba(6,26,88,.6);
+  --veil-hero: linear-gradient(180deg, rgba(5,20,74,.62), rgba(6,34,112,.42) 50%, rgba(6,28,92,.5));
+  --scrim: 0 1px 18px rgba(4,18,66,.6), 0 0 2px rgba(4,18,66,.4);
+
+  --sc-ink: #fff; --sc-mut: #dbe8ff;
+  --sc-blue: #bcd6ff; --sc-red: #ffc2c6; --sc-warn: #ffd98a;
+  --g-ink: #08142e; --g-mut: #33446a;
+  --g-blue: #0f42b0; --g-red: #8a101f; --g-warn: #734900; --g-ia: #4c35d0;
+  --logo: #fff; --logo-mark: #9cc4ff; --logo-bed: rgba(10,36,104,.92); --sc-focus: #fff;
+
+  --blue: #2467ea; --on-blue: #fff; --red: #e04552;
+  --active: #0a1630; --on-active: #fff;
+
+  --tint: 20 50 120;
+  --glass: linear-gradient(140deg, rgba(240,246,255,.91), rgba(209,225,253,.86));
+  --glass-inner: rgba(20,50,120,.08);
+  --glass-solid: linear-gradient(140deg, rgba(240,246,255,.95), rgba(214,228,252,.92));
+  --card: rgba(222,234,254,.93);
+  --popover: rgba(246,250,255,.97);
+  --pop: rgb(246 250 255 / .985);
+  --chip: rgba(228,238,255,.9);
+  --raised: #cddcf8; --sheet: #e6eefc; --export: #e6eefc; --code: rgba(20,50,120,.1); --field: #f6faff;
+  --backdrop: rgba(4,18,66,.42);
+  --line: rgba(20,50,120,.14); --edge: rgba(255,255,255,.75);
+
+  --read: #12203f; --soft: #2c3c60; --hint: #4a5b80;
+  --win-tile: color-mix(in srgb, var(--blue) 28%, transparent); --win-ink: var(--g-ink); --win-mut: #22335a; --win-blue: #0c3796;
+  --loss-tile: rgba(224,69,82,.24); --loss-mut: #3a2f4a;
+  --loss-chip: #f6d3d9; --on-loss-chip: #86182a; --win-chip: #c3d8ff; --on-win-chip: #0f3f9c;
+
+  --shadow: 0 20px 44px -22px rgba(4,20,70,.55);
+  --shadow-tip: 0 12px 30px -10px rgba(4,20,70,.5);
+  --shadow-pop: 0 30px 60px -20px rgba(4,20,70,.6);
+  --shadow-modal: 0 40px 80px -24px rgba(4,20,70,.7);
+  --cat-2: #6fa0f0; --cat-3: #123f9a; --cat-4: #8fa8d6; --cat-5: #4d628f; --cat-6: #0a1630;
+}
+
+/* ── 3. Which pair applies here: the scene by default, the card pair inside
+      every surface with a background of its own. ── */
+:root {
+  --ink: var(--sc-ink); --mut: var(--sc-mut); --mut-card: var(--sc-mut);
+  --blue-text: var(--sc-blue); --red-text: var(--sc-red); --warning: var(--sc-warn); --focus: var(--sc-focus);
+}
+:where(
+  .n-card, .n-dock, .n-seg:not(.n-seg--inner), .n-btn--glass, .n-pop, .n-modal, .n-tooltip, .n-toast, .n-cookies, .n-undo, .n-help > .n-btn, .n-lock__card,
+  .dash-alert, .set-save, .tm-saved, .rep-d__bar .n-select, .rep-d__bar .n-input, .nb-over, .n-dark
+) {
+  --ink: var(--g-ink); --mut: var(--g-mut); --mut-card: var(--g-mut);
+  --blue-text: var(--g-blue); --red-text: var(--g-red); --warning: var(--g-warn); --focus: var(--blue);
+  color: var(--ink);
+}
+:root, :where(.n-card, .n-dock, .n-pop, .n-modal, .n-tooltip, .n-toast, .n-lock__card, .nb-over, .n-dark) {
+  --ia: var(--g-ia); --danger: var(--red-text);
+  --text: var(--ink); --text-primary: var(--ink); --text-secondary: var(--mut-card); --text-tertiary: var(--mut-card); --text-muted: var(--mut-card); --text-4: var(--hint);
+}
+/* A winning day is a dark tile in Niebla, so it brings its own text colours. */
+:where(.n-cal__day, .cal-week__day, .jr-grid button)[data-tone='win'] { --ink: var(--win-ink); --mut-card: var(--win-mut); --soft: var(--win-mut); --blue-text: var(--win-blue); }
+:where(.n-cal__day, .cal-week__day, .jr-grid button)[data-tone='loss'] { --mut-card: var(--loss-mut); --soft: var(--loss-mut); }
+
+/* ── 4. Changing look: one cross-fade of the whole page ── */
+::view-transition { pointer-events: none; }
+html[data-look-fade]::view-transition-old(root), html[data-look-fade]::view-transition-new(root) { animation-duration: .9s; animation-timing-function: ease; }

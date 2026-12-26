@@ -1,4 +1,6 @@
 import { memo, useState } from 'react';
+import { lookImage } from '../../looks/looks';
+import { useLookView } from '../../looks/lookStore';
 import { CAM } from '../../layouts/sections';
 
 /**
@@ -9,6 +11,7 @@ import { CAM } from '../../layouts/sections';
  */
 export const NocheScene = memo(function NocheScene({ cam, hero }: { cam: keyof typeof CAM; hero: boolean }) {
   const [ready, setReady] = useState(false);
+  const { full, small } = lookImage(useLookView(s => s.shown));
   const [px, py] = CAM[cam] ?? CAM.dash;
   return (
     <div className="n-scene" aria-hidden="true" data-mode={hero ? 'hero' : 'deep'}>
@@ -17,10 +20,10 @@ export const NocheScene = memo(function NocheScene({ cam, hero }: { cam: keyof t
         style={{ ['--px' as string]: px, ['--py' as string]: py, ['--pz' as string]: hero ? 1.04 : 1.13 }}
       >
         <picture>
-          <source media="(max-width: 960px)" srcSet="/noche/noche-sm.webp" />
+          <source media="(max-width: 960px)" srcSet={small} />
           <img
             className="n-scene__img"
-            src="/noche/noche.webp"
+            src={full}
             alt=""
             decoding="async"
             fetchPriority="high"
