@@ -64,7 +64,7 @@ export const marketingEs = {
       q: '¿Por qué pierdo dinero los viernes?', a: 'Los viernes aciertas un 33 % de tus operaciones, frente al 62 % del resto de la semana. En tus notas repites que llegas cansado y fuerzas entradas. ¿Probamos un viernes con una sola operación?', note: 'Conversación de ejemplo', cta: 'Avísame cuando salga',
     },
     price: {
-      h: 'Empieza gratis y sube cuando te haga falta', cycle: 'Facturación', monthly: 'Mensual', annual: 'Anual, {{n}} % menos', forever: 'para siempre', perMonth: 'al mes, sin permanencia', perYear: 'al mes, {{v}} al año',
+      h: 'Empieza gratis y sube cuando te haga falta', cycle: 'Facturación', monthly: 'Mensual', annual: 'Anual, hasta {{n}} % menos', forever: 'para siempre', perMonth: 'al mes, sin permanencia', perYear: 'al mes, {{v}} al año',
       free: { sub: 'Para empezar', cta: 'Crear cuenta', list: ['{{trades}} operaciones al mes', 'Dashboard, calendario y diario', 'Daily Flow y rachas', 'Notebook con {{folders}} colecciones'] },
       pro: { sub: 'Para operar en serio', cta: 'Empezar con Pro', list: ['Operaciones ilimitadas', 'Tus cuentas de fondeo, de la fase 1 al payout', 'Reportes completos', 'Una operación en varias cuentas', 'Trade Replay y todas las PnL Cards', 'Notebook ilimitado y exportación'] },
       ai: { sub: 'Todo TRACE', cta: 'Empezar con Pro AI', list: ['Todo lo de Pro', 'TRACE IA cuando salga', 'Simulador Monte Carlo', 'Tus mejores horas para operar', 'Perfil público, más adelante'] },
@@ -83,8 +83,8 @@ export const marketingEs = {
     },
     fin: { h: 'Tu próxima sesión ya puede quedar registrada', p: 'Crea tu cuenta en un minuto. Gratis y sin tarjeta.' },
   },
-  ck: { title: 'Cookies', text: 'Usamos cookies esenciales para que TRACE funcione y cookies analíticas anónimas para mejorar el producto. Puedes elegir qué aceptar.', ess: 'Esenciales (siempre activas)', pref: 'Preferencias', ana: 'Analíticas anónimas', only: 'Solo esenciales', save: 'Guardar selección', custom: 'Personalizar', all: 'Aceptar todas', policy: 'Política de cookies' },
-  eb: { title: 'Algo no ha ido como esperábamos', text: 'Refresca la página o vuelve al inicio. Si el problema persiste, escríbenos a soporte@traceetx.com.', reload: 'Refrescar', home: 'Volver al inicio', tech: 'Detalles técnicos' },
+  ck: { title: 'Cookies', text: 'TRACE guarda en tu navegador lo necesario para funcionar. Hoy no usamos cookies de análisis ni de publicidad. Puedes elegir qué aceptarías.', ess: 'Esenciales (siempre activas)', pref: 'Preferencias', ana: 'Analíticas (hoy no usamos ninguna)', only: 'Solo esenciales', save: 'Guardar selección', custom: 'Personalizar', all: 'Aceptar todas', policy: 'Política de cookies' },
+  eb: { title: 'Algo no ha ido como esperábamos', text: 'Refresca la página o vuelve al inicio.', reload: 'Refrescar', home: 'Volver al inicio', tech: 'Detalles técnicos' },
 };
 
 export const marketingEn: typeof marketingEs = {
@@ -152,7 +152,7 @@ export const marketingEn: typeof marketingEs = {
       q: 'Why do I lose money on Fridays?', a: 'On Fridays you win 33% of your trades, against 62% for the rest of the week. In your notes you keep saying you arrive tired and force entries. Shall we try one Friday with a single trade?', note: 'Sample conversation', cta: 'Tell me when it is out',
     },
     price: {
-      h: 'Start free and move up when you need it', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly, {{n}}% less', forever: 'forever', perMonth: 'a month, cancel any time', perYear: 'a month, {{v}} a year',
+      h: 'Start free and move up when you need it', cycle: 'Billing', monthly: 'Monthly', annual: 'Yearly, up to {{n}}% less', forever: 'forever', perMonth: 'a month, cancel any time', perYear: 'a month, {{v}} a year',
       free: { sub: 'To get started', cta: 'Create account', list: ['{{trades}} trades a month', 'Dashboard, calendar and journal', 'Daily Flow and streaks', 'Notebook with {{folders}} collections'] },
       pro: { sub: 'For serious trading', cta: 'Start with Pro', list: ['Unlimited trades', 'Your funded accounts, from phase 1 to payout', 'Full reports', 'One trade across several accounts', 'Trade Replay and every PnL Card', 'Unlimited notebook and export'] },
       ai: { sub: 'All of TRACE', cta: 'Start with Pro AI', list: ['Everything in Pro', 'TRACE IA when it is out', 'Monte Carlo simulator', 'Your best hours to trade', 'Public profile, later on'] },
@@ -171,6 +171,6 @@ export const marketingEn: typeof marketingEs = {
     },
     fin: { h: 'Your next session can already be on record', p: 'Create your account in a minute. Free, no card.' },
   },
-  ck: { title: 'Cookies', text: 'We use essential cookies to make TRACE work and anonymous analytics cookies to improve it. You choose what to accept.', ess: 'Essential (always on)', pref: 'Preferences', ana: 'Anonymous analytics', only: 'Essential only', save: 'Save selection', custom: 'Customise', all: 'Accept all', policy: 'Cookie policy' },
-  eb: { title: 'Something did not go as expected', text: 'Refresh the page or go back to the start. If it keeps happening, write to soporte@traceetx.com.', reload: 'Refresh', home: 'Back to home', tech: 'Technical details' },
+  ck: { title: 'Cookies', text: 'TRACE stores what it needs to work in your browser. Today we use no analytics or advertising cookies. You can choose what you would accept.', ess: 'Essential (always on)', pref: 'Preferences', ana: 'Analytics (none in use today)', only: 'Essential only', save: 'Save selection', custom: 'Customise', all: 'Accept all', policy: 'Cookie policy' },
+  eb: { title: 'Something did not go as expected', text: 'Refresh the page or go back to the start.', reload: 'Refresh', home: 'Back to home', tech: 'Technical details' },
 };

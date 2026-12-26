@@ -11,7 +11,7 @@ export function CookiesBanner() {
   const [visible, setVisible] = useState(() => { try { return !localStorage.getItem(KEY); } catch { return false; } });
   const [customize, setCustomize] = useState(false);
   const [prefs, setPrefs] = useState(true);
-  const [analytics, setAnalytics] = useState(true);
+  const [analytics, setAnalytics] = useState(false);
   if (!visible) return null;
   const save = (preferences: boolean, ana: boolean) => {
     localStorage.setItem(KEY, JSON.stringify({ essential: true, preferences, analytics: ana } satisfies Consent));

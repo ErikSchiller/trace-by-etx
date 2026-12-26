@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import { PLANS } from '../../config/plans';
-import { SOCIAL } from '../../config/social';
+import { SUPPORT_EMAIL } from '../../config/social';
 import { MarketingLayout } from '../../components/Marketing/MarketingLayout';
 import { Accordion, CTABanner, PageHero, useList } from '../../components/Marketing/primitives';
 import { eur } from '../../components/Marketing/prices';
@@ -15,7 +15,7 @@ export default function FAQ() {
   const [active, setActive] = useState(0);
   const [search, setSearch] = useState('');
   const p = PLANS.pro;
-  const topics = list<Topic[]>('pub.faq.list', { total: eur(p.yearlyTotal ?? 0), month: eur(p.yearlyPrice ?? 0), save: p.savingsPercent, mail: SOCIAL.email.support });
+  const topics = list<Topic[]>('pub.faq.list', { total: eur(p.yearlyTotal ?? 0), month: eur(p.yearlyPrice ?? 0), save: p.savingsPercent, contact: SUPPORT_EMAIL ? t('pub.faq.mail', { mail: SUPPORT_EMAIL }) : t('pub.faq.noMail') });
   const q = plain(search.trim());
   const shown = q
     ? topics.map(([name, qa]): Topic => [name, qa.filter(x => plain(x.join(' ')).includes(q))]).filter(([, qa]) => qa.length)

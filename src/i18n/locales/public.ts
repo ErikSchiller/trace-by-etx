@@ -1,7 +1,7 @@
 /** Public pages other than the landing: prices, questions, features, brokers, roadmap, news, legal. */
 export const publicEs = {
   pub: {
-    legal: { updated: 'Última actualización: {{d}}', onlyEs: 'Este texto solo está disponible en español.' },
+    legal: { updated: 'Última actualización: {{d}}' },
     price: {
       title: 'Precios', sub: 'Empieza gratis y cambia de plan cuando lo necesites. Sin permanencia.', compare: 'Qué incluye cada plan', feature: 'Función', qa: 'Preguntas sobre los precios', no: 'No incluido',
       free: ['{{trades}} operaciones al mes', 'Dashboard, calendario y diario', 'Daily Flow y rachas', 'Notebook con {{folders}} colecciones', 'Registro de operaciones'],
@@ -26,6 +26,7 @@ export const publicEs = {
       ],
     },
     faq: {
+      mail: 'Escríbenos a {{mail}}. Los planes Pro tienen prioridad.', noMail: 'Estamos preparando el correo de soporte y lo publicaremos aquí. Mientras tanto, esta página responde a lo más habitual.',
       title: 'Preguntas frecuentes', sub: 'Todo lo que necesitas saber sobre TRACE.', search: 'Buscar una pregunta', cats: 'Temas', none: 'No hay resultados para «{{q}}».',
       list: [
         ['General', [
@@ -54,7 +55,7 @@ export const publicEs = {
           ['¿Puedo borrar mis datos?', 'Sí. En Ajustes, en Zona de peligro, puedes borrar todos tus datos cuando quieras.'],
         ]],
         ['Soporte', [
-          ['¿Cómo contacto con soporte?', 'Escríbenos a {{mail}}. Los planes Pro tienen prioridad.'],
+          ['¿Cómo contacto con soporte?', '{{contact}}'],
           ['¿Hay app móvil?', 'TRACE funciona en el navegador, tanto en el móvil como en el ordenador.'],
         ]],
       ],
@@ -98,7 +99,7 @@ export const publicEs = {
 
 export const publicEn: typeof publicEs = {
   pub: {
-    legal: { updated: 'Last updated: {{d}}', onlyEs: 'This text is only available in Spanish.' },
+    legal: { updated: 'Last updated: {{d}}' },
     price: {
       title: 'Pricing', sub: 'Start free and change plan when you need to. No commitment.', compare: 'What each plan includes', feature: 'Feature', qa: 'Questions about pricing', no: 'Not included',
       free: ['{{trades}} trades a month', 'Dashboard, calendar and journal', 'Daily Flow and streaks', 'Notebook with {{folders}} collections', 'Trade log'],
@@ -123,6 +124,7 @@ export const publicEn: typeof publicEs = {
       ],
     },
     faq: {
+      mail: 'Write to {{mail}}. Pro plans have priority.', noMail: 'We are setting up the support email and will publish it here. Meanwhile, this page answers the most common questions.',
       title: 'Frequently asked questions', sub: 'Everything you need to know about TRACE.', search: 'Search for a question', cats: 'Topics', none: 'No results for "{{q}}".',
       list: [
         ['General', [
@@ -151,7 +153,7 @@ export const publicEn: typeof publicEs = {
           ['Can I erase my data?', 'Yes. In Settings, under Danger zone, you can erase all your data whenever you want.'],
         ]],
         ['Support', [
-          ['How do I contact support?', 'Write to {{mail}}. Pro plans have priority.'],
+          ['How do I contact support?', '{{contact}}'],
           ['Is there a mobile app?', 'TRACE runs in the browser, on your phone and on your computer.'],
         ]],
       ],

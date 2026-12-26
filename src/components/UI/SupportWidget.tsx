@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SOCIAL } from '../../config/social';
+import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 import { useTranslation } from '../../i18n/i18n';
 import { Icon } from '../noche/icons';
 
@@ -27,7 +27,7 @@ export function SupportWidget() {
         <div className="n-pop" role="menu" aria-label={t('shell.help.title')}>
           <p className="n-pop__label">{t('shell.help.title')}</p>
           <button type="button" role="menuitem" className="n-pop__item" onClick={() => go('/faq')}><Icon name="help" />{t('shell.help.faq')}</button>
-          <a role="menuitem" className="n-pop__item" href={`mailto:${SOCIAL.email.support}`}><Icon name="user" />{t('shell.help.contact')}</a>
+          {SUPPORT_EMAIL && <a role="menuitem" className="n-pop__item" href={`mailto:${SUPPORT_EMAIL}`}><Icon name="user" />{t('shell.help.contact')}</a>}
           <a role="menuitem" className="n-pop__item" href={SOCIAL.discord} target="_blank" rel="noreferrer"><Icon name="chat" />Discord</a>
           <button type="button" role="menuitem" className="n-pop__item" onClick={() => go('/funciones')}><Icon name="spark" />{t('shell.help.guide')}</button>
         </div>

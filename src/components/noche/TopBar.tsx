@@ -6,7 +6,7 @@ import { DOCK, MORE, routeFor, type DockId } from '../../layouts/sections';
 import { useTranslation } from '../../i18n/i18n';
 import i18n from '../../i18n/i18n';
 import { useSettingsStore } from '../../store/settingsStore';
-import { SOCIAL } from '../../config/social';
+import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 
 const DOCK_ICON: Record<DockId, IconName> = { dash: 'dash', flow: 'flow', day: 'day', prop: 'prop', rep: 'rep', note: 'note', more: 'more' };
 const MORE_ICON: Record<string, IconName> = { '/replay': 'replay', '/gallery': 'cards', '/brokers': 'brokers', '/settings': 'settings' };
@@ -195,7 +195,7 @@ function MoreMenu(p: TopBarProps & { close: () => void; pathname: string }) {
         <div className="n-pop__sep" />
         <UserMenuItems {...p} close={p.close} />
         <div className="n-pop__sep" />
-        <a role="menuitem" className="n-pop__item" style={{ textDecoration: 'none' }} href={`mailto:${SOCIAL.email.support}`}><Icon name="chat" />{t('shell.help.contact')}</a>
+        {SUPPORT_EMAIL && <a role="menuitem" className="n-pop__item" style={{ textDecoration: 'none' }} href={`mailto:${SUPPORT_EMAIL}`}><Icon name="chat" />{t('shell.help.contact')}</a>}
         <button type="button" role="menuitem" className="n-pop__item" onClick={() => go('/funciones')}><Icon name="spark" />{t('shell.help.guide')}</button>
       </div>
     </div>

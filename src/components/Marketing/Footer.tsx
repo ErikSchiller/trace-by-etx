@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import i18n, { useTranslation } from '../../i18n/i18n';
-import { SOCIAL } from '../../config/social';
+import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 import { useSettingsStore } from '../../store/settingsStore';
 import { LogoMark } from '../UI/LogoMark';
 
@@ -32,7 +32,7 @@ export function Footer() {
             <div>
               <b>ETX</b>
               {SOCIALS.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}
-              <a href={`mailto:${SOCIAL.email.support}`}>{t('mk.foot.support')}</a>
+              {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>{t('mk.foot.support')}</a>}
             </div>
             <div>
               <b>{t('mk.foot.legal')}</b>

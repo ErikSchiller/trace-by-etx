@@ -209,3 +209,5 @@
 .mk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* outside the landing nothing waits for the scroll */
 .mk--page .rv { opacity: 1; }
+/* the cookie notice is shared with the app: it keeps the app's title size */
+.mk .n-cookies h2 { font-size: 18px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }

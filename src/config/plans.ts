@@ -112,10 +112,10 @@ export const PLANS: Record<PlanId, Plan> = {
     id: 'pro_ai',
     name: 'Pro AI',
     tagline: 'Todo desbloqueado',
-    monthlyPrice: 24.99,
+    monthlyPrice: 22.99,
     yearlyPrice: 16.58,     // 199 / 12
     yearlyTotal: 199,
-    savingsPercent: 34,
+    savingsPercent: 28,
     highlight: true,
     features: proAiFeatures,
   },

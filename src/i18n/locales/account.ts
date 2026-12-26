@@ -28,7 +28,7 @@ export const accountEs = {
     back: 'Volver al inicio', login: 'Iniciar sesión', logging: 'Iniciando…', in: 'Sesión iniciada', welcome: 'Bienvenido de vuelta', loginSub: 'Inicia sesión para acceder a tu cuenta.', email: 'Email', pass: 'Contraseña', forgot: '¿Olvidaste tu contraseña?', noAcc: '¿No tienes cuenta?', free: 'Comenzar gratis',
     register: 'Crear cuenta', regT: 'Crear cuenta gratis', regSub: 'Crea tu cuenta y empieza a mejorar hoy.', name: 'Nombre completo', pass2: 'Confirmar contraseña', min: 'Mínimo 6 caracteres', rep: 'Repite tu contraseña', mail: 'tu@email.com', creating: 'Creando…', create: 'Crear mi cuenta', created: 'Cuenta creada', has: '¿Ya tienes cuenta?',
     e: { name: 'Introduce tu nombre', email: 'Email inválido', confirm: 'Las contraseñas no coinciden', unknown: 'Error desconocido' }, msg: {} as Dict,
-    reset: 'Recuperar contraseña', resetA: 'La recuperación automática estará disponible próximamente. Mientras tanto, escríbenos a', resetB: 'y te ayudaremos a recuperar el acceso.', toLogin: 'Volver a iniciar sesión',
+    reset: 'Recuperar contraseña', resetText: 'Todavía no se puede recuperar una contraseña. Tu cuenta se guarda solo en este navegador, así que nosotros tampoco podemos verla ni cambiarla. Mira si tu navegador la tiene guardada.', toLogin: 'Volver a iniciar sesión',
   },
   ob: {
     title: 'Bienvenido', hi: 'Bienvenido a TRACE', hiSub: 'La herramienta que los traders serios necesitan para mejorar de verdad.', start: 'Comenzar', next: 'Continuar', skip: 'Saltar', back: 'Atrás', finish: 'Ir a mi dashboard', later: 'Prefiero decidirlo después', step: 'Paso {{n}} de {{m}}',
@@ -66,7 +66,7 @@ export const accountEn: typeof accountEs = {
     back: 'Back to home', login: 'Sign in', logging: 'Signing in…', in: 'Signed in', welcome: 'Welcome back', loginSub: 'Sign in to open your account.', email: 'Email', pass: 'Password', forgot: 'Forgot your password?', noAcc: 'No account yet?', free: 'Start free',
     register: 'Create account', regT: 'Create your free account', regSub: 'Create your account and start improving today.', name: 'Full name', pass2: 'Confirm password', min: 'At least 6 characters', rep: 'Repeat your password', mail: 'you@email.com', creating: 'Creating…', create: 'Create my account', created: 'Account created', has: 'Already have an account?',
     e: { name: 'Enter your name', email: 'Invalid email', confirm: 'The passwords do not match', unknown: 'Unknown error' }, msg: { 'Ya existe una cuenta con ese email': 'An account with that email already exists', 'Email o contraseña incorrectos': 'Wrong email or password' },
-    reset: 'Recover password', resetA: 'Automatic recovery will be available soon. Meanwhile, write to us at', resetB: 'and we will help you get back in.', toLogin: 'Back to sign in',
+    reset: 'Recover password', resetText: 'Passwords cannot be recovered yet. Your account is stored only in this browser, so we cannot see or change it either. Check whether your browser saved it.', toLogin: 'Back to sign in',
   },
   ob: {
     title: 'Welcome', hi: 'Welcome to TRACE', hiSub: 'The tool serious traders need to really improve.', start: 'Start', next: 'Continue', skip: 'Skip', back: 'Back', finish: 'Go to my dashboard', later: 'I will decide later', step: 'Step {{n}} of {{m}}',

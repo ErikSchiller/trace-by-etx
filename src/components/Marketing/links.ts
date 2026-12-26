@@ -2,7 +2,7 @@ import {
   Camera, CandlestickChart, ChartColumn, CircleHelp, Gauge, ListChecks, Mail, MessagesSquare, Mountain, Music2, NotebookPen, Rewind, SquarePlay,
   type LucideIcon,
 } from 'lucide-react';
-import { SOCIAL } from '../../config/social';
+import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 
 export interface MenuItem { id: string; icon: LucideIcon; to?: string; href?: string }
 
@@ -18,7 +18,7 @@ export const PRODUCT: MenuItem[] = [
 ];
 export const RESOURCES: MenuItem[] = [
   { id: 'faq', icon: CircleHelp, to: '/faq' },
-  { id: 'support', icon: Mail, href: `mailto:${SOCIAL.email.support}` },
+  ...(SUPPORT_EMAIL ? [{ id: 'support', icon: Mail, href: `mailto:${SUPPORT_EMAIL}` }] : []),
   { id: 'tiktok', icon: Music2, href: SOCIAL.tiktok },
   { id: 'instagram', icon: Camera, href: SOCIAL.instagram },
   { id: 'youtube', icon: SquarePlay, href: SOCIAL.youtube },
