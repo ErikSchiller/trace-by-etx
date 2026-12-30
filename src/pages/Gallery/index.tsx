@@ -11,6 +11,7 @@ import { buildCardData } from '../../components/PnLCard/buildCardData';
 import { Btn, Card, EmptyState, Segmented } from '../../components/noche/ui';
 import { Reveal } from '../../components/noche/motion';
 import { Icon } from '../../components/noche/icons';
+import { usePrivacy } from '../../store/privacyStore';
 import { fmtMoney } from '../Dashboard/format';
 import './gallery.css';
 
@@ -21,6 +22,7 @@ export default function Gallery() {
   const user = useAuthStore(s => s.user);
   const trades = useUserTrades();
   const accounts = useUserAccounts();
+  const hidden = usePrivacy(s => s.hidden);
   const sym = useSettingsStore(s => s.currencySymbol);
   const accountSize = useSettingsStore(s => s.accountSize);
   const cardHandle = useSettingsStore(s => s.cardHandle);
@@ -57,7 +59,7 @@ export default function Gallery() {
               <Reveal key={meta.id} index={Math.min(i, 11)} className="gal-item">
                 <button type="button" className="gal-card" data-format={format} aria-label={t('gal.open', { a: trade.asset, p: pnl })}
                   onClick={() => window.dispatchEvent(new CustomEvent('trace:open-pnl-card', { detail: { tradeId: trade.id, variant, format } }))}>
-                  <span aria-hidden="true"><PnLCard data={data} opts={defaultOpts({ variant, format })} /></span>
+                  {hidden ? <i className="n-cover" aria-hidden="true"><Icon name="eyeOff" size={28} />{t('privacy.covered')}</i> : <span aria-hidden="true"><PnLCard data={data} opts={defaultOpts({ variant, format })} /></span>}
                 </button>
                 <div className="n-sp"><b>{trade.asset} <span className={trade.pnl >= 0 ? 'n-pos' : 'n-neg'}>{pnl}</span></b><button type="button" className="n-link" onClick={() => setDetail(trade)}>{t('gal.see')}</button></div>
               </Reveal>

@@ -9,6 +9,8 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { goToNote } from '../../utils/noteIntent';
 import { modKey } from '../../utils/platform';
 import { fmtMoney } from '../../pages/Dashboard/format';
+import { sizeK } from '../../pages/PropFirms/shared';
+import { usePrivacy } from '../../store/privacyStore';
 import { TradeDetailModal } from '../Modals/TradeDetailModal';
 import { openLooks } from '../../looks/lookStore';
 import { openWeeklyRecap } from '../WeeklyRecap/RecapPrompt';
@@ -88,6 +90,7 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
   const notes = useUserNotes();
   const accounts = useUserAccounts();
   const { compactMode, soundsEnabled, accentColor, currencySymbol: sym, updateSettings } = useSettingsStore();
+  const hidden = usePrivacy(s => s.hidden);
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState(0);
   const [colors, setColors] = useState(false);
@@ -120,6 +123,7 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
       a('nav-settings', 'settings', 'set', 'settings configuracion ajustes', go('/settings'), ','),
     ];
     const theme: CmdItem[] = [
+      { id: 'privacy', icon: hidden ? 'eye' : 'eyeOff', label: t(hidden ? 'privacy.show' : 'privacy.hide'), keywords: 'ocultar mostrar dinero pnl importes privacidad ojo hide show money privacy', shortcut: 'P', run: () => { usePrivacy.getState().toggle(); close(); } },
       { id: 'theme-look', icon: 'look', label: t('look.cmd'), keywords: 'aspecto look tema theme noche niebla cristal claro light fondo', run: then(openLooks) },
       { id: 'theme-accent', icon: 'spark', label: t('cp.a.accent'), keywords: 'color tema', run: () => setColors(c => !c) },
       { id: 'theme-compact', icon: 'dash', label: t(compactMode ? 'cp.a.compactOff' : 'cp.a.compactOn'), run: () => { updateSettings({ compactMode: !compactMode }); close(); } },
@@ -136,9 +140,9 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
       { id: 'actions', items: [...actions, ...theme].map(it => ({ it, s: fuzzy(q, `${it.label} ${it.keywords ?? ''}`) })).filter((x): x is { it: CmdItem; s: number } => x.s !== null).sort((x, y) => y.s - x.s).map(x => x.it) },
       { id: 'trades', items: trades.filter(x => has(`${x.asset} ${x.setup} ${x.quickNote ?? ''} ${x.postTradeNotes ?? ''}`)).slice(0, 6).map((x): CmdItem => ({ id: `trade-${x.id}`, icon: 'trend', tone: x.pnl >= 0 ? 'win' : 'loss', label: `${x.asset} ${x.direction === 'long' ? 'Long' : 'Short'} ${fmtMoney(x.pnl, sym)}`, subtitle: [dayMonth(x.date), x.setup].filter(Boolean).join(', '), run: () => { close(); onTrade(x); } })) },
       { id: 'notes', items: notes.filter(n => has(`${n.title} ${plain(n.content)}`)).slice(0, 6).map((n): CmdItem => ({ id: `note-${n.id}`, icon: 'note', label: n.title || t('cp.noTitle'), subtitle: plain(n.content).slice(0, 60) || undefined, run: then(() => goToNote(navigate, { type: 'open', id: n.id }), 200) })) },
-      { id: 'accounts', items: accounts.filter(x => has(`${x.firm} ${Math.round(x.accountSize / 1000)}K`)).slice(0, 6).map((x): CmdItem => ({ id: `acc-${x.id}`, icon: 'prop', label: `${x.firm} $${Math.round(x.accountSize / 1000)}K`, subtitle: t(`lbl.phaseType.${x.phase}`, { defaultValue: x.phase }), run: go(`/prop-firms/${x.id}`) })) },
+      { id: 'accounts', items: accounts.filter(x => has(`${x.firm} ${Math.round(x.accountSize / 1000)}K`)).slice(0, 6).map((x): CmdItem => ({ id: `acc-${x.id}`, icon: 'prop', label: `${x.firm} ${sizeK(x.accountSize)}`, subtitle: t(`lbl.phaseType.${x.phase}`, { defaultValue: x.phase }), run: go(`/prop-firms/${x.id}`) })) },
     ].filter(g => g.items.length);
-  }, [query, trades, notes, accounts, compactMode, soundsEnabled, sym, updateSettings, navigate, close, onTrade, t]);
+  }, [query, trades, notes, accounts, compactMode, soundsEnabled, hidden, sym, updateSettings, navigate, close, onTrade, t]);
 
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const run = (it: CmdItem) => { if (it.recordable) pushRecent(it.id); it.run(); };

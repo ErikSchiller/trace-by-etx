@@ -1,6 +1,6 @@
 import i18n from '../i18n/i18n';
 import { dayMonth } from '../i18n/labels';
-import { fmtMoney } from '../pages/Dashboard/format';
+import { fmtMoneyRaw as fmtMoney } from '../pages/Dashboard/format';
 import type { RecapData } from './recap';
 
 const BLUE = '#8db6ff';

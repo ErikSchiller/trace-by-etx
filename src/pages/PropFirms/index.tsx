@@ -7,15 +7,17 @@ import {
   getActiveAccounts, getPastAccounts, getTotalInvested, getTotalPayouts, getNetPnL,
   getPassRate, getAvgDaysToFund, getAccountsByFirm, getPendingActivation,
   accountTotalCost, accountTotalPayouts, accountNetResult, accountPendingCost,
-  computeAccountStatus, effectivePhaseId, currentPhase, type PropFirmAccount,
+  computeAccountStatus, effectivePhaseId, currentPhase, type PayoutStatus, type PropFirmAccount,
 } from '../../store/propFirmStore';
 import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { ProLock } from '../../components/UI/ProLock';
 import { Bar, Btn, Card, EmptyState, Ring } from '../../components/noche/ui';
 import { CountUp, Reveal } from '../../components/noche/motion';
 import { Icon } from '../../components/noche/icons';
-import { AddAccountModal, DeleteAccountDialog, MarkFundedModal, PayoutModal, ResetModal, StatusConfirm, type StatusAsk } from './AccountModals';
+import { AddAccountModal, DeleteAccountDialog, MarkFundedModal, PayoutModal, PayoutRulesModal, ResetModal, StatusConfirm, type StatusAsk } from './AccountModals';
 import { AffiliateCodeCard } from './AffiliateCode';
+import { PayoutLine } from './payout';
+import { usePayouts } from './payoutText';
 import { Stepper, accountName, plain, signed, sizeK } from './shared';
 import './prop.css';
 
@@ -36,6 +38,8 @@ export default function PropFirms() {
     for (const tr of trades) if (tr.accountId) m.set(tr.accountId, [...(m.get(tr.accountId) ?? []), tr]);
     return m;
   }, [trades]);
+  const payoutOf = usePayouts();
+  const readyCount = active.filter(a => payoutOf.get(a.id)?.state === 'ready').length;
   const firms = [...new Set(accounts.map(a => a.firm))];
   const nDays = (n: number) => t('pf.days', { count: n });
 
@@ -53,10 +57,12 @@ export default function PropFirms() {
             <Total label={t('pf.roi')}>{invested ? <CountUp value={(net / invested) * 100} format={n => `${Math.round(n)}%`} index={4} /> : '—'}</Total>
           </Reveal>
 
+          {readyCount > 0 && <Reveal index={2} className="n-card pf-top" role="status"><Icon name="money" /><p><b>{t('pf.po.top', { count: readyCount })}</b><span className="n-mut n-small">{t('pf.po.note')}</span></p></Reveal>}
+
           <section aria-label={t('pf.active')}>
             <Reveal index={2} className="n-sp pf-sect"><h2 className="n-card-title n-scrim">{t('pf.active')}<span className="pf-count">{active.length}</span></h2><Btn onClick={() => setAddOpen(true)}><Icon name="plus" />{t('pf.add')}</Btn></Reveal>
             <div className="n-grid pf-cards">
-              {active.map((a, i) => <AccountCard key={a.id} account={a} trades={byAccount.get(a.id) ?? []} index={i + 3} wide={active.length <= 2 || active.length === 4} flat={active.length > 6} onEdit={() => setEditAccount(a)} />)}
+              {active.map((a, i) => <AccountCard key={a.id} account={a} trades={byAccount.get(a.id) ?? []} payout={payoutOf.get(a.id)} index={i + 3} wide={active.length <= 2 || active.length === 4} flat={active.length > 6} onEdit={() => setEditAccount(a)} />)}
             </div>
           </section>
 
@@ -103,7 +109,7 @@ function Total({ label, sub, extra, children }: { label: string; sub?: string; e
   return <div className="n-scrim"><b className="n-big">{children}</b><span>{label}</span>{sub && <span className="n-mut n-small">{sub}</span>}{extra && <span className="n-mut n-small">{extra}</span>}</div>;
 }
 
-type Act = 'edit' | 'payout' | 'reset' | 'funded' | 'delete' | StatusAsk;
+type Act = 'edit' | 'rules' | 'payout' | 'reset' | 'funded' | 'delete' | StatusAsk;
 
 /** "…" menu of an account. Closes on Escape, outside click or after choosing. */
 function Menu({ name, items, open, setOpen, onPick }: { name: string; items: Act[]; open: boolean; setOpen: (o: boolean) => void; onPick: (a: Act) => void }) {
@@ -128,7 +134,7 @@ function Menu({ name, items, open, setOpen, onPick }: { name: string; items: Act
   );
 }
 
-function AccountCard({ account: a, trades, index, flat, wide, onEdit }: { account: PropFirmAccount; trades: Trade[]; index: number; flat: boolean; wide: boolean; onEdit: () => void }) {
+function AccountCard({ account: a, trades, payout, index, flat, wide, onEdit }: { account: PropFirmAccount; trades: Trade[]; payout?: PayoutStatus; index: number; flat: boolean; wide: boolean; onEdit: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -142,7 +148,7 @@ function AccountCard({ account: a, trades, index, flat, wide, onEdit }: { accoun
   const isEval = a.phase === 'eval_p1' || a.phase === 'eval_p2';
   const low = st.ddBufferPct < 0.3;
   const pending = accountPendingCost(a), paidOut = accountTotalPayouts(a);
-  const items: Act[] = ['edit', 'payout', 'reset', ...(a.phase === 'eval_p1' ? ['p2' as const] : []), ...(isEval || a.phase === 'passed_pending' ? ['funded' as const] : []), 'expired', 'blown', 'delete'];
+  const items: Act[] = ['edit', 'rules', 'payout', 'reset', ...(a.phase === 'eval_p1' ? ['p2' as const] : []), ...(isEval || a.phase === 'passed_pending' ? ['funded' as const] : []), 'expired', 'blown', 'delete'];
   const line = a.phase === 'passed_pending' ? t('pf.waiting') : a.phase === 'funded' ? t('pf.sinceFunded', { date: dayMonth(a.fundedDate ?? cur?.startDate ?? a.purchaseDate) }) : st.targetReached ? t('pf.reached') : t('pf.ofTarget', { v: plain(a.profitTarget) });
 
   return (
@@ -154,6 +160,7 @@ function AccountCard({ account: a, trades, index, flat, wide, onEdit }: { accoun
       <Stepper account={a} />
       <b className={`n-big pf-card__pnl ${st.pnl >= 0 ? 'n-pos' : 'n-neg'}`}><CountUp value={st.pnl} format={signed} index={index} /></b>
       <p className="n-mut n-small pf-card__line">{line}</p>
+      {payout && <PayoutLine status={payout} onRules={() => setAct('rules')} />}
 
       <div className="n-sp n-small"><span className="n-mut">{t('pf.target')}</span><b>{Math.max(0, Math.round(st.progressPct * 100))}%</b></div>
       <Bar pct={st.progressPct * 100} index={index} />
@@ -169,6 +176,7 @@ function AccountCard({ account: a, trades, index, flat, wide, onEdit }: { accoun
       </dl>
       <Btn variant="ghost" block onClick={() => navigate(`/prop-firms/${a.id}`)} aria-label={`${t('pf.details')}: ${accountName(a)}`}>{t('pf.details')}</Btn>
 
+      <PayoutRulesModal account={a} open={act === 'rules'} onClose={close} />
       <PayoutModal accountId={a.id} open={act === 'payout'} onClose={close} />
       <ResetModal accountId={a.id} open={act === 'reset'} onClose={close} />
       <MarkFundedModal account={a} open={act === 'funded'} onClose={close} />

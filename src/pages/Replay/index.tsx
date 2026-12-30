@@ -9,7 +9,7 @@ import { ImageLightbox } from '../../components/UI/ImageLightbox';
 import { Btn, Card, EmptyState, Input, Segmented } from '../../components/noche/ui';
 import { DirTag, TradeLine } from '../../components/noche/trade';
 import { Icon } from '../../components/noche/icons';
-import { fmtMoney } from '../Dashboard/format';
+import { fmtExact, fmtMoney } from '../Dashboard/format';
 import './replay.css';
 
 const PAGE = 40;
@@ -119,7 +119,7 @@ export default function Replay() {
                 {tab === 'data' && (
                   <>
                     <dl className="rpl-facts">
-                      {([['setup', sel.setup || '—'], ['session', sessionLabel(t, sel.session)], ['mood', t(`lbl.mood.${sel.emotionalState}`)], ['plan', t(sel.isPlanBased ? 'rpl.yes' : 'rpl.no')], ['exit', t(`lbl.exit.${sel.exitType}`)], ['fee', `${sym}${(sel.commission ?? 0).toFixed(2)}`], ['rr', (sel.realRR ?? 0).toFixed(2)], ['size', String(sel.positionSize)]] as [string, string][]).map(([k, v]) => <div key={k}><dt>{t(`rpl.f.${k}`)}</dt><dd>{v}</dd></div>)}
+                      {([['setup', sel.setup || '—'], ['session', sessionLabel(t, sel.session)], ['mood', t(`lbl.mood.${sel.emotionalState}`)], ['plan', t(sel.isPlanBased ? 'rpl.yes' : 'rpl.no')], ['exit', t(`lbl.exit.${sel.exitType}`)], ['fee', fmtExact(sel.commission ?? 0, sym)], ['rr', (sel.realRR ?? 0).toFixed(2)], ['size', String(sel.positionSize)]] as [string, string][]).map(([k, v]) => <div key={k}><dt>{t(`rpl.f.${k}`)}</dt><dd>{v}</dd></div>)}
                     </dl>
                     {sel.errorTags.length > 0 && <div className="n-chips">{sel.errorTags.map(x => <span key={x} className="n-tag" data-tone="loss">{errorLabel(t, x)}</span>)}</div>}
                   </>

@@ -24,7 +24,7 @@ export const dialogsEs = {
     pro: ['Operaciones ilimitadas', 'Analíticas avanzadas completas', 'Trade Replay y brokers', 'Notebook y multicuenta', 'Todos los PnL Cards', 'Niebla, Cristal y rotación'], ai: ['Todo lo de Pro', 'TRACE IA, incluida cuando salga', 'Simulador Monte Carlo', 'Perfil público'],
   },
   wl: { title: 'Lista de espera de TRACE IA', text: 'Te avisaremos por email en cuanto el coach virtual esté disponible. Sin spam.', go: 'Avísame', ok: 'Te avisaremos en cuanto TRACE IA esté disponible' },
-  sc: { title: 'Atajos de teclado', add: 'Añadir operación', find: 'Buscar', dash: 'Ir al Dashboard', journal: 'Ir al Diario', trades: 'Ir a Operaciones', note: 'Ir al Notebook', set: 'Abrir Ajustes', esc: 'Cerrar cualquier ventana', help: 'Abrir esta ventana' },
+  sc: { title: 'Atajos de teclado', add: 'Añadir operación', find: 'Buscar', dash: 'Ir al Dashboard', journal: 'Ir al Diario', trades: 'Ir a Operaciones', note: 'Ir al Notebook', set: 'Abrir Ajustes', hide: 'Ocultar o mostrar el dinero', esc: 'Cerrar cualquier ventana', help: 'Abrir esta ventana' },
   wr: {
     title: 'Tu semana', range: 'Del {{a}} al {{b}}', days: '{{count}} días operados', days_one: '1 día operado', net: 'PnL neto de la semana', vs: '{{p}} frente a la semana anterior', noPrev: 'Sin datos de la semana anterior', best: 'Tu mejor trade', worst: 'Tu peor trade', bestDay: 'Día más productivo', worstDay: 'Día más difícil', none: 'Sin operaciones', noSetup: 'Sin setup', see: 'Ver detalles',
     wr: 'Win rate', pf: 'Profit factor', wl: 'Media G/P', n: 'Trades', beh: 'Comportamiento', routine: 'Rutina de la semana', img: 'Copiar como imagen', pdf: 'Descargar PDF', share: 'Compartir', shareT: 'Mi semana en TRACE', printing: 'Abriendo vista de impresión…', shared: 'Compartido', err: 'No se pudo generar la imagen',
@@ -62,7 +62,7 @@ export const dialogsEn: typeof dialogsEs = {
     pro: ['Unlimited trades', 'Full advanced analytics', 'Trade Replay and brokers', 'Notebook and multi-account', 'Every PnL card', 'Niebla, Cristal and rotation'], ai: ['Everything in Pro', 'TRACE IA, included at launch', 'Monte Carlo simulator', 'Public profile'],
   },
   wl: { title: 'TRACE IA waitlist', text: 'We will email you as soon as the virtual coach is available. No spam.', go: 'Notify me', ok: 'We will let you know as soon as TRACE IA is available' },
-  sc: { title: 'Keyboard shortcuts', add: 'Add trade', find: 'Search', dash: 'Go to Dashboard', journal: 'Go to Journal', trades: 'Go to Trades', note: 'Go to Notebook', set: 'Open Settings', esc: 'Close any window', help: 'Open this window' },
+  sc: { title: 'Keyboard shortcuts', add: 'Add trade', find: 'Search', dash: 'Go to Dashboard', journal: 'Go to Journal', trades: 'Go to Trades', note: 'Go to Notebook', set: 'Open Settings', hide: 'Hide or show money', esc: 'Close any window', help: 'Open this window' },
   wr: {
     title: 'Your week', range: '{{a}} to {{b}}', days: '{{count}} trading days', days_one: '1 trading day', net: 'Net PnL this week', vs: '{{p}} against the previous week', noPrev: 'No data for the previous week', best: 'Your best trade', worst: 'Your worst trade', bestDay: 'Most productive day', worstDay: 'Hardest day', none: 'No trades', noSetup: 'No setup', see: 'See details',
     wr: 'Win rate', pf: 'Profit factor', wl: 'Avg W/L', n: 'Trades', beh: 'Behaviour', routine: "This week's routine", img: 'Copy as image', pdf: 'Download PDF', share: 'Share', shareT: 'My week on TRACE', printing: 'Opening print view…', shared: 'Shared', err: 'Could not create the image',

@@ -1,11 +1,12 @@
 import { useTranslation } from '../../i18n/i18n';
 import { currentPhase, type PhaseType, type PropFirmAccount } from '../../store/propFirmStore';
+import { maskMoney, maskSize } from '../../store/privacyStore';
 import { fmtMoney } from '../Dashboard/format';
 
 /** Prop firm amounts are always in dollars, as the firms charge them. */
-export const signed = (n: number) => (Math.round(n) === 0 ? '$0' : fmtMoney(n));
+export const signed = (n: number) => (Math.round(n) === 0 ? maskMoney('$0') : fmtMoney(n));
 export const plain = (n: number) => (n < 0 ? '-' : '') + fmtMoney(Math.abs(n)).slice(1);
-export const sizeK = (n: number) => `$${Math.round(n / 1000)}K`;
+export const sizeK = (n: number) => maskSize(`$${Math.round(n / 1000)}K`);
 export const accountName = (a: PropFirmAccount) => `${a.firm} ${Math.round(a.accountSize / 1000)}K`;
 
 /** Phase 1 → Phase 2 → Funded. One-step accounts that got funded skip Phase 2. */

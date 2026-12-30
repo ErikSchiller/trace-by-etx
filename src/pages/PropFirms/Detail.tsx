@@ -15,7 +15,9 @@ import { CountUp, Reveal, useEntryAnimation } from '../../components/noche/motio
 import { TradeLine } from '../../components/noche/trade';
 import { Icon } from '../../components/noche/icons';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { DeleteAccountDialog, MarkFundedModal, PayoutModal, ResetModal, StatusConfirm, type StatusAsk } from './AccountModals';
+import { DeleteAccountDialog, MarkFundedModal, PayoutModal, PayoutRulesModal, ResetModal, StatusConfirm, type StatusAsk } from './AccountModals';
+import { PayoutCard } from './payout';
+import { usePayouts } from './payoutText';
 import { Stepper, accountName, plain, signed } from './shared';
 import './prop.css';
 
@@ -44,7 +46,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
   const all = useUserTrades();
   const [tab, setTab] = useState<Tab>('trades');
   const [scope, setScope] = useState<'current' | 'all'>('current');
-  const [act, setAct] = useState<'payout' | 'reset' | 'funded' | 'delete' | StatusAsk | null>(null);
+  const [act, setAct] = useState<'payout' | 'rules' | 'reset' | 'funded' | 'delete' | StatusAsk | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const close = () => setAct(null);
 
@@ -53,6 +55,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
   const trades = scope === 'current' ? inPhase : mine;
   const equity = trades.reduce((s, x) => s + x.pnl, 0);
   const st = computeAccountStatus(a, inPhase);
+  const payout = usePayouts().get(a.id);
   const low = st.ddBufferPct < 0.3;
   const cost = accountTotalCost(a), payouts = accountTotalPayouts(a), net = accountNetResult(a), pending = accountPendingCost(a);
   const closed = a.phase === 'blown' || a.phase === 'expired';
@@ -75,6 +78,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
         </div>
         <div className="pf-det__acts">
           <Btn onClick={() => setAct('payout')}>{t('pf.menu.payout')}</Btn>
+          {!payout && !closed && <Btn variant="glass" onClick={() => setAct('rules')}>{t('pf.menu.rules')}</Btn>}
           <Btn variant="glass" onClick={() => setAct('reset')}>{t('pf.menu.reset')}</Btn>
           {isEval && <Btn variant="glass" onClick={() => setAct('passed')}>{t('pf.menu.passed')}</Btn>}
           {(isEval || a.phase === 'passed_pending') && <Btn variant="glass" onClick={() => setAct('funded')}>{t('pf.menu.funded')}</Btn>}
@@ -93,6 +97,8 @@ function Account({ account: a }: { account: PropFirmAccount }) {
         <Kpi index={3} label={t('pf.det.room')} sub={t('pf.det.left', { v: plain(a.maxDrawdown) })} tone={low ? -1 : undefined} bar={<Bar pct={st.ddBufferPct * 100} negative={low} index={3} />}><CountUp value={Math.max(0, st.ddBuffer)} format={plain} index={3} /></Kpi>
         <Kpi index={4} label={t('pf.det.net')} sub={t('pf.det.netSub', { c: plain(cost), p: plain(payouts) })} tone={net}><CountUp value={net} format={signed} index={4} /></Kpi>
       </div>
+
+      {payout && <PayoutCard status={payout} index={5} onRules={() => setAct('rules')} onPayout={() => setAct('payout')} />}
 
       <Card index={5} as="section" aria-label={t('pf.det.curve')}>
         <h2 className="n-card-title">{t('pf.det.curve')}</h2>
@@ -121,6 +127,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
         </div>
       </Card>
 
+      <PayoutRulesModal account={a} open={act === 'rules'} onClose={close} />
       <PayoutModal accountId={a.id} open={act === 'payout'} onClose={close} />
       <ResetModal accountId={a.id} open={act === 'reset'} onClose={close} />
       <MarkFundedModal account={a} open={act === 'funded'} onClose={close} />

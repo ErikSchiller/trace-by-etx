@@ -6,6 +6,7 @@ import { DOCK, MORE, routeFor, type DockId } from '../../layouts/sections';
 import { useTranslation } from '../../i18n/i18n';
 import i18n from '../../i18n/i18n';
 import { useSettingsStore } from '../../store/settingsStore';
+import { usePrivacy } from '../../store/privacyStore';
 import { openLooks } from '../../looks/lookStore';
 import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 
@@ -48,6 +49,8 @@ export interface TopBarProps {
 
 export function TopBar(p: TopBarProps) {
   const { t } = useTranslation();
+  const { hidden, toggle } = usePrivacy();
+  const eye = t(hidden ? 'privacy.show' : 'privacy.hide');
   return (
     <header className="n-top">
       <div className="n-top__left">
@@ -73,6 +76,9 @@ export function TopBar(p: TopBarProps) {
           </button>
           <UserMenu {...p} />
         </div>
+        <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip n-eye" data-tip={`${eye} (P)`} aria-label={eye} aria-pressed={hidden} onClick={toggle}>
+          <Icon name={hidden ? 'eyeOff' : 'eye'} />
+        </button>
         <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip" data-tip={t('look.title')} aria-label={t('look.title')} onClick={openLooks}>
           <Icon name="look" />
         </button>

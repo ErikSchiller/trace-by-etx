@@ -8,6 +8,7 @@ import {
   calcGrossPnl,
   type Direction, type Session, type EmotionalState, type InputMode, type Trade,
 } from '../../store/tradeStore';
+import { fmtExact } from '../../pages/Dashboard/format';
 import { useToast } from '../UI/ToastProvider';
 import { useSettingsStore, type Currency } from '../../store/settingsStore';
 import { usePlan } from '../../hooks/usePlan';
@@ -170,7 +171,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   const directValid = isFinite(directPnl);
   const isBreakEven = directValid && directPnl === 0;
 
-  const fmtMoney = (n: number) => `${n >= 0 ? '+' : '-'}${currencySymbol}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmtMoney = (n: number) => `${n >= 0 ? '+' : '-'}${fmtExact(n, currencySymbol)}`;
 
   const validate = () => {
     const e: Record<string, string> = {};

@@ -42,11 +42,10 @@ export function OverviewKpis({ trades, prevTrades, compareOn }: ReportProps) {
 }
 
 export function Overview({ trades, prevTrades, compareOn, accounts, onTab }: ReportProps & { accounts: PropFirmAccount[]; onTab: (t: InsightTab) => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { sym, money } = useMoney();
   const [showAll, setShowAll] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const insights = useMemo(() => generateInsights(t, trades, accounts, sym), [trades, accounts, sym, i18n.language]);
+  const insights = useMemo(() => generateInsights(t, trades, accounts, sym), [trades, accounts, sym, t]);
   const top = pickTopInsights(insights, 3);
   const months = byMonth(trades), counts = rCounts(trades), rMean = expectancyR(trades);
   const wins = trades.filter(x => x.pnl > 0).length, losses = trades.filter(x => x.pnl < 0).length, be = trades.length - wins - losses;

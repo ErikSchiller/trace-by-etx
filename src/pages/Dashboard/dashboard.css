@@ -51,7 +51,7 @@
 .dash-firm__chev { transition: transform .45s var(--ease); color: var(--mut-card); }
 .dash-firm__chev.is-open { transform: rotate(180deg); }
 .dash-accts { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
-.dash-acct { display: grid; gap: 9px; padding: 16px; border-radius: 16px; border: 0; background: var(--glass-inner); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .45s var(--ease); }
+.dash-acct { display: grid; align-content: start; gap: 9px; padding: 16px; border-radius: 16px; border: 0; background: var(--glass-inner); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .45s var(--ease); }
 .dash-acct:hover { transform: translateY(-3px); }
 
 /* Curve, score */
@@ -101,3 +101,8 @@
   .dash-heat { grid-template-columns: repeat(7, 1fr); }
   .dash-equity__seg .n-seg__btn { padding: 0 9px; min-height: 44px; }
 }
+.dash-acct__pay { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; font-weight: 500; }
+.dash-acct__pay .n-icon { flex: none; margin-top: 2px; color: var(--mut-card); }
+.dash-acct__pay[data-state='ready'], .dash-acct__pay[data-state='ready'] .n-icon { color: var(--blue-text); }
+.dash-acct__pay[data-state='no_rules'] { color: var(--mut-card); }
+.dash-prop__note { margin: 14px 0 0; }

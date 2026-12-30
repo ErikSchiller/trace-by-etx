@@ -112,3 +112,28 @@
 }
 @media (max-width: 460px) { .pf-two { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pf-curve[data-anim] svg { animation: none; } }
+
+/* Payout status */
+.pf-po { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 13px 14px; }
+.pf-po .n-icon, .pf-top .n-icon { flex: none; margin-top: 1px; color: var(--mut-card); }
+.pf-po p, .pf-top p { margin: 0; display: grid; gap: 3px; min-width: 0; }
+.pf-po b { font-size: 15px; font-weight: 600; }
+.pf-po[data-ready] { background: color-mix(in srgb, var(--blue) 22%, transparent); }
+.pf-po[data-ready] .n-icon, .pf-po[data-ready] b, .pf-top .n-icon { color: var(--blue-text); }
+.pf-po__add { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -6px 0 12px; }
+.pf-top.n-card { display: flex; gap: 14px; padding: 16px 22px; }
+.pf-next { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px 40px; }
+.pf-next__sum p { margin: 14px 0 2px; }
+.pf-next__sum .n-big { display: block; font-size: 42px; }
+.pf-next__miss { display: block; font-size: 20px; font-weight: 600; line-height: 1.35; }
+.pf-next__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.pf-next__note { grid-column: 1 / -1; margin: 0; }
+.pf-reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; align-content: start; }
+.pf-reqs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+.pf-reqs .n-sp { align-items: flex-start; }
+.pf-reqs b { flex: none; white-space: nowrap; }
+.pf-reqs .n-bar { margin: 8px 0 5px; }
+.pf-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 899px) { .pf-next { grid-template-columns: minmax(0, 1fr); } }
+.pf-copy { display: inline-flex; align-items: center; gap: 8px; padding-block: 8px; line-height: 1.3; text-align: left; }
+.pf-copy .n-icon { flex: none; }

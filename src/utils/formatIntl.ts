@@ -1,4 +1,5 @@
 import i18n from '../i18n/i18n';
+import { maskMoney } from '../store/privacyStore';
 
 /** Locale for Intl based on the active app language. */
 function activeLocale(): string {
@@ -14,9 +15,9 @@ const CURRENCY_BY_SYMBOL: Record<string, string> = { '$': 'USD', '€': 'EUR', '
 export function formatCurrency(value: number, currency: string = 'EUR'): string {
   const code = CURRENCY_BY_SYMBOL[currency] ?? currency;
   try {
-    return new Intl.NumberFormat(activeLocale(), { style: 'currency', currency: code, maximumFractionDigits: 2 }).format(value);
+    return maskMoney(new Intl.NumberFormat(activeLocale(), { style: 'currency', currency: code, maximumFractionDigits: 2 }).format(value));
   } catch {
-    return `${currency}${value.toLocaleString(activeLocale())}`;
+    return maskMoney(`${currency}${value.toLocaleString(activeLocale())}`);
   }
 }
 

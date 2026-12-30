@@ -1,12 +1,15 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import { localDateKey } from '../../utils/dates';
-import { usePropFirmStore, accountTotalCost, accountTotalPayouts, type DrawdownType, type Phase, type PropFirmAccount } from '../../store/propFirmStore';
+import { usePropFirmStore, useUserAccounts, accountTotalCost, accountTotalPayouts, fundedSince, type DrawdownType, type PayoutRules, type Phase, type PropFirmAccount } from '../../store/propFirmStore';
 import { PROP_FIRM_PRESETS, FIRMS, presetsForFirm } from '../../config/propFirmPresets';
 import { useToast } from '../../components/UI/ToastProvider';
 import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
 import { Btn, Input, Modal, ModalHead, Segmented, Select, Textarea } from '../../components/noche/ui';
+import { Icon } from '../../components/noche/icons';
 import { celebrateEvalPassed } from '../../utils/milestones';
+import { maskSize } from '../../store/privacyStore';
+import { fmtExact } from '../Dashboard/format';
 import { AffiliatePill } from './AffiliateCode';
 import { accountName, plain } from './shared';
 
@@ -43,6 +46,74 @@ function useOpenings(open: boolean) {
 
 interface P { open: boolean; onClose: () => void }
 
+/* ── Payout rules ── */
+const RULES: (keyof PayoutRules)[] = ['minWinningDays', 'minWinningDayProfit', 'minTradingDays', 'consistencyPct', 'minCycleProfit', 'minProfitToKeep', 'minPayout', 'maxPayout', 'maxPctOfProfit'];
+type RulesDraft = Partial<Record<keyof PayoutRules, string>>;
+const toDraft = (r?: PayoutRules): RulesDraft => Object.fromEntries(RULES.flatMap(k => (r?.[k] ? [[k, String(r[k])]] : [])));
+/** Only what was filled in; nothing at all when the form is empty. */
+function toRules(d: RulesDraft): PayoutRules | undefined {
+  const list = RULES.flatMap(k => (num(d[k] ?? '') > 0 ? [[k, num(d[k]!)] as const] : []));
+  return list.length ? Object.fromEntries(list) : undefined;
+}
+/** Key of the message for a rule that cannot be right, or null. */
+function rulesError(r?: PayoutRules): string | null {
+  if (r?.minPayout && r.maxPayout && r.maxPayout < r.minPayout) return 'pf.po.form.badMax';
+  return (r?.consistencyPct ?? 0) > 100 || (r?.maxPctOfProfit ?? 0) > 100 ? 'pf.po.form.badPct' : null;
+}
+
+function RulesFields({ draft, set, firm, account }: { draft: RulesDraft; set: (d: RulesDraft) => void; firm: string; account?: PropFirmAccount | null }) {
+  const { t } = useTranslation();
+  const others = useUserAccounts().filter(a => a.firm === firm && a.id !== account?.id && toRules(toDraft(a.payoutRules)));
+  // Accounts with the very same rules are offered once.
+  const sources = [...new Map(others.map(a => [JSON.stringify(toRules(toDraft(a.payoutRules))), a])).values()];
+  /** Evaluation rules are a different thing: they are offered, never applied. */
+  const fromEval: Partial<Record<keyof PayoutRules, string>> = { consistencyPct: account?.consistencyRule ? `${account.consistencyRule}%` : undefined, minTradingDays: account?.minDays ? String(account.minDays) : undefined };
+  return (
+    <>
+      {sources.length > 0 && <div className="n-chips">{sources.map(a => <button key={a.id} type="button" className="n-chip pf-copy" onClick={() => set(toDraft(a.payoutRules))}><Icon name="copy" size={16} />{t('pf.po.form.copy', { name: accountName(a) })}</button>)}</div>}
+      <div className="pf-two">
+        {RULES.map(k => {
+          const [label, hint] = t(`pf.po.form.f.${k}`, { returnObjects: true }) as unknown as [string, string];
+          const old = fromEval[k];
+          return (
+            <div key={k}>
+              <Num label={label} hint={hint} value={draft[k] ?? ''} set={v => set({ ...draft, [k]: v })} />
+              {old && !draft[k] && <button type="button" className="n-link n-small" onClick={() => set({ ...draft, [k]: String(num(old)) })}>{t('pf.po.form.use', { n: old })}</button>}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export function PayoutRulesModal(p: P & { account: PropFirmAccount }) { return <RulesForm key={useOpenings(p.open)} {...p} />; }
+
+function RulesForm({ account, open, onClose }: P & { account: PropFirmAccount }) {
+  const { t } = useTranslation();
+  const updateAccount = usePropFirmStore(s => s.updateAccount);
+  const { push } = useToast();
+  const [draft, setDraft] = useState(() => toDraft(account.payoutRules));
+  // Asked only when a funded account does not know when it started.
+  const askDate = account.phase === 'funded' && !fundedSince(account);
+  const [since, setSince] = useState('');
+  const save = () => {
+    const rules = toRules(draft), bad = rulesError(rules);
+    if (bad) { push({ kind: 'error', text: t(bad) }); return; }
+    updateAccount(account.id, { payoutRules: rules, ...(askDate && since ? { fundedDate: since } : {}) });
+    push({ kind: 'success', text: t('pf.po.saved') });
+    onClose();
+  };
+  return (
+    <FormModal open={open} onClose={onClose} title={t('pf.po.form.title')} width={620} submit={t('lbl.save')} onSubmit={save}>
+      <p className="pf-p n-mut-card">{t('pf.po.form.intro')}{account.phase !== 'funded' && ` ${t('pf.po.form.later')}`}</p>
+      {askDate && <div><Input label={t('pf.po.form.since')} type="date" max={localDateKey()} value={since} onChange={e => setSince(e.target.value)} /></div>}
+      <RulesFields draft={draft} set={setDraft} firm={account.firm} account={account} />
+      <p className="pf-p n-mut-card n-small">{t('pf.po.note')}</p>
+    </FormModal>
+  );
+}
+
 /* ── Add / edit ── */
 export function AddAccountModal(p: P & { editAccount?: PropFirmAccount | null }) {
   const n = useOpenings(p.open);
@@ -69,6 +140,11 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
   const [target, setTarget] = useState(String(account?.profitTarget ?? 3000));
   const [dd, setDd] = useState(String(account?.maxDrawdown ?? 2000));
   const [ddType, setDdType] = useState<DrawdownType>(account?.drawdownType ?? 'trailing');
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rules, setRules] = useState(() => toDraft(account?.payoutRules));
+  const askDate = !!account && phase === 'funded' && !fundedSince(account);
+  const [since, setSince] = useState('');
+  const firmName = firm === 'Otro' ? (customFirm.trim() || 'Personalizado') : firm;
   const presets = firm === 'Otro' ? [] : presetsForFirm(firm);
   const isEval = phase === 'eval_p1' || phase === 'eval_p2';
 
@@ -80,8 +156,11 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
     setTarget(String(q.profitTarget)); setDd(String(q.maxDrawdown)); setDdType(q.drawdownType);
   };
   const save = () => {
+    const payoutRules = toRules(rules), bad = rulesError(payoutRules);
+    if (bad) { setRulesOpen(true); push({ kind: 'error', text: t(bad) }); return; }
     const data = {
-      firm: firm === 'Otro' ? (customFirm.trim() || 'Personalizado') : firm, accountSize: num(size), phase, purchaseDate: purchaseDate || localDateKey(),
+      payoutRules, ...(askDate && since ? { fundedDate: since } : {}),
+      firm: firmName, accountSize: num(size), phase, purchaseDate: purchaseDate || localDateKey(),
       profitTarget: num(target), maxDrawdown: num(dd), drawdownType: ddType, evalFee: num(evalFee), activationFee: num(activationFee),
     };
     if (account) updateAccount(account.id, data); else addAccount({ ...data, minDays: 0 });
@@ -103,7 +182,7 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
         <div>
           <Select label={t('pf.form.preset')} value={presetKey} onChange={e => applyPreset(e.target.value)}>
             <option value="">{t('pf.form.choose')}</option>
-            {Object.entries(PROP_FIRM_PRESETS).filter(([, q]) => q.firm === firm).map(([key, q]) => <option key={key} value={key}>{q.name}</option>)}
+            {Object.entries(PROP_FIRM_PRESETS).filter(([, q]) => q.firm === firm).map(([key, q]) => <option key={key} value={key}>{maskSize(q.name)}</option>)}
           </Select>
         </div>
       )}
@@ -111,6 +190,7 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
         <span className="n-field-label">{t('pf.form.phase')}</span>
         <Segmented<string> inner aria-label={t('pf.form.phase')} value={isEval ? 'eval' : phase} onChange={v => setPhase(v === 'funded' ? 'funded' : account?.phase === 'eval_p2' ? 'eval_p2' : 'eval_p1')}
           options={[{ value: 'eval', label: t('pf.form.eval') }, { value: 'funded', label: t('pf.form.funded') }]} />
+        {askDate && <Input className="n-input pf-gap" label={t('pf.po.form.since')} type="date" max={localDateKey()} value={since} onChange={e => setSince(e.target.value)} />}
       </div>
       <div className="pf-two">
         <div><Input label={t('pf.form.bought')} type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} /></div>
@@ -124,6 +204,8 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
         <span className="n-field-label">{t('pf.form.ddType')}</span>
         <Segmented<DrawdownType> inner aria-label={t('pf.form.ddType')} value={ddType} onChange={setDdType} options={[{ value: 'trailing', label: t('pf.form.trailing') }, { value: 'static', label: t('pf.form.static') }]} />
       </div>
+      <button type="button" className="pf-more" aria-expanded={rulesOpen} onClick={() => setRulesOpen(o => !o)}><span><b>{t('pf.po.form.title')}</b> <span className="n-mut-card n-small">({t('lbl.optional')})</span></span><Icon name="chevron" size={16} className={`n-icon${rulesOpen ? ' n-flip' : ''}`} /></button>
+      {rulesOpen && <><p className="pf-p n-mut-card">{t('pf.po.form.intro')}{phase !== 'funded' && ` ${t('pf.po.form.later')}`}</p><RulesFields draft={rules} set={setRules} firm={firmName} account={account} /></>}
     </FormModal>
   );
 }
@@ -194,7 +276,7 @@ function PayoutForm({ open, accountId, onClose }: P & { accountId: string }) {
   };
   return (
     <FormModal open={open} onClose={onClose} title={t('pf.pay.title')} submit={t('pf.pay.save')} onSubmit={save}>
-      <div className="pf-net"><output className={`n-big${net > 0 ? ' n-pos' : ''}`}>${net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</output><span className="n-mut-card n-small">{t('pf.pay.net')}</span></div>
+      <div className="pf-net"><output className={`n-big${net > 0 ? ' n-pos' : ''}`}>{fmtExact(net)}</output><span className="n-mut-card n-small">{t('pf.pay.net')}</span></div>
       <div className="pf-two">
         <Num label={t('pf.pay.gross')} value={gross} set={setGross} data-autofocus />
         <Num label={t('pf.pay.split')} value={split} set={setSplit} />

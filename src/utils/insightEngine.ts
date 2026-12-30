@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import type { Trade, Session } from '../store/tradeStore';
 import type { PropFirmAccount } from '../store/propFirmStore';
 import type { TradeFilters } from '../store/filterStore';
+import { fmtMoney } from '../pages/Dashboard/format';
 import i18n from '../i18n/i18n';
 import { errorLabel, longDay, monthYear, sessionLabel, shortDate, weekdayName } from '../i18n/labels';
 
@@ -56,7 +57,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const signedR = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}`;
 
 export function getInsightsForContext(t: TFunction, ctx: InsightContext, trades: Trade[], accounts: PropFirmAccount[], sym = '$'): InsightPanelData {
-  const money = (n: number) => `${n >= 0 ? '+' : '-'}${sym}${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+  const money = (n: number) => fmtMoney(n, sym);
   const pctOf = (n: number, total: number) => ((n / (total || 1)) * 100).toFixed(0);
   const all = agg(trades);
   const patterns: InsightPattern[] = [];

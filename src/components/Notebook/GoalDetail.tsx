@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import { notebookText } from '../../i18n/labels';
 import { useGoalsStore, goalProgress, type Goal, type GoalCategory, type GoalMilestone } from '../../store/goalsStore';
+import { maskMoney } from '../../store/privacyStore';
 import type { Note } from '../../store/notebookStore';
 import { EditableText } from '../../pages/Notebook/NotebookBlocks';
 import { ConfirmDialog } from '../UI/ConfirmDialog';
@@ -43,7 +44,7 @@ export function GoalDetail({ goalId, notes, onOpenNote, onBack }: { goalId: stri
           <div className="n-sp"><b>{t('nb.goals.progress')}</b><b className="n-pos">{pct}%</b></div>
           <Bar pct={pct} label={`${pct}%`} />
           {goal.type === 'metric' && goal.target != null && (
-            <div className="nb-metric"><Input type="number" aria-label={t('nb.goals.current')} value={goal.current ?? 0} onChange={e => s.setCurrent(goal.id, parseFloat(e.target.value) || 0)} /><span className="n-mut-card">/ {goal.target.toLocaleString('en-US')} {notebookText(t, goal.unit ?? '')}</span></div>
+            <div className="nb-metric"><Input type="number" aria-label={t('nb.goals.current')} value={goal.current ?? 0} onChange={e => s.setCurrent(goal.id, parseFloat(e.target.value) || 0)} /><span className="n-mut-card">/ {/[$€£]/.test(goal.unit ?? '') ? maskMoney(goal.target.toLocaleString('en-US')) : goal.target.toLocaleString('en-US')} {notebookText(t, goal.unit ?? '')}</span></div>
           )}
         </div>
         <Steps title={t('nb.goals.main')} add={t('nb.goals.addMain')} items={goal.milestones} onToggle={id => s.toggleMilestone(goal.id, id)} onDelete={id => s.deleteMilestone(goal.id, id)} onAdd={x => s.addMilestone(goal.id, x)} />

@@ -8,6 +8,7 @@ import type { TradesTableConfig } from '../../store/notebookStore';
 import type { Trade } from '../../store/tradeStore';
 import { useUserAccounts } from '../../store/propFirmStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { maskMoney } from '../../store/privacyStore';
 import { fmtMoney } from '../../pages/Dashboard/format';
 import { accountName } from '../../pages/PropFirms/shared';
 import { Btn, Input, Modal, ModalHead } from '../noche/ui';
@@ -125,6 +126,7 @@ export function EmbeddedTradesTable({ config, trades, onConfigChange, onRemove, 
 const BLUE = 'var(--blue)', RED = 'var(--red)', GRID = 'var(--line)', INK = 'var(--mut-card)';
 const SHADES = [BLUE, ...[2, 3, 4, 5, 6].map(n => `var(--cat-${n})`)];
 const tip = { background: 'var(--pop)', border: 0, borderRadius: 12, fontSize: 13, color: 'var(--ink)', boxShadow: 'var(--shadow-tip)' };
+const axisMoney = (n: number) => maskMoney(String(n));
 const axis = { stroke: INK, tick: { fill: INK }, fontSize: 12, tickLine: false, axisLine: false } as const;
 
 function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['type']; rows: Trade[]; sym: string }) {
@@ -135,13 +137,13 @@ function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['typ
     if (type === 'equity') {
       let cum = 0;
       const data = rows.map((x, i) => ({ i: i + 1, cum: (cum += x.pnl) }));
-      return <LineChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="i" {...axis} /><YAxis {...axis} /><Tooltip contentStyle={tip} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Line type="monotone" dataKey="cum" stroke={cum >= 0 ? BLUE : RED} strokeWidth={2.5} dot={rows.length === 1} isAnimationActive={false} /></LineChart>;
+      return <LineChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="i" {...axis} /><YAxis {...axis} tickFormatter={axisMoney} /><Tooltip contentStyle={tip} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Line type="monotone" dataKey="cum" stroke={cum >= 0 ? BLUE : RED} strokeWidth={2.5} dot={rows.length === 1} isAnimationActive={false} /></LineChart>;
     }
     if (type === 'bars') {
       const m = new Map<string, number>();
       [...rows].sort((a, b) => a.date.localeCompare(b.date)).forEach(x => m.set(x.date, (m.get(x.date) ?? 0) + x.pnl));
       const data = [...m].map(([d, pnl]) => ({ d: dayMonth(d), pnl }));
-      return <BarChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="d" {...axis} /><YAxis {...axis} /><Tooltip contentStyle={tip} cursor={{ fill: GRID }} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Bar dataKey="pnl" radius={5} maxBarSize={46} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Bar></BarChart>;
+      return <BarChart data={data} margin={margin}><CartesianGrid stroke={GRID} vertical={false} /><XAxis dataKey="d" {...axis} /><YAxis {...axis} tickFormatter={axisMoney} /><Tooltip contentStyle={tip} cursor={{ fill: GRID }} formatter={v => [money(v), 'PnL']} /><ReferenceLine y={0} stroke={GRID} /><Bar dataKey="pnl" radius={5} maxBarSize={46} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Bar></BarChart>;
     }
     if (type === 'pie') {
       const m = new Map<string, number>();
@@ -150,7 +152,7 @@ function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['typ
       return <PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>{data.map((_, i) => <Cell key={i} fill={SHADES[i % SHADES.length]} />)}</Pie><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} /></PieChart>;
     }
     const data = rows.map(x => ({ rr: x.realRR ?? 0, pnl: x.pnl }));
-    return <ScatterChart margin={margin}><CartesianGrid stroke={GRID} /><XAxis type="number" dataKey="rr" name="R:R" {...axis} /><YAxis type="number" dataKey="pnl" name="PnL" {...axis} /><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} /><Scatter data={data} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Scatter></ScatterChart>;
+    return <ScatterChart margin={margin}><CartesianGrid stroke={GRID} /><XAxis type="number" dataKey="rr" name="R:R" {...axis} /><YAxis type="number" dataKey="pnl" name="PnL" {...axis} tickFormatter={axisMoney} /><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} formatter={(v, name) => (name === 'PnL' ? money(v) : v)} /><Scatter data={data} isAnimationActive={false}>{data.map((d, i) => <Cell key={i} fill={d.pnl >= 0 ? BLUE : RED} />)}</Scatter></ScatterChart>;
   };
   return <div className="nb-tt__chart"><ResponsiveContainer width="100%" height={190}>{chart()}</ResponsiveContainer></div>;
 }

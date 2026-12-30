@@ -1,5 +1,8 @@
 import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { useMemo } from 'react';
+import type { TFunction } from 'i18next';
+import { initReactI18next, useTranslation as useBase } from 'react-i18next';
+import { usePrivacy } from '../store/privacyStore';
 import { shellEs, shellEn } from './locales/shell';
 import { marketingEs, marketingEn } from './locales/marketing';
 
@@ -44,6 +47,7 @@ const es = {
       syncHour: 'Sincronizado hace {{n}} h',
       syncDay: 'Sincronizado hace {{n}} d',
     },
+    privacy: { hide: 'Ocultar el dinero', show: 'Mostrar el dinero', covered: 'Tarjeta oculta', tap: 'Toca para verla' },
     topbar: {
       searchTitle: 'Buscar (Cmd+K)', searchAria: 'Buscar',
       filters: 'Filtros', dates: 'Fechas',
@@ -88,6 +92,7 @@ const en = {
       syncHour: 'Synced {{n}} h ago',
       syncDay: 'Synced {{n}} d ago',
     },
+    privacy: { hide: 'Hide money', show: 'Show money', covered: 'Card hidden', tap: 'Tap to see it' },
     topbar: {
       searchTitle: 'Search (Cmd+K)', searchAria: 'Search',
       filters: 'Filters', dates: 'Dates',
@@ -129,4 +134,14 @@ if (!i18n.isInitialized) {
 }
 
 export default i18n;
-export { useTranslation } from 'react-i18next';
+
+/** Every component that writes text uses this hook, so it is also what redraws
+ *  the amounts when "Hide PnL" changes: `t` becomes a new function and every
+ *  sentence memoised with it is built again. */
+export function useTranslation() {
+  const { t, i18n: instance } = useBase();
+  const hidden = usePrivacy(s => s.hidden);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fresh = useMemo(() => t.bind(null) as TFunction, [t, hidden]);
+  return { t: fresh, i18n: instance };
+}

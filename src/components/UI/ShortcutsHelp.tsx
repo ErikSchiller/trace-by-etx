@@ -12,6 +12,7 @@ export function ShortcutsHelp({ open, onClose }: { open: boolean; onClose: () =>
     <Modal open={open} onClose={onClose} label={t('sc.title')} width={440}>
       <ModalHead title={t('sc.title')} onClose={onClose} closeLabel={t('lbl.close')} />
       {SHORTCUTS.map(([k, id]) => line(`${modKey} ${k}`, id))}
+      {line('P', 'hide')}
       {line('Esc', 'esc')}
       {line('?', 'help')}
     </Modal>

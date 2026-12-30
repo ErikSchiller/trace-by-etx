@@ -2,6 +2,7 @@ import {
   Suspense, createContext, useContext, useEffect, useLayoutEffect, useRef, useState,
   type CSSProperties, type ElementType, type ReactNode, type HTMLAttributes,
 } from 'react';
+import { usePrivacy } from '../../store/privacyStore';
 
 /* ─────────────────────────────────────────────────────────────────────────
    Noche motion primitives.
@@ -138,6 +139,7 @@ export function CountUp({ value, format, index = 0, duration = COUNT_MS, classNa
   const raf = useRef<number | undefined>(undefined);
   const settled = useRef(false);                // has reached a value at least once (StrictMode-safe)
   const fromZero = useEntryAnimation();
+  const hidden = usePrivacy(s => s.hidden);
   const fmt = useRef(format);
   fmt.current = format;
 
@@ -169,10 +171,10 @@ export function CountUp({ value, format, index = 0, duration = COUNT_MS, classNa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  // Re-render with a new formatter (e.g. currency change) without animating.
+  // Re-render with a new formatter (currency change, amounts hidden) without animating.
   useEffect(() => {
     if (ref.current && shown.current === value) ref.current.textContent = format(value);
-  }, [format, value]);
+  }, [format, value, hidden]);
 
   return <span ref={ref} className={className} style={style} title={title} />;
 }

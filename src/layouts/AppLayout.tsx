@@ -28,6 +28,8 @@ import { useFilterStore, activeFilterCount } from '../store/filterStore';
 import { useDateRangeStore } from '../store/dateRangeStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useTranslation } from '../i18n/i18n';
+import { usePrivacy } from '../store/privacyStore';
+import { PayoutWatcher } from '../pages/PropFirms/payout';
 import { useLook } from '../looks/useLook';
 import { LookTrialBar, LookWindow } from '../looks/LookPicker';
 
@@ -156,6 +158,7 @@ export function AppLayout() {
       if (isTyping(e.target)) return;
       if (e.key === '?') { e.preventDefault(); setHelpOpen(h => !h); return; }
       const mod = e.ctrlKey || e.metaKey;
+      if (!mod && !e.altKey && !e.repeat && e.key.toLowerCase() === 'p' && (e.target as HTMLElement | null)?.tagName !== 'SELECT') { e.preventDefault(); usePrivacy.getState().toggle(); return; }
       if (!mod) return;
       const map: Record<string, string> = { '1': '/dashboard', '2': '/journal', '3': '/trades', '4': '/notebook' };
       if (e.key.toLowerCase() === 'n') {
@@ -212,6 +215,7 @@ export function AppLayout() {
       <WeeklyRecapModal open={recapOpen} onClose={() => setRecapOpen(false)} />
       <PnLCardModal open={pnlOpen} trade={pnlTrade} initialOpts={pnlInitial as unknown as Partial<import('../components/PnLCard').CardOpts> | undefined} onClose={() => setPnlOpen(false)} />
       <CommandPalette />
+      <PayoutWatcher />
       <LookWindow />
       <LookTrialBar />
       <AiWaitlistModal open={aiOpen} onClose={() => setAiOpen(false)} defaultEmail={user?.email} />

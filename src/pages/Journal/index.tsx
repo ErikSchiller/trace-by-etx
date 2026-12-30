@@ -14,7 +14,7 @@ import { Btn, Card, EmptyState } from '../../components/noche/ui';
 import { CountUp, Reveal } from '../../components/noche/motion';
 import { Icon } from '../../components/noche/icons';
 import { TradeLine } from '../../components/noche/trade';
-import { fmtMoney } from '../Dashboard/format';
+import { fmtMoney, fmtMoneyRaw } from '../Dashboard/format';
 import '../diary.css';
 
 const isKey = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -54,7 +54,7 @@ export function Journal() {
   const nextDay = activeDays.findLast(d => d > date);
 
   const buildHeader = () => `<p><strong>${t('jour.head', { date: shortDate(date) })}</strong></p>`
-    + `<p>${t('jour.headPnl', { v: money(pnl) })}</p><p>${t('jour.headTrades', { n: dayTrades.length, w: win, l: lose })}</p>`
+    + `<p>${t('jour.headPnl', { v: fmtMoneyRaw(pnl, sym) })}</p><p>${t('jour.headTrades', { n: dayTrades.length, w: win, l: lose })}</p>`
     + `<p><br></p><p>${t('jour.headRefl').trim()}&nbsp;</p>`;
   const create = (content: string) => {
     const n = addNote(ensureDiarioFolder().id, t('jour.noteTitle', { date: shortDate(date) }), content, date);

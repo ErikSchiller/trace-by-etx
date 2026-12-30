@@ -5,6 +5,7 @@ import { errorLabel, sessionLabel, shortDate } from '../../i18n/labels';
 import { useTradeStore, useUserTrades, type Trade } from '../../store/tradeStore';
 import { useUserAccounts, getActiveAccounts } from '../../store/propFirmStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { fmtExact } from '../../pages/Dashboard/format';
 import { useToast } from '../UI/ToastProvider';
 import { ConfirmDialog } from '../UI/ConfirmDialog';
 import { ImageLightbox } from '../UI/ImageLightbox';
@@ -45,7 +46,7 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
   const used = new Set(group.length ? group.map(m => m.accountId) : [trade.accountId]);
   const copyTargets = getActiveAccounts(accounts).filter(a => !used.has(a.id));
   const direct = trade.inputMode === 'direct';
-  const money = (n: number) => `${sym}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const money = (n: number) => fmtExact(n, sym);
   const signed = (n: number) => `${n >= 0 ? '+' : '-'}${money(n)}`;
 
   const doDelete = () => {

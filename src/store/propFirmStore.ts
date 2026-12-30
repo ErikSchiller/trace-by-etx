@@ -1,4 +1,4 @@
-import { localDateKey } from '../utils/dates';
+import { localDateKey, shiftDateKey } from '../utils/dates';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { nanoid } from 'nanoid';
@@ -39,6 +39,20 @@ export interface Payout {
   notes?: string;
 }
 
+/** What the user's firm asks for before a payout, as written by the user.
+ *  Every field is optional: a missing one is simply not checked. */
+export interface PayoutRules {
+  minWinningDays?: number;
+  minWinningDayProfit?: number;  // a day only counts as winning if it made at least this
+  minTradingDays?: number;
+  consistencyPct?: number;       // most the best day can be of the cycle's profit
+  minCycleProfit?: number;
+  minProfitToKeep?: number;      // cushion that has to stay in the account
+  minPayout?: number;
+  maxPayout?: number;
+  maxPctOfProfit?: number;
+}
+
 export interface PropFirmAccount {
   id: string;
   userId: string;
@@ -66,6 +80,7 @@ export interface PropFirmAccount {
 
   // Income
   payouts: Payout[];
+  payoutRules?: PayoutRules;
 
   // Phase lifecycle (eval → funded). The account's live PnL comes from the current phase.
   phases: AccountPhase[];
@@ -475,6 +490,97 @@ export function computeAccountStatus(a: PropFirmAccount, linkedTrades: MiniTrade
   }
 
   return { pnl, progressPct, targetReached, ddFloor, ddBuffer, ddBufferPct, ddDanger, consistencyRisk, tradeCount: linkedTrades.length };
+}
+
+/* ============ Payout readiness (funded accounts) ============ */
+
+export type PayoutReqKind = 'fundedDate' | 'profit' | 'winningDays' | 'tradingDays' | 'consistency' | 'cycleProfit' | 'minPayout';
+export interface PayoutRequirement {
+  kind: PayoutReqKind;
+  /** null when it cannot be measured yet (no profit to take a share of, no funding date). */
+  have: number | null;
+  need: number;
+  /** Days or dollars still to go. For consistency, the extra profit that makes the best day fit. */
+  missing: number;
+  met: boolean;
+}
+export interface PayoutStatus {
+  state: 'no_rules' | 'not_yet' | 'ready';
+  /** Estimated gross payout available today. */
+  amount: number;
+  cycleStart?: string;
+  cycleProfit: number;
+  /** Profit still in the account: funded PnL minus the gross payouts of that phase. */
+  profitLeft: number;
+  requirements: PayoutRequirement[];
+  /** Unmet requirements, the most important first. */
+  pending: PayoutRequirement[];
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** First day of the current funded phase, or undefined if the account does not say it. */
+export function fundedSince(a: PropFirmAccount): string | undefined {
+  const phase = currentPhase(a);
+  const start = phase?.type === 'funded' ? phase.startDate : undefined;
+  // Old accounts have one phase from the purchase day on: the funding date is the later, real one.
+  return [a.fundedDate, start].filter((d): d is string => !!d).sort().pop();
+}
+
+/**
+ * Can this funded account ask for a payout today, and if not, what is missing?
+ * It only checks the rules the user wrote. Returns null for any other account.
+ */
+export function computePayoutStatus(a: PropFirmAccount, trades: Pick<Trade, 'pnl' | 'date' | 'accountId' | 'accountPhaseId'>[], today: string): PayoutStatus | null {
+  if (a.phase !== 'funded') return null;
+  const rules = a.payoutRules ?? {};
+  const rule = (k: keyof PayoutRules) => { const v = rules[k]; return typeof v === 'number' && v > 0 ? v : undefined; };
+  const none = { amount: 0, cycleProfit: 0, profitLeft: 0, requirements: [], pending: [] };
+  if (!(Object.keys(rules) as (keyof PayoutRules)[]).some(k => rule(k) !== undefined)) return { state: 'no_rules', ...none };
+
+  const start = fundedSince(a);
+  if (!start) {
+    const req: PayoutRequirement = { kind: 'fundedDate', have: null, need: 0, missing: 0, met: false };
+    return { state: 'not_yet', ...none, requirements: [req], pending: [req] };
+  }
+
+  const phaseTrades = trades.filter(t => t.accountId === a.id && effectivePhaseId(t, a) === a.currentPhaseId && t.date >= start && t.date <= today);
+  const paid = a.payouts.filter(p => p.date >= start);
+  const lastPayout = paid.map(p => p.date).sort().pop();
+  const cycleStart = lastPayout ? shiftDateKey(lastPayout, 1) : start;
+
+  // The day's result decides, not each trade: two wins and a bigger loss are a losing day.
+  const byDay = new Map<string, number>();
+  for (const t of phaseTrades) if (t.date >= cycleStart) byDay.set(t.date, (byDay.get(t.date) ?? 0) + t.pnl);
+  const days = [...byDay.values()].map(cents);
+  const cycleProfit = cents(days.reduce((s, d) => s + d, 0));
+  const bestDay = Math.max(0, ...days);
+  const profitLeft = cents(phaseTrades.reduce((s, t) => s + t.pnl, 0) - paid.reduce((s, p) => s + p.grossAmount, 0));
+
+  const keep = rule('minProfitToKeep') ?? 0, pct = rule('maxPctOfProfit'), minPayout = rule('minPayout');
+  const amount = cents(Math.max(0, Math.min(profitLeft - keep, pct ? profitLeft * pct / 100 : Infinity, rule('maxPayout') ?? Infinity)));
+
+  const requirements: PayoutRequirement[] = [];
+  const atLeast = (kind: PayoutReqKind, have: number, need: number) => requirements.push({ kind, have, need, missing: cents(Math.max(0, need - have)), met: have >= need });
+  requirements.push({ kind: 'profit', have: profitLeft, need: keep, missing: cents(Math.max(0, keep - profitLeft)), met: profitLeft > keep });
+  const winDays = rule('minWinningDays'), tradingDays = rule('minTradingDays'), share = rule('consistencyPct'), minCycle = rule('minCycleProfit');
+  if (winDays) atLeast('winningDays', days.filter(d => d > 0 && d >= (rule('minWinningDayProfit') ?? 0)).length, winDays);
+  if (tradingDays) atLeast('tradingDays', days.length, tradingDays);
+  if (share) {
+    const missing = cents(Math.max(0, bestDay / (share / 100) - cycleProfit));
+    requirements.push({ kind: 'consistency', have: cycleProfit > 0 ? (bestDay / cycleProfit) * 100 : null, need: share, missing, met: cycleProfit > 0 && missing === 0 });
+  }
+  if (minCycle) atLeast('cycleProfit', cycleProfit, minCycle);
+  if (minPayout) {
+    const profitFor = Math.max(minPayout + keep, pct ? minPayout / (pct / 100) : 0);
+    requirements.push({ kind: 'minPayout', have: amount, need: minPayout, missing: cents(Math.max(0, profitFor - profitLeft)), met: amount >= minPayout });
+  }
+
+  // An account in loss comes first; a cushion that is not full yet comes after the days and the consistency.
+  const last = profitLeft <= 0 ? [] : requirements.splice(0, 1);
+  requirements.push(...last);
+  const pending = requirements.filter(r => !r.met);
+  return { state: pending.length || amount <= 0 ? 'not_yet' : 'ready', amount, cycleStart, cycleProfit, profitLeft, requirements, pending };
 }
 
 /** Build user-facing alerts for active accounts given their linked trades. */

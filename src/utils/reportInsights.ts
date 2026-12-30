@@ -2,6 +2,8 @@ import type { TFunction } from 'i18next';
 import i18n from '../i18n/i18n';
 import { errorLabel, sessionLabel, weekdayName } from '../i18n/labels';
 import type { Trade } from '../store/tradeStore';
+import { maskMoney } from '../store/privacyStore';
+import { fmtMoney } from '../pages/Dashboard/format';
 import { useTradeStore } from '../store/tradeStore';
 import { type PropFirmAccount, getActiveAccounts, computeAccountStatus, effectivePhaseId, getTotalInvested, getNetPnL } from '../store/propFirmStore';
 
@@ -181,7 +183,7 @@ function propFirmInsights(t: TFunction, accounts: PropFirmAccount[]): Insight[] 
   if (invested > 0) {
     const roi = (netPnl / invested) * 100;
     if (roi > 200) out.push({ id: 'pf-roi', category: 'prop_firm', severity: 'positive',
-      title: t('ins.a.roi', { n: roi.toFixed(0) }), description: t('ins.a.roiText', { m: `$${Math.round(invested).toLocaleString('en-US')}` }),
+      title: t('ins.a.roi', { n: roi.toFixed(0) }), description: t('ins.a.roiText', { m: maskMoney(`$${Math.round(invested).toLocaleString('en-US')}`) }),
       impact: 55, actionLabel: t('ins.a.go.prop'), actionTab: 'propfirms' });
   }
   return out;
@@ -192,7 +194,7 @@ function propFirmInsights(t: TFunction, accounts: PropFirmAccount[]): Insight[] 
  * impact (warnings weighted 1.5x). Use `pickTopInsights` for a varied top-N.
  */
 export function generateInsights(t: TFunction, trades: Trade[], accounts: PropFirmAccount[], sym = '$'): Insight[] {
-  const money: Money = n => `${n >= 0 ? '+' : '-'}${sym}${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+  const money: Money = n => fmtMoney(n, sym);
   const all = [
     ...winRateInsights(t, trades), ...sessionInsights(t, trades), ...setupInsights(t, trades, money),
     ...timingInsights(t, trades, money), ...consistencyInsights(t, trades), ...streakInsights(t, trades),

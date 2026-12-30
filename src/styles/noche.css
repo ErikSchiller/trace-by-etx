@@ -453,3 +453,14 @@ kbd { padding: 5px 10px; border-radius: 9px; background: var(--glass-inner); col
 .n-crash details { max-width: min(680px, 100%); margin-top: 24px; text-align: left; } .n-crash summary { cursor: pointer; color: var(--mut); text-align: center; }
 .n-crash pre { margin-top: 12px; padding: 16px; border-radius: 16px; background: rgb(var(--tint) / .08); color: var(--red-text); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 899px) { .n-cookies { left: 16px; bottom: calc(var(--float-bottom) + 0px); } }
+
+/* ── Money hidden: PnL cards stay covered until a tap ── */
+.n-cover { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; border: 0; border-radius: inherit; background: var(--photo); color: var(--on-photo, #f2f6ff); font: normal 500 14px/1.4 var(--font); text-align: center; cursor: pointer; }
+.pcm-card[data-covered] > div { opacity: 0; }
+.n-eye[aria-pressed='true'] { background-image: linear-gradient(rgb(79 143 255 / .3), rgb(79 143 255 / .3)); }
+.n-cal__val { flex-wrap: wrap; row-gap: 0; }
+.n-cal__val b { white-space: nowrap; }
+@media (min-width: 900px) { .n-cal__val b { line-height: 1.2; } }
+/* Narrow phones: the plus is enough, so the eye fits too. */
+@media (max-width: 389px) { .n-top__right > .n-btn:last-child { width: 44px; padding: 0; } .n-top__right > .n-btn:last-child span { display: none; } }
+.n-cal__sum b { white-space: nowrap; }

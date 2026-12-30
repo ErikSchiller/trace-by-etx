@@ -20,7 +20,7 @@ import './insight.css';
 
 /** What is behind a chart element: numbers, patterns, advice, trades, actions. */
 export function InsightBody({ context, trades, onClose }: { context: InsightContext; trades: Trade[]; onClose?: () => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const accounts = useUserAccounts();
   const sym = useSettingsStore(s => s.currencySymbol);
   const setFilters = useFilterStore(s => s.setFilters);
@@ -30,8 +30,7 @@ export function InsightBody({ context, trades, onClose }: { context: InsightCont
   const ref = useRef<HTMLDivElement>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => getInsightsForContext(t, context, trades, accounts, sym), [context, trades, accounts, sym, i18n.language]);
+  const data = useMemo(() => getInsightsForContext(t, context, trades, accounts, sym), [context, trades, accounts, sym, t]);
 
   const leave = (to: string) => { close(); navigate(to); };
   const seeAll = () => { if (data.filter) setFilters(data.filter); leave('/trades'); };

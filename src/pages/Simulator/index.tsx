@@ -7,10 +7,12 @@ import { ProLock } from '../../components/UI/ProLock';
 import { Btn, Card, CardHeader, EmptyState, Input, Ring, Select } from '../../components/noche/ui';
 import { CountUp, useEntryAnimation } from '../../components/noche/motion';
 import { Icon } from '../../components/noche/icons';
+import { maskSize } from '../../store/privacyStore';
+import { plain } from '../PropFirms/shared';
 import './simulator.css';
 
 const RUNS = 1000;
-const usd = (n: number) => `$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+const usd = (n: number) => plain(Math.abs(n));
 
 export default function Simulator() {
   const { t } = useTranslation();
@@ -96,7 +98,7 @@ export default function Simulator() {
           </Card>
           <Card as="section" index={2} aria-label={t('sim.rules')}>
             <CardHeader title={t('sim.rules')} />
-            <div className="sim-firm"><Select label={t('sim.firm')} value={presetKey} onChange={e => applyPreset(e.target.value)}>{Object.entries(PROP_FIRM_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.name}</option>)}</Select></div>
+            <div className="sim-firm"><Select label={t('sim.firm')} value={presetKey} onChange={e => applyPreset(e.target.value)}>{Object.entries(PROP_FIRM_PRESETS).map(([k, p]) => <option key={k} value={k}>{maskSize(p.name)}</option>)}</Select></div>
             <div className="sim-two">
               {num(t('sim.target'), profitTarget, setProfitTarget)}
               {num(t('sim.dd'), maxDrawdown, setMaxDrawdown)}

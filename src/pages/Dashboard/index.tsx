@@ -7,6 +7,7 @@ import {
   getAvgWin, getAvgLoss, getEquityCurve, getRecentTrades, type Trade,
 } from '../../store/tradeStore';
 import { useDateRangeStore, COMPARE_LABEL } from '../../store/dateRangeStore';
+import { maskMoney } from '../../store/privacyStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { usePlan } from '../../hooks/usePlan';
 import { PLANS } from '../../config/plans';
@@ -80,7 +81,7 @@ export function Dashboard() {
   const returnText = `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(1)}%`;
 
   const todayPnl = getDailyPnL(trades, localDateKey());
-  const limitText = `${currencySymbol}${dailyLossLimit}`;
+  const limitText = maskMoney(`${currencySymbol}${dailyLossLimit}`);
   const lossAlert: LossAlert | null =
     todayPnl <= -dailyLossLimit ? { severity: 'over', text: t('dash.lossOver', { limit: limitText }) }
     : todayPnl <= -(dailyLossLimit * 0.8) && todayPnl < 0 ? { severity: 'near', text: t('dash.lossNear', { pnl: money(todayPnl), limit: limitText }) }
@@ -197,7 +198,7 @@ function Balance({ trades, balance, pnl, returnText, currencySymbol }: { trades:
   return (
     <Card span={4} index={12} as="section" aria-label={t('dash.balance.title')} className="dash-col">
       <CardHeader title={t('dash.balance.title')} />
-      <p className="n-big" style={{ fontSize: 34, marginTop: 12 }}><CountUp value={balance} format={n => `${currencySymbol}${Math.round(n).toLocaleString('en-US')}`} index={12} /></p>
+      <p className="n-big" style={{ fontSize: 34, marginTop: 12 }}><CountUp value={balance} format={n => maskMoney(`${currencySymbol}${Math.round(n).toLocaleString('en-US')}`)} index={12} /></p>
       <p className={pnl >= 0 ? 'n-pos' : 'n-neg'}>{fmtMoney(pnl, currencySymbol)} · {returnText}</p>
       {curve.length >= 2 && <div style={{ marginTop: 'auto', paddingTop: 14 }}><LineChart data={curve.map(p => ({ value: p.cumPnl }))} height={104} showGrid={false} showPeak={false} /></div>}
     </Card>

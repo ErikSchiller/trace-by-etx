@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { usePrivacy } from '../../store/privacyStore';
 import { createPortal } from 'react-dom';
 import { nanoid } from 'nanoid';
 import { Icon } from '../noche/icons';
@@ -17,6 +18,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts(arr => [...arr, { id, kind: t.kind, title: t.title ?? t.text ?? '', description: t.description }].slice(-MAX));
     setTimeout(() => setToasts(arr => arr.filter(x => x.id !== id)), LIFE);
   }, []);
+  // A message on screen may carry an amount: hiding the PnL clears it.
+  useEffect(() => usePrivacy.subscribe(s => { if (s.hidden) setToasts([]); }), []);
   return (
     <Ctx.Provider value={{ push }}>
       {children}

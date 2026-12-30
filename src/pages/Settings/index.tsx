@@ -5,6 +5,8 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore, type Currency, type Settings as SettingsShape, TIMEZONES } from '../../store/settingsStore';
 import { useTradeStore, useUserTrades } from '../../store/tradeStore';
 import { useNotebookStore } from '../../store/notebookStore';
+import { useUserAccounts } from '../../store/propFirmStore';
+import { moneyHidden } from '../../store/privacyStore';
 import { useUpgradeModal } from '../../store/upgradeModalStore';
 import { usePlan } from '../../hooks/usePlan';
 import { useToast } from '../../components/UI/ToastProvider';
@@ -66,6 +68,7 @@ export default function Settings() {
   const clearTrades = useTradeStore(s => s.clearAll);
   const clearNotes = useNotebookStore(s => s.clearAll);
   const allNotes = useNotebookStore(s => s.notes);
+  const accounts = useUserAccounts();
   const { push } = useToast();
   const openUpgrade = useUpgradeModal(s => s.open);
   const { isPro, features, plan } = usePlan();
@@ -224,7 +227,7 @@ export default function Settings() {
     data: () => (
       <ProLock feature={t('settings.data')} description={t('set.sub.data')}>
         {row('csv', <Btn variant="ghost" size="sm" onClick={() => { exportToCSV(trades); push({ kind: 'success', text: t('set.csvOk') }); }}>{t('set.dlCsv')}</Btn>)}
-        {row('json', <Btn variant="ghost" size="sm" onClick={() => { exportToJSON({ trades, notes: allNotes, settings: { ...st } }); push({ kind: 'success', text: t('set.jsonOk') }); }}>{t('set.dlJson')}</Btn>)}
+        {row('json', <Btn variant="ghost" size="sm" onClick={() => { exportToJSON({ trades, notes: allNotes, settings: { ...st, hideMoney: moneyHidden() }, propFirmAccounts: accounts }); push({ kind: 'success', text: t('set.jsonOk') }); }}>{t('set.dlJson')}</Btn>)}
         {row('imp', <button type="button" className="n-link" onClick={() => { downloadCsvTemplate(); push({ kind: 'success', text: t('brk.tplOk') }); }}>{t('brk.tpl')}</button>)}
         <CsvImport />
       </ProLock>

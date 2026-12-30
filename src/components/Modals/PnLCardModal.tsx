@@ -10,6 +10,8 @@ import { useUserNotes } from '../../store/notebookStore';
 import { useTranslation } from '../../i18n/i18n';
 import { useToast } from '../UI/ToastProvider';
 import { Toggle } from '../UI/Toggle';
+import { Icon } from '../noche/icons';
+import { usePrivacy } from '../../store/privacyStore';
 import { Btn, Input, Modal, ModalHead, Segmented } from '../noche/ui';
 import './dialogs.css';
 import { celebrate } from '../../utils/celebrate';
@@ -35,6 +37,11 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
   const { push } = useToast();
 
   const [opts, setOpts] = useState<CardOpts>(() => defaultOpts({ variant: isCurrentVariant(settings.cardDefaultVariant) ? settings.cardDefaultVariant : 'radar', format: settings.cardDefaultFormat, ...initialOpts }));
+  const hidden = usePrivacy(s => s.hidden);
+  const [seen, setSeen] = useState(false);
+  /** With the money hidden, the card is shown only after a tap. The image itself is never masked. */
+  if (seen && !(open && hidden)) setSeen(false);
+  const covered = hidden && !seen;
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -141,13 +148,16 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
       <ModalHead title={t('pc.title')} onClose={onClose} closeLabel={t('lbl.close')} />
       <div className="n-modal__body pcm-body">
         <div className="pcm-prev" data-format={opts.format}>
-          <div className="pcm-card"><div><PnLCard ref={cardRef} data={data} opts={renderOpts} /></div></div>
+          <div className="pcm-card" data-covered={covered || undefined}>
+            <div aria-hidden={covered || undefined}><PnLCard ref={cardRef} data={data} opts={renderOpts} /></div>
+            {covered && <button type="button" className="n-cover" onClick={() => setSeen(true)}><Icon name="eyeOff" size={28} /><b>{t('privacy.covered')}</b><span>{t('privacy.tap')}</span></button>}
+          </div>
           <p className="n-mut-card n-small">{t('pc.preview')}</p>
         </div>
         <div className="pcm-ctl">
           <Segmented inner aria-label={t('pc.format')} value={opts.format} onChange={v => set({ format: v })} options={[{ value: 'square', label: t('pc.square') }, { value: 'vertical', label: t('pc.vertical') }]} />
           <div role="group" aria-label={t('pc.design')} className="pcm-vars" data-format={vertical ? 'vertical' : 'square'}>
-            {VARIANTS.map(v => <button key={v.id} type="button" aria-pressed={opts.variant === v.id} onClick={() => set({ variant: v.id })}><span aria-hidden="true"><i><PnLCard data={data} opts={{ ...opts, variant: v.id }} /></i></span>{v.name}</button>)}
+            {VARIANTS.map(v => <button key={v.id} type="button" aria-pressed={opts.variant === v.id} onClick={() => set({ variant: v.id })}><span aria-hidden="true">{covered ? <span className="n-cover"><Icon name="eyeOff" /></span> : <i><PnLCard data={data} opts={{ ...opts, variant: v.id }} /></i>}</span>{v.name}</button>)}
           </div>
           <div role="group" aria-label={t('pc.show')}>
             {toggles.map(([label, on, fn]) => <div key={label} className="pcm-tg"><span>{label}</span><Toggle aria-label={label} checked={on} onChange={fn} /></div>)}

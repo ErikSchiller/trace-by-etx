@@ -6,6 +6,8 @@ import { formatDate } from '../../utils/formatIntl';
 import { useInsightPanel } from '../../store/insightPanelStore';
 import { useTranslation } from '../../i18n/i18n';
 import { Card, EmptyState, Segmented } from '../noche/ui';
+import { fmtMoney } from '../../pages/Dashboard/format';
+import { maskMoney } from '../../store/privacyStore';
 import { CountUp, useEntryAnimation } from '../noche/motion';
 import { Icon } from '../noche/icons';
 import '../../pages/Dashboard/dashboard.css'; // Reports shows this panel too
@@ -29,8 +31,8 @@ function buildCurve(trades: Trade[], lookback: number | null): Pt[] {
 function compactMoney(n: number, sym: string): string {
   const s = n < 0 ? '-' : '';
   const a = Math.abs(n);
-  if (a >= 1000) return `${s}${sym}${(a / 1000).toFixed(a >= 10000 || a % 1000 === 0 ? 0 : 1)}K`;
-  return `${s}${sym}${Math.round(a)}`;
+  if (a >= 1000) return maskMoney(`${s}${sym}${(a / 1000).toFixed(a >= 10000 || a % 1000 === 0 ? 0 : 1)}K`);
+  return maskMoney(`${s}${sym}${Math.round(a)}`);
 }
 
 export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index, span = 8, startComparing = false }: { span?: 8 | 12; startComparing?: boolean; trades: Trade[]; prevTrades?: Trade[] | null; currencySymbol: string; index: number }) {
@@ -55,7 +57,7 @@ export function EquityCurvePanel({ trades, prevTrades, currencySymbol, index, sp
   const deltaPct = prevTotal && prevTotal !== 0 ? ((total - prevTotal) / Math.abs(prevTotal)) * 100 : null;
   const lineColor = total >= 0 ? 'var(--blue)' : 'var(--red)';
   const canCompare = !!(prevTrades && prevTrades.length);
-  const money = (n: number) => `${n >= 0 ? '+' : '-'}${currencySymbol}${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+  const money = (n: number) => fmtMoney(n, currencySymbol);
   const hasCurve = data.length >= 2;
 
   // Page entrance only: the line draws itself, then its area fades in.
