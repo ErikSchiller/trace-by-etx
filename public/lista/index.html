@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRACE: el journal para cuentas de fondeo</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:title" content="Descubre qué trades te cuestan la cuenta">
+<meta property="og:description" content="El journal de trading en español para cuentas de fondeo. Sale pronto.">
+<meta property="og:image" content="https://trace-by-etx.vercel.app/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="TRACE es el journal de trading en español para cuentas de fondeo. Deja tu email y entra el día del lanzamiento.">
+<meta name="theme-color" content="#05070d">
+<link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Onest;src:url(/fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Syne;src:url(/fonts/syne.woff2) format("woff2");font-weight:700 800;font-display:swap}
+:root{--ink:#f4f7fd;--mut:#b9c5dc;--gmut:#aab6ce;--blue:#4f8fff;--pos:#7dacff;--red:#ef4444;--neg:#ff8585;--inner:rgba(150,180,255,.09);--line:rgba(160,190,255,.15);--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:#0a1430}
+body{margin:0;color-scheme:dark;color:var(--ink);font:400 17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2{font-weight:500;letter-spacing:-.04em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,74px)}h2{font-size:clamp(32px,4.2vw,54px)}h3{font-size:19px;font-weight:600;letter-spacing:-.015em}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.w{width:100%;max-width:1160px;margin:0 auto;padding:0 max(20px,3vw)}
+.mut{color:var(--mut)}.s{font-size:15px}
+.lead{font-size:clamp(17px,1.5vw,20px);color:var(--mut);max-width:33em;margin-top:18px;text-wrap:pretty}
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0a1430}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translate(19%,15%) scale(1.42)}
+.scene i{position:absolute;inset:0;background:#030610;opacity:0}
+.logo{display:inline-flex;align-items:flex-end;gap:.12em;font:800 24px/1 Syne,sans-serif;letter-spacing:.08em}
+.logo svg{width:.78em;height:1.2em;overflow:visible}
+header{padding:24px 0}
+#top{min-height:calc(100svh - 77px);padding:clamp(20px,9vh,100px) 0 60px}
+.box{max-width:620px}
+form{margin-top:28px;max-width:520px}
+.f{display:flex;gap:6px;padding:6px;border-radius:99px;background:rgba(11,17,34,.72);box-shadow:inset 0 0 0 1px rgba(190,212,255,.32)}
+.f:focus-within{box-shadow:inset 0 0 0 2px var(--blue)}
+.f[data-bad]{box-shadow:inset 0 0 0 2px var(--red)}
+input{flex:1;height:52px;border:0;background:none;color:var(--ink);font:400 17px Onest,sans-serif;padding:0 8px 0 20px;outline:0}
+input::placeholder{color:#8f9cb8}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:99px;background:var(--blue);color:#04112b;font:600 17px Onest,sans-serif;white-space:nowrap;cursor:pointer;text-decoration:none;transition:transform .3s var(--ease),filter .3s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px}.btn:disabled{opacity:.7;cursor:progress}
+.err{color:var(--neg);font-size:15px;margin-top:10px;font-weight:500}
+.legal{font-size:14px;line-height:1.5;color:var(--mut);margin-top:14px}
+.g{background:rgba(11,17,34,.72);border-radius:26px;padding:28px;box-shadow:inset 0 1px 0 rgba(190,212,255,.17),0 24px 60px -20px rgba(0,4,20,.6)}
+.done{margin-top:28px;max-width:520px}.done p{margin-top:8px;color:var(--gmut)}.done b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.lnk{border:0;background:none;padding:0;min-height:44px;color:var(--pos);font:600 15px Onest,sans-serif;cursor:pointer}
+section{padding:clamp(80px,11vw,130px) 0;position:relative}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(34px,6vw,64px);align-items:center}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;height:236px}
+.week button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:0;border:0;border-radius:15px;background:none;color:var(--gmut);font:500 15px/1.4 Onest,sans-serif;cursor:pointer}
+.week b{font-weight:600;color:var(--pos);white-space:nowrap}.week i{width:100%;border-radius:14px;background:rgba(79,143,255,.38);transition:background .3s}
+.week .neg b{color:var(--neg)}.week .neg i{background:rgba(239,68,68,.45)}
+.week [aria-pressed=true]{color:var(--ink)}.week [aria-pressed=true] i{background:var(--blue)}.week .neg[aria-pressed=true] i{background:var(--red)}
+.why{margin-top:20px;padding:18px 20px;border-radius:18px;background:var(--inner);min-height:142px}
+.why div{display:flex;justify-content:space-between;gap:12px;font-weight:600}.why p{margin-top:6px;color:var(--gmut)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:44px}
+.steps li{border-top:2px solid rgba(160,190,255,.3);padding-top:18px;position:relative}
+.steps li::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:#0a1430;border:3px solid var(--ink)}
+.steps li:last-child::before{background:var(--blue)}
+.steps time{color:var(--pos);font-weight:600;font-size:15px}.steps h3{margin-top:4px}.steps p{color:var(--mut);font-size:16px;margin-top:4px}
+details{border-top:1px solid var(--line)}details:first-of-type{border:0}
+summary{min-height:44px;padding:18px 0;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--pos);font-size:22px;line-height:1.2}details[open] summary::after{content:"–"}
+details p{color:var(--gmut);padding-bottom:20px;max-width:38em}
+#fin{padding-top:40px;text-align:center}#fin form,#fin .done{margin-inline:auto}#fin .lead{margin-inline:auto}
+footer{padding:28px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer .w{display:flex;flex-wrap:wrap;gap:10px 24px}footer p{flex:1 1 340px}footer a{padding:4px 0}
+#ok{min-height:calc(100svh - 77px)}
+#ok .g{max-width:560px;margin-top:30px}
+@media(max-width:860px){
+ #ok{min-height:calc(100svh - 60px)}
+ .scene img{transform:translateY(34%) scale(1.7)}
+ header{padding:18px 0}.logo{font-size:21px}
+ #top{padding-top:22px;padding-bottom:46svh}
+ form{margin-top:22px}#top .legal{color:var(--ink);text-shadow:0 0 6px #0a1a44,0 0 14px #0a1a44,0 1px 2px #0a1a44}
+ .two,.steps{grid-template-columns:minmax(0,1fr)}.steps{gap:0;border-left:2px solid rgba(160,190,255,.3);margin-left:7px}
+ .steps li{border:0;padding:0 0 28px 24px}.steps li:last-child{padding-bottom:0}.steps li::before{top:6px;left:-8px}
+ .g{padding:20px}.week b{font-size:13px;letter-spacing:-.03em}.week button{font-size:14px}.week{gap:7px}
+}
+@media(max-width:480px){.f{display:grid;border-radius:30px;background:none;box-shadow:none!important;padding:0;gap:10px}input{height:56px;border-radius:99px;background:rgba(11,17,34,.78);box-shadow:inset 0 0 0 1px rgba(190,212,255,.36)}input:focus{box-shadow:inset 0 0 0 2px var(--blue)}.f[data-bad] input{box-shadow:inset 0 0 0 2px var(--red)}.btn{min-height:56px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<div class="scene" aria-hidden="true"><img src="/noche/noche.webp" srcset="/noche/noche-sm.webp 1600w,/noche/noche.webp 2400w" sizes="(max-width:860px) 100vw,150vw" alt="" fetchpriority="high"><i id="veil"></i></div>
+<header><div class="w"><span class="logo" role="img" aria-label="TRACE"><span>TR</span><svg viewBox="0 0 65 100"><polyline points="9,94 32.5,6 56,94" fill="none" stroke="#4f8fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CE</span></span></div></header>
+<main id="home">
+<div id="top"><div class="w"><div class="box">
+<h1>Descubre qué trades te cuestan la cuenta</h1>
+<p class="lead">TRACE es el journal de trading en español para cuentas de fondeo. <span class="date" data-f="Sale el %." data-n="Sale pronto."></span> Deja tu email y serás de los primeros en entrar.</p>
+<div class="slot"></div>
+</div></div></div>
+<section><div class="w two">
+<div><h2>Toca un día y mira por qué salió así</h2><p class="lead">TRACE junta tus operaciones por día, hora y setup, te enseña el patrón que se repite y te propone un cambio concreto para la próxima sesión.</p></div>
+<div class="g"><div class="week" id="week"></div><div class="why" aria-live="polite"><div><span id="dn"></span><span id="dh"></span></div><p id="dt"></p></div><p class="s" style="color:var(--gmut);margin-top:12px">Datos de ejemplo</p></div>
+</div></section>
+<section><div class="w"><h2>Qué te llega hasta el lanzamiento</h2><p class="lead">Un email por semana y el aviso de apertura. Ves cómo se termina TRACE y entras el primer día.</p>
+<ol class="steps">
+<li><time>Al apuntarte</time><h3>Confirmas tu email</h3><p>Un clic y estás en la lista.</p></li>
+<li><time>Cada semana</time><h3>Una función por dentro</h3><p>Cómo se usa, con capturas de la app.</p></li>
+<li><time>Unos días antes</time><h3>Prepara tu primera sesión</h3><p>Qué apuntar para que TRACE te sirva desde el primer día.</p></li>
+<li><time class="date" data-f="%" data-n="El día que abre"></time><h3>Tu acceso</h3><p>El enlace para entrar. Gratis para empezar y sin tarjeta.</p></li>
+</ol></div></section>
+<section><div class="w two" style="align-items:start"><h2>Antes de apuntarte</h2><div class="g" style="padding-block:10px">
+<details open><summary>¿Cuánto cuesta?</summary><p>Hay un plan gratuito para registrar tus operaciones. Los planes de pago añaden funciones y son opcionales. Apuntarte a la lista no te compromete a nada.</p></details>
+<details><summary>¿Sirve para mi prop firm?</summary><p>Sí. Añades la cuenta con su tamaño, objetivo, drawdown y coste, sea de la firma que sea.</p></details>
+<details><summary>¿TRACE me da señales?</summary><p>No. Analiza las operaciones que ya has hecho. No da señales ni asesoramiento financiero.</p></details>
+<details><summary>¿Qué hacéis con mi email?</summary><p>Enviarte las novedades y el aviso de lanzamiento de TRACE. No lo vendemos, y cada email lleva un enlace para darte de baja.</p></details>
+</div></div></section>
+<section id="fin"><div class="w"><h2 class="date" data-f="Nos vemos el %" data-n="Entra el primer día"></h2><p class="lead">Deja tu email y te avisamos en cuanto abra.</p><div class="slot"></div></div></section>
+</main>
+<main id="ok" hidden><div class="w" style="padding-top:clamp(20px,9vh,100px)"><div class="box"><h1 tabindex="-1">Ya estás en la lista</h1><p class="lead">Tu email está confirmado. <span class="date" data-f="El % recibirás el enlace para entrar en TRACE." data-n="Cuando abra TRACE recibirás el enlace para entrar."></span></p>
+<div class="g"><h3>Ve ganando tiempo</h3><p style="color:var(--gmut);margin-top:8px">Apunta tus próximas cinco operaciones con la hora, el setup y cómo estabas al entrar. Con eso podrás estrenar TRACE con datos tuyos.</p></div></div></div></main>
+<footer><div class="w"><p>TRACE no ofrece asesoramiento financiero. Operar conlleva riesgo de pérdida. Solo para mayores de 18 años.</p><a href="/lista/privacidad.html">Privacidad</a><a href="/lista/aviso-legal.html">Aviso legal</a></div></footer>
+<script>
+{
+const DATE=''; // al confirmar la fecha, escribirla aquí: '1 de febrero'. Vacío = no se enseña
+const FROM=new URLSearchParams(location.search).get('de')||'';
+const $=i=>document.getElementById(i), all=s=>document.querySelectorAll(s);
+for(const e of all('.date'))e.textContent=DATE?e.dataset.f.replace('%',DATE):e.dataset.n;
+all('.slot').forEach((s,i)=>{
+ const id='email'+(i+1);
+ s.innerHTML=`<form novalidate><div class="f"><input id="${id}" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="tu@email.com" aria-label="Tu email" aria-describedby="${id}e ${id}l"><button class="btn">Avísame</button></div><input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="err" id="${id}e" role="alert" hidden></p><p class="legal" id="${id}l">Al pulsar «Avísame» aceptas recibir por email las novedades y el lanzamiento de TRACE. Puedes darte de baja cuando quieras. <a href="/lista/privacidad.html">Cómo tratamos tus datos</a>.</p></form>
+<div class="g done" role="status" tabindex="-1" hidden><h3>Te falta un paso: mira tu correo</h3><p>Hemos enviado un enlace a <b></b>. Ábrelo para confirmar. Si no lo ves en un minuto, busca en spam o en promociones.</p><button type="button" class="lnk">Corregir el email</button></div>`;
+ const f=s.querySelector('form'),d=s.querySelector('.done'),n=$(id),go=f.querySelector('button'),e=f.querySelector('.err'),b=f.querySelector('.f');
+ const bad=t=>{e.textContent=t;e.hidden=!t;b.toggleAttribute('data-bad',!!t);n.setAttribute('aria-invalid',!!t)};
+ n.addEventListener('input',()=>bad(''));
+ f.addEventListener('submit',async ev=>{ev.preventDefault();const v=n.value.trim();
+  if(!v){bad('Escribe tu email.');n.focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){bad('Ese email no parece completo. Revísalo.');n.focus();return}
+  go.disabled=true;go.textContent='Enviando…';let res;
+  try{res=await fetch('/api/lista',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:v,de:FROM,web:f.elements.web.value})})}catch{}
+  go.disabled=false;go.textContent='Avísame';
+  if(!res?.ok){bad(res?.status===400?'Ese email no parece válido. Revísalo.':'No hemos podido apuntarte. Prueba otra vez en unos minutos.');return}
+  d.querySelector('b').textContent=v;f.hidden=true;d.hidden=false;d.focus({preventScroll:true})});
+ d.querySelector('button').addEventListener('click',()=>{d.hidden=true;f.hidden=false;n.focus()});
+});
+const D=[['Lunes','Lun',2320,71,'Empiezas la semana bien. Con ese acierto no te hace falta forzar una operación de más.'],['Martes','Mar',770,50,'Aciertas la mitad y aun así ganas, porque tus ganadoras son más grandes. No las cierres antes de tiempo.'],['Miércoles','Mié',3762,78,'Aquí se concentra tu mes. Mira qué haces distinto y repítelo.'],['Jueves','Jue',235,40,'Una sola operación ganadora tapa las pérdidas. Todavía no es un día en el que confiar.'],['Viernes','Vie',-425,33,'Aciertas 29 puntos menos que el resto de la semana. Prueba a operar a mitad de tamaño ese día.']];
+const m=v=>(v<0?'−':'+')+'€'+Math.abs(v).toLocaleString('en-US');
+$('week').innerHTML=D.map((d,i)=>`<button type="button" class="${d[2]<0?'neg':''}" aria-label="${d[0]}, ${m(d[2])}"><b>${m(d[2])}</b><i style="height:${Math.max(8,Math.abs(d[2])/3762*160)}px"></i>${d[1]}</button>`).join('');
+const pick=k=>{[...$('week').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));$('dn').textContent=D[k][0];$('dh').textContent=D[k][3]+' % de acierto';$('dt').textContent=D[k][4]};
+[...$('week').children].forEach((b,i)=>b.addEventListener('click',()=>pick(i)));pick(4);
+const veil=()=>{$('veil').style.opacity=$('home').hidden?.25:Math.min(.66,scrollY/innerHeight*.9)};
+const route=()=>{const k=location.hash==='#confirmado';$('home').hidden=k;$('ok').hidden=!k;scrollTo(0,0);veil()};
+addEventListener('hashchange',route);addEventListener('scroll',veil,{passive:true});route();
+}
+</script>
+</body></html>
