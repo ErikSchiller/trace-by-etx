@@ -103,7 +103,7 @@ export function Dashboard() {
         <div className="n-grid">
           <MonthCalendar trades={trades} currencySymbol={currencySymbol} index={8} />
           <DailyFlowWidget trades={trades} index={9} />
-          <PropFirmGroups trades={trades} index={10} />
+          <PropFirmGroups index={10} />
           <StreaksPanel index={11} span={12} />
           <AiTeaser index={12} />
         </div>
@@ -151,7 +151,7 @@ export function Dashboard() {
       <div className="n-grid">
         <MonthCalendar trades={trades} currencySymbol={currencySymbol} index={8} />
         <DailyFlowWidget trades={trades} index={9} />
-        <PropFirmGroups trades={trades} index={10} />
+        <PropFirmGroups index={10} />
         <ProLock className="n-span-8" feature={t('dash.equity.lockTitle')} description={t('dash.equity.lockText')}>
           <EquityCurvePanel trades={trades} prevTrades={prevTrades} currencySymbol={currencySymbol} index={11} />
         </ProLock>

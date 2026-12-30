@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/i18n';
 import {
-  useUserAccounts, getActiveAccounts, computeAccountStatus, getAccountAlerts, getAccountsGroupedByFirm,
+  useUserAccounts, getActiveAccounts, computeAccountStatus, effectivePhaseId, getAccountAlerts, getAccountsGroupedByFirm,
   type PayoutStatus, type PropFirmAccount, type FirmGroup,
 } from '../../store/propFirmStore';
+import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { ProLock } from '../../components/UI/ProLock';
 import { Bar, Btn, Card, EmptyState } from '../../components/noche/ui';
 import { CountUp } from '../../components/noche/motion';
@@ -12,8 +13,6 @@ import { Icon } from '../../components/noche/icons';
 import { payoutText, usePayouts } from '../PropFirms/payoutText';
 import { sizeK } from '../PropFirms/shared';
 import { fmtMoney } from './format';
-
-export type PanelTrade = { pnl: number; date: string; time: string; accountId?: string };
 
 const EXPANDED_KEY = 'dashboardFirmGroupsExpanded';
 /** Firms the user left open, or null if they never touched it (then all are open). */
@@ -24,13 +23,18 @@ const plain = (n: number) => fmtMoney(n).replace('+', '');
 const initials = (firm: string) => firm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(`${iso}T00:00:00`).getTime()) / 86400000));
 
-export function PropFirmGroups({ trades, index }: { trades: PanelTrade[]; index: number }) {
+/** Trades of the account's current phase, as in Prop Firms. */
+const inPhase = (trades: Trade[], a: PropFirmAccount) => trades.filter(x => x.accountId === a.id && effectivePhaseId(x, a) === a.currentPhaseId);
+
+export function PropFirmGroups({ index }: { index: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const accounts = useUserAccounts();
+  // An account's status does not depend on the filters of the page.
+  const trades = useUserTrades();
   const active = useMemo(() => getActiveAccounts(accounts), [accounts]);
   const groups = useMemo(() => getAccountsGroupedByFirm(active), [active]);
-  const alerts = useMemo(() => getAccountAlerts(accounts, id => trades.filter(tr => tr.accountId === id)), [accounts, trades]);
+  const alerts = useMemo(() => getAccountAlerts(accounts, id => inPhase(trades, accounts.find(a => a.id === id)!)), [accounts, trades]);
 
   const payouts = usePayouts();
   const [saved, setSaved] = useState<string[] | null>(loadExpanded);
@@ -78,7 +82,7 @@ export function PropFirmGroups({ trades, index }: { trades: PanelTrade[]; index:
   );
 }
 
-function FirmRow({ group, trades, payouts, index, expanded, onToggle, onOpen }: { group: FirmGroup; trades: PanelTrade[]; payouts: Map<string, PayoutStatus>; index: number; expanded: boolean; onToggle: () => void; onOpen: (id: string) => void }) {
+function FirmRow({ group, trades, payouts, index, expanded, onToggle, onOpen }: { group: FirmGroup; trades: Trade[]; payouts: Map<string, PayoutStatus>; index: number; expanded: boolean; onToggle: () => void; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { firm, accounts, totals } = group;
   const tone = (n: number) => (n >= 0 ? 'n-pos' : 'n-neg');
@@ -96,14 +100,14 @@ function FirmRow({ group, trades, payouts, index, expanded, onToggle, onOpen }: 
       </button>
       {expanded && (
         <div className="dash-accts">
-          {accounts.map(a => <AccountTile key={a.id} account={a} payout={payouts.get(a.id)} index={index} trades={trades.filter(tr => tr.accountId === a.id)} onOpen={() => onOpen(a.id)} />)}
+          {accounts.map(a => <AccountTile key={a.id} account={a} payout={payouts.get(a.id)} index={index} trades={inPhase(trades, a)} onOpen={() => onOpen(a.id)} />)}
         </div>
       )}
     </div>
   );
 }
 
-function AccountTile({ account: a, trades, payout, index, onOpen }: { account: PropFirmAccount; trades: PanelTrade[]; payout?: PayoutStatus; index: number; onOpen: () => void }) {
+function AccountTile({ account: a, trades, payout, index, onOpen }: { account: PropFirmAccount; trades: Trade[]; payout?: PayoutStatus; index: number; onOpen: () => void }) {
   const { t } = useTranslation();
   const st = computeAccountStatus(a, trades);
   const low = st.ddBufferPct < 0.3;
@@ -112,7 +116,7 @@ function AccountTile({ account: a, trades, payout, index, onOpen }: { account: P
       <span className="n-sp"><b style={{ fontSize: 16 }}>{sizeK(a.accountSize)}</b><span className="n-tag">{t(`dash.prop.phase.${a.phase}`)}</span></span>
       <span className="n-sp n-small"><span className="n-mut">{t('dash.prop.toTarget')}</span><b>{fmtMoney(st.pnl)} / {plain(a.profitTarget)}</b></span>
       <Bar pct={st.progressPct * 100} index={index} />
-      <span className="n-sp n-small"><span className="n-mut">{t('dash.prop.ddRoom')}</span><b className={low ? 'n-neg' : undefined}>{plain(st.ddBuffer)}</b></span>
+      <span className="n-sp n-small"><span className="n-mut">{t('dash.prop.ddRoom')}</span><b className={low ? 'n-neg' : undefined}>{plain(Math.max(0, st.ddBuffer))}</b></span>
       <Bar pct={st.ddBufferPct * 100} negative={low} index={index} />
       {payout && <span className="dash-acct__pay" data-state={payout.state}><Icon name="money" size={16} />{payoutText(t, payout)}</span>}
       <span className="n-mut n-small">{t('dash.prop.meta', { trades: st.tradeCount, days: daysSince(a.purchaseDate) })}</span>

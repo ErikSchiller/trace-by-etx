@@ -81,11 +81,32 @@ const tests = {
     assert.equal(s.pending[0].kind, 'fundedDate');
   },
 };
+const room = (over, list) => computeAccountStatus(acc(over), list).ddBuffer;
+const list = [tr('2026-12-02', 3000), tr('2026-12-11', -200)], payouts = [pay('2026-12-10', 1500)];
+Object.assign(tests, {
+  'drawdown room without payouts is what it was': () => {
+    assert.equal(room({}, list), 1800); assert.equal(room({ drawdownType: 'static' }, list), 4800);
+    assert.equal(room({}, []), 2000); assert.equal(room({}, [tr('2026-12-02', -500)]), 1500);
+  },
+  'drawdown room after a payout, in the three cases': () => {
+    assert.equal(room({ payouts }, list), 300); assert.equal(room({ payouts, drawdownType: 'static' }, list), 3300);
+    assert.equal(room({ payouts, ddAfterPayout: 'moves' }, list), 1800); assert.equal(room({ payouts, ddAfterPayout: 'moves', drawdownType: 'static' }, list), 4800);
+    for (const drawdownType of ['trailing', 'static']) assert.equal(room({ payouts, ddAfterPayout: 'start', drawdownType }, list), 1300);
+  },
+  'trailing limit goes up again only above the old best balance': () => {
+    assert.equal(room({ payouts }, [tr('2026-12-02', 3000), tr('2026-12-11', 1000)]), 1500);
+    assert.equal(room({ payouts }, [tr('2026-12-02', 3000), tr('2026-12-11', 2000)]), 2000);
+    assert.equal(room({ payouts, ddAfterPayout: 'start' }, [tr('2026-12-02', 3000), tr('2026-12-11', 2000)]), 3500);
+  },
+  'payout the same day as a trade, payout with no trade after it, evaluation payouts': () => {
+    assert.equal(room({ payouts: [pay('2026-12-02', 1500)] }, list), 300);
+    assert.equal(room({ payouts }, [tr('2026-12-02', 3000)]), 500);
+    assert.equal(room({ payouts: [pay('2026-11-10', 1500)] }, list), 1800);
+    assert.equal(computeAccountStatus(acc({ payouts }), list).pnl, 2800);
+  },
+});
 let bad = 0;
 for (const [name, fn] of Object.entries(tests)) { try { fn(); console.log('ok  ', name); } catch (e) { bad++; console.log('FAIL', name, '\n', e.message); } }
 
-// Not a test: what the drawdown room says after a payout today (see PROGRESS.md).
-const a = acc({ payouts: [pay('2026-12-10', 1500)] }), list = [tr('2026-12-02', 3000), tr('2026-12-11', -200)];
-for (const drawdownType of ['trailing', 'static']) { const s = computeAccountStatus({ ...a, drawdownType }, list); console.log('drawdown', drawdownType, { pnl: s.pnl, floor: s.ddFloor, room: s.ddBuffer }); }
 await vite.close();
 process.exit(bad ? 1 : 0);

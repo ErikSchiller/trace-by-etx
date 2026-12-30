@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import { localDateKey } from '../../utils/dates';
-import { usePropFirmStore, useUserAccounts, accountTotalCost, accountTotalPayouts, fundedSince, type DrawdownType, type PayoutRules, type Phase, type PropFirmAccount } from '../../store/propFirmStore';
+import { usePropFirmStore, useUserAccounts, accountTotalCost, accountTotalPayouts, fundedSince, type DdAfterPayout, type DrawdownType, type PayoutRules, type Phase, type PropFirmAccount } from '../../store/propFirmStore';
 import { PROP_FIRM_PRESETS, FIRMS, presetsForFirm } from '../../config/propFirmPresets';
 import { useToast } from '../../components/UI/ToastProvider';
 import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
@@ -87,6 +87,20 @@ function RulesFields({ draft, set, firm, account }: { draft: RulesDraft; set: (d
   );
 }
 
+/** Asked in the user's words: firms differ, so TRACE does not assume it silently. */
+function AfterPayout({ value, set }: { value?: DdAfterPayout; set: (v?: DdAfterPayout) => void }) {
+  const { t } = useTranslation();
+  const opts: (DdAfterPayout | '')[] = ['', 'stays', 'moves', 'start'];
+  return (
+    <div>
+      <Select label={t('pf.dda.label')} value={value ?? ''} onChange={e => set((e.target.value || undefined) as DdAfterPayout | undefined)}>
+        {opts.map(o => <option key={o} value={o}>{t(`pf.dda.${o || 'unknown'}`)}</option>)}
+      </Select>
+      <p className="n-mut-card n-small pf-hint">{t('pf.dda.hint')}</p>
+    </div>
+  );
+}
+
 export function PayoutRulesModal(p: P & { account: PropFirmAccount }) { return <RulesForm key={useOpenings(p.open)} {...p} />; }
 
 function RulesForm({ account, open, onClose }: P & { account: PropFirmAccount }) {
@@ -94,13 +108,14 @@ function RulesForm({ account, open, onClose }: P & { account: PropFirmAccount })
   const updateAccount = usePropFirmStore(s => s.updateAccount);
   const { push } = useToast();
   const [draft, setDraft] = useState(() => toDraft(account.payoutRules));
+  const [after, setAfter] = useState(account.ddAfterPayout);
   // Asked only when a funded account does not know when it started.
   const askDate = account.phase === 'funded' && !fundedSince(account);
   const [since, setSince] = useState('');
   const save = () => {
     const rules = toRules(draft), bad = rulesError(rules);
     if (bad) { push({ kind: 'error', text: t(bad) }); return; }
-    updateAccount(account.id, { payoutRules: rules, ...(askDate && since ? { fundedDate: since } : {}) });
+    updateAccount(account.id, { payoutRules: rules, ddAfterPayout: after, ...(askDate && since ? { fundedDate: since } : {}) });
     push({ kind: 'success', text: t('pf.po.saved') });
     onClose();
   };
@@ -109,6 +124,7 @@ function RulesForm({ account, open, onClose }: P & { account: PropFirmAccount })
       <p className="pf-p n-mut-card">{t('pf.po.form.intro')}{account.phase !== 'funded' && ` ${t('pf.po.form.later')}`}</p>
       {askDate && <div><Input label={t('pf.po.form.since')} type="date" max={localDateKey()} value={since} onChange={e => setSince(e.target.value)} /></div>}
       <RulesFields draft={draft} set={setDraft} firm={account.firm} account={account} />
+      <AfterPayout value={after} set={setAfter} />
       <p className="pf-p n-mut-card n-small">{t('pf.po.note')}</p>
     </FormModal>
   );
@@ -142,6 +158,7 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
   const [ddType, setDdType] = useState<DrawdownType>(account?.drawdownType ?? 'trailing');
   const [rulesOpen, setRulesOpen] = useState(false);
   const [rules, setRules] = useState(() => toDraft(account?.payoutRules));
+  const [after, setAfter] = useState(account?.ddAfterPayout);
   const askDate = !!account && phase === 'funded' && !fundedSince(account);
   const [since, setSince] = useState('');
   const firmName = firm === 'Otro' ? (customFirm.trim() || 'Personalizado') : firm;
@@ -159,7 +176,7 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
     const payoutRules = toRules(rules), bad = rulesError(payoutRules);
     if (bad) { setRulesOpen(true); push({ kind: 'error', text: t(bad) }); return; }
     const data = {
-      payoutRules, ...(askDate && since ? { fundedDate: since } : {}),
+      payoutRules, ddAfterPayout: after, ...(askDate && since ? { fundedDate: since } : {}),
       firm: firmName, accountSize: num(size), phase, purchaseDate: purchaseDate || localDateKey(),
       profitTarget: num(target), maxDrawdown: num(dd), drawdownType: ddType, evalFee: num(evalFee), activationFee: num(activationFee),
     };
@@ -205,7 +222,7 @@ function AddForm({ open, onClose, account }: P & { account: PropFirmAccount | nu
         <Segmented<DrawdownType> inner aria-label={t('pf.form.ddType')} value={ddType} onChange={setDdType} options={[{ value: 'trailing', label: t('pf.form.trailing') }, { value: 'static', label: t('pf.form.static') }]} />
       </div>
       <button type="button" className="pf-more" aria-expanded={rulesOpen} onClick={() => setRulesOpen(o => !o)}><span><b>{t('pf.po.form.title')}</b> <span className="n-mut-card n-small">({t('lbl.optional')})</span></span><Icon name="chevron" size={16} className={`n-icon${rulesOpen ? ' n-flip' : ''}`} /></button>
-      {rulesOpen && <><p className="pf-p n-mut-card">{t('pf.po.form.intro')}{phase !== 'funded' && ` ${t('pf.po.form.later')}`}</p><RulesFields draft={rules} set={setRules} firm={firmName} account={account} /></>}
+      {rulesOpen && <><p className="pf-p n-mut-card">{t('pf.po.form.intro')}{phase !== 'funded' && ` ${t('pf.po.form.later')}`}</p><RulesFields draft={rules} set={setRules} firm={firmName} account={account} /><AfterPayout value={after} set={setAfter} /></>}
     </FormModal>
   );
 }

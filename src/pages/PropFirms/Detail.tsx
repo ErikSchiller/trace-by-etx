@@ -5,7 +5,7 @@ import { shortDate } from '../../i18n/labels';
 import { localDateKey, parseDateKey } from '../../utils/dates';
 import {
   useUserAccounts, accountTotalCost, accountTotalPayouts, accountNetResult, accountPendingCost,
-  computeAccountStatus, effectivePhaseId, type AccountPhase, type PropFirmAccount,
+  computeAccountStatus, effectivePhaseId, phasePayouts, type AccountPhase, type PropFirmAccount,
 } from '../../store/propFirmStore';
 import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { ProLock } from '../../components/UI/ProLock';
@@ -94,7 +94,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
       <div className="n-grid">
         <Kpi index={1} label={t('pf.det.equity')} tone={equity}><CountUp value={equity} format={signed} index={1} /></Kpi>
         <Kpi index={2} label={t('pf.det.target')} sub={t('pf.det.of', { p: Math.max(0, Math.round(st.progressPct * 100)) })} bar={<Bar pct={st.progressPct * 100} index={2} />}><CountUp value={a.profitTarget} format={plain} index={2} /></Kpi>
-        <Kpi index={3} label={t('pf.det.room')} sub={t('pf.det.left', { v: plain(a.maxDrawdown) })} tone={low ? -1 : undefined} bar={<Bar pct={st.ddBufferPct * 100} negative={low} index={3} />}><CountUp value={Math.max(0, st.ddBuffer)} format={plain} index={3} /></Kpi>
+        <Kpi index={3} label={t('pf.det.room')} sub={phasePayouts(a).length ? <>{t('pf.det.left', { v: plain(a.maxDrawdown) })}. {t(a.ddAfterPayout ? 'pf.dda.noteSet' : 'pf.dda.note')}{!a.ddAfterPayout && !closed && <> <button type="button" className="n-link n-small" style={{ minHeight: 0 }} onClick={() => setAct('rules')}>{t('pf.dda.set')}</button></>}</> : t('pf.det.left', { v: plain(a.maxDrawdown) })} tone={low ? -1 : undefined} bar={<Bar pct={st.ddBufferPct * 100} negative={low} index={3} />}><CountUp value={Math.max(0, st.ddBuffer)} format={plain} index={3} /></Kpi>
         <Kpi index={4} label={t('pf.det.net')} sub={t('pf.det.netSub', { c: plain(cost), p: plain(payouts) })} tone={net}><CountUp value={net} format={signed} index={4} /></Kpi>
       </div>
 
@@ -138,7 +138,7 @@ function Account({ account: a }: { account: PropFirmAccount }) {
   );
 }
 
-function Kpi({ label, sub, tone, bar, index, children }: { label: string; sub?: string; tone?: number; bar?: ReactNode; index: number; children: ReactNode }) {
+function Kpi({ label, sub, tone, bar, index, children }: { label: string; sub?: ReactNode; tone?: number; bar?: ReactNode; index: number; children: ReactNode }) {
   return (
     <Card span={3} index={index} className="pf-kpi">
       <span className="n-mut n-small">{label}</span>

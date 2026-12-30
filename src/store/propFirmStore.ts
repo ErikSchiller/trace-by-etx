@@ -53,6 +53,10 @@ export interface PayoutRules {
   maxPctOfProfit?: number;
 }
 
+/** What happens to the drawdown limit when a payout leaves the account: it stays where
+ *  it was, it goes down by the same amount, or it is fixed at the starting balance. */
+export type DdAfterPayout = 'stays' | 'moves' | 'start';
+
 export interface PropFirmAccount {
   id: string;
   userId: string;
@@ -81,6 +85,7 @@ export interface PropFirmAccount {
   // Income
   payouts: Payout[];
   payoutRules?: PayoutRules;
+  ddAfterPayout?: DdAfterPayout;   // not set = 'stays', the most cautious one
 
   // Phase lifecycle (eval → funded). The account's live PnL comes from the current phase.
   phases: AccountPhase[];
@@ -456,8 +461,9 @@ export interface AccountStatus {
   pnl: number;            // cumulative PnL of linked trades
   progressPct: number;    // toward profit target (0..1+)
   targetReached: boolean;
-  ddFloor: number;        // PnL level at which max DD is breached
-  ddBuffer: number;       // distance from current PnL to the breach floor ($)
+  balance: number;        // pnl minus the gross payouts of the funded phase
+  ddFloor: number;        // balance (0 = starting balance) at which max DD is breached
+  ddBuffer: number;       // distance from the current balance to the breach floor ($)
   ddBufferPct: number;    // ddBuffer / maxDrawdown (0..1)
   ddDanger: boolean;      // within 25% of breaching
   consistencyRisk: boolean; // a single day >= consistencyRule of total profit
@@ -466,17 +472,38 @@ export interface AccountStatus {
 
 interface MiniTrade { pnl: number; date: string; time: string }
 
-/** Compute live progress/drawdown status for an account from its linked trades. */
+/** Payouts taken from the current funded phase, oldest first. */
+export function phasePayouts(a: PropFirmAccount): Payout[] {
+  if (currentPhase(a)?.type !== 'funded' && a.phase !== 'funded') return [];
+  const since = fundedSince(a);
+  return a.payouts.filter(p => !since || p.date >= since).sort((x, y) => x.date.localeCompare(y.date));
+}
+
+/** Compute live progress/drawdown status for an account from the trades of its current phase. */
 export function computeAccountStatus(a: PropFirmAccount, linkedTrades: MiniTrade[]): AccountStatus {
   const sorted = [...linkedTrades].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
-  let cum = 0, peak = 0;
-  for (const t of sorted) { cum += t.pnl; peak = Math.max(peak, cum); }
-  const pnl = cum;
+  // Trailing DD floor rises with the best balance; static DD floor starts at -maxDrawdown and stays.
+  let balance = 0, ddFloor = -a.maxDrawdown, trailing = a.drawdownType === 'trailing';
+  const paid = phasePayouts(a);
+  // A payout leaves the account after that day's trades.
+  const payUntil = (date: string) => {
+    while (paid.length && paid[0].date < date) {
+      const { grossAmount } = paid.shift()!;
+      balance -= grossAmount;
+      if (a.ddAfterPayout === 'moves') ddFloor -= grossAmount;
+      else if (a.ddAfterPayout === 'start') { ddFloor = 0; trailing = false; }
+    }
+  };
+  for (const t of sorted) {
+    payUntil(t.date);
+    balance += t.pnl;
+    if (trailing) ddFloor = Math.max(ddFloor, balance - a.maxDrawdown);
+  }
+  payUntil('9999');
+  const pnl = sorted.reduce((s, t) => s + t.pnl, 0);
   const progressPct = a.profitTarget > 0 ? pnl / a.profitTarget : 0;
   const targetReached = a.profitTarget > 0 && pnl >= a.profitTarget;
-  // Trailing DD floor rises with the equity peak; static DD floor is fixed at -maxDrawdown.
-  const ddFloor = a.drawdownType === 'trailing' ? peak - a.maxDrawdown : -a.maxDrawdown;
-  const ddBuffer = pnl - ddFloor;
+  const ddBuffer = cents(balance - ddFloor);
   const ddBufferPct = a.maxDrawdown > 0 ? Math.max(0, Math.min(1, ddBuffer / a.maxDrawdown)) : 1;
   const ddDanger = a.maxDrawdown > 0 && ddBufferPct <= 0.25;
 
@@ -489,7 +516,7 @@ export function computeAccountStatus(a: PropFirmAccount, linkedTrades: MiniTrade
     consistencyRisk = (bestDay / pnl) * 100 >= a.consistencyRule;
   }
 
-  return { pnl, progressPct, targetReached, ddFloor, ddBuffer, ddBufferPct, ddDanger, consistencyRisk, tradeCount: linkedTrades.length };
+  return { pnl, balance: cents(balance), progressPct, targetReached, ddFloor, ddBuffer, ddBufferPct, ddDanger, consistencyRisk, tradeCount: linkedTrades.length };
 }
 
 /* ============ Payout readiness (funded accounts) ============ */

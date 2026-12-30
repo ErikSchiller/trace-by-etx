@@ -36,6 +36,8 @@ export const propEs = {
     },
     pay: { title: 'Registrar payout', date: 'Fecha', gross: 'Cantidad bruta ($)', split: 'Profit split (%)', net: 'Recibes', method: 'Método', notes: 'Notas', save: 'Guardar payout', needGross: 'Escribe la cantidad bruta', m: { Wise: 'Wise', Stripe: 'Stripe', Banco: 'Banco', Crypto: 'Crypto', Otro: 'Otro' } as Record<string, string> },
     rst: { title: 'Registrar reset', text: 'Se cierra la fase actual, con sus operaciones archivadas, y empieza otra igual desde el balance inicial.', date: 'Fecha', cost: 'Coste ($)', save: 'Guardar reset' },
+    dda: { label: 'Tu límite de drawdown después de un payout', unknown: 'No lo sé', stays: 'Se queda donde estaba', moves: 'Baja lo mismo que retiras', start: 'Se fija en el balance inicial', hint: 'Si no lo sabes, TRACE cuenta con que se queda donde estaba: es el margen más prudente.',
+      note: 'Contando con que el límite no se mueve al cobrar.', noteSet: 'Con los payouts ya restados.', set: 'Cambiar' },
     aff: { off: 'de descuento', offer: {} as Record<string, string>, title: 'Descuento con TRACE', at: '{{d}} en {{firm}}', code: 'Copiar código {{code}}', copied: 'Código copiado', go: 'Ir a la firma', with: '{{d}} con el código', copy: 'Copiar' },
     po: {
       title: 'Próximo payout', ready: 'Listo para cobrar', about: 'unos {{v}}', more: 'y {{count}} más', none: 'Añade las reglas de payout',
@@ -113,6 +115,8 @@ export const propEn: typeof propEs = {
     },
     pay: { title: 'Record payout', date: 'Date', gross: 'Gross amount ($)', split: 'Profit split (%)', net: 'You receive', method: 'Method', notes: 'Notes', save: 'Save payout', needGross: 'Enter the gross amount', m: { Wise: 'Wise', Stripe: 'Stripe', Banco: 'Bank', Crypto: 'Crypto', Otro: 'Other' } },
     rst: { title: 'Record reset', text: 'The current phase closes, with its trades archived, and a new one of the same type starts from the initial balance.', date: 'Date', cost: 'Cost ($)', save: 'Save reset' },
+    dda: { label: 'Your drawdown limit after a payout', unknown: 'I do not know', stays: 'Stays where it was', moves: 'Goes down by what you withdraw', start: 'Is fixed at the starting balance', hint: 'If you do not know, TRACE assumes it stays where it was: that is the most cautious room.',
+      note: 'Assuming the limit does not move after a payout.', noteSet: 'Payouts already subtracted.', set: 'Change' },
     aff: { off: 'off', offer: { 'Descuento aplicable en cualquier tamaño de cuenta': 'Discount valid on any account size' } as Record<string, string>, title: 'Discount with TRACE', at: '{{d}} at {{firm}}', code: 'Copy code {{code}}', copied: 'Code copied', go: 'Go to the firm', with: '{{d}} with code', copy: 'Copy' },
     po: {
       title: 'Next payout', ready: 'Ready for payout', about: 'about {{v}}', more: 'and {{count}} more', none: 'Add the payout rules',
