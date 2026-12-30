@@ -1,9 +1,8 @@
-import { type CardData, type CardOpts, HEAD, BODY, isWin, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, Wordmark, ScoreTag, Kicker, BLUE } from '../shared';
-import { Candlesticks, MonthCurve } from '../graphics';
+import { type CardData, type CardOpts, HEAD, BODY, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, Wordmark, ScoreTag, Kicker, BLUE } from '../shared';
+import { MonthCurve } from '../graphics';
 
 export function Dossier({ data, opts, W, H }: { data: CardData; opts: CardOpts; W: number; H: number }) {
   const sq = opts.format === 'square';
-  const win = isWin(data.pnl);
   const accent = pnlColor(data.pnl);
   const k = sq ? 0.7 : 1;
   const pad = sq ? 60 : 78;
@@ -25,12 +24,7 @@ export function Dossier({ data, opts, W, H }: { data: CardData; opts: CardOpts; 
 
   return (
     <div style={{ width: W, height: H, background: '#0a0a0c', position: 'relative', overflow: 'hidden', fontFamily: BODY }}>
-      {/* candlestick silhouette bottom, or the real curve in its place */}
-      {opts.curve
-        ? <div data-v="6w" style={{ position: 'absolute', left: pad, bottom: 230 }}><MonthCurve w={W - pad * 2} h={360} values={opts.curve} label={opts.curveLabel} /></div>
-        : <div style={{ position: 'absolute', left: 0, right: 0, bottom: sq ? 120 : 190, height: sq ? 260 : 380 }}>
-        <Candlesticks w={W} h={sq ? 260 : 380} seed={`${data.asset}${data.pnl}${data.time}`} opacity={0.18} trend={win ? 'up' : 'up'} />
-        </div>}
+      {opts.curve && <div data-v="6w" style={{ position: 'absolute', left: pad, bottom: 230 }}><MonthCurve w={W - pad * 2} h={360} values={opts.curve} label={opts.curveLabel} /></div>}
 
       <div style={{ position: 'absolute', inset: 0, padding: pad, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         {/* top */}

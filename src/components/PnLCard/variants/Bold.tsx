@@ -1,9 +1,8 @@
 import { type CardData, type CardOpts, HEAD, BODY, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, Wordmark, Kicker, Mantra } from '../shared';
-import { MonthCurve, SynthLineChart } from '../graphics';
+import { MonthCurve } from '../graphics';
 
 export function Bold({ data, opts, W, H }: { data: CardData; opts: CardOpts; W: number; H: number }) {
   const sq = opts.format === 'square';
-  const win = data.pnl >= 0;
   const accent = pnlColor(data.pnl);
   const k = sq ? 0.72 : 1;
   const padX = sq ? 50 : 60;
@@ -57,7 +56,7 @@ export function Bold({ data, opts, W, H }: { data: CardData; opts: CardOpts; W: 
             <div style={{ whiteSpace: 'nowrap', fontFamily: HEAD, fontWeight: 800, fontSize: assetSize, color: '#fff', lineHeight: 1, letterSpacing: '-0.03em', marginTop: 6 * k }}>{data.asset}</div>
           </div>
           <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 * k }}>
-            <div data-v={opts.curve ? '4w' : 4}>{opts.curve ? <MonthCurve w={chartW} h={chartH + 34 * k} values={opts.curve} label={opts.curveLabel} scale={k} /> : <SynthLineChart w={chartW} h={chartH} seed={`${data.asset}${data.pnl}${data.time}`} win={win} strokeWidth={4} fill dot />}</div>
+            {opts.curve && <div data-v="4w"><MonthCurve w={chartW} h={chartH + 34 * k} values={opts.curve} label={opts.curveLabel} scale={k} /></div>}
             {opts.showRR && <div data-v={5} style={{ fontFamily: HEAD, fontWeight: 700, fontSize: 40 * k, color: '#fff' }}>{rrText(data.realRR)}</div>}
           </div>
         </div>

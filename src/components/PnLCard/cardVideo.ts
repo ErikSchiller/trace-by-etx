@@ -21,7 +21,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const expoOut = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const cubicOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
 /** When each turn starts, in seconds. The first two come in with the card, the rest after the amount. */
-const startOf = (turn: number) => (turn <= 1 ? 0.1 : turn === 2 ? 0.3 : 1.05 + (turn - 3) * 0.16);
+const startOf = (turn: number) => (turn <= 1 ? -1 : turn === 2 ? 0.3 : 1.05 + (turn - 3) * 0.16);
 
 interface Part { turn: number; wipe: boolean; x: number; y: number; w: number; h: number }
 
@@ -128,7 +128,6 @@ export async function buildScene(node: HTMLElement, w: number, h: number, text: 
         ctx.globalAlpha = 1;
         if (t >= SETTLED) { ctx.drawImage(final, 0, 0); return; }
         ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
-        ctx.globalAlpha = cubicOut(t / 0.8);
         ctx.drawImage(back, 0, 0);
         for (const p of parts) {
           const x = (t - startOf(p.turn)) / (p.wipe ? 1.1 : 0.8);
@@ -174,11 +173,14 @@ export async function exportVideo(scene: CardScene, way: NonNullable<VideoWay>, 
   const ctx = canvas.getContext('2d', { alpha: false })!;
   try {
     if (way.by === 'recorder') return await record(scene, canvas, ctx, way.mime, onProgress, signal);
-    try { return await encode(scene, canvas, ctx, way.codec, 'no-preference', onProgress, signal); } catch (err) {
+    // Graphics cards start with a coarse first picture, and that one is the video's cover.
+    // Phones keep theirs: the processor alone would take too long.
+    const phone = window.matchMedia?.('(pointer: coarse)').matches;
+    const [first, second] = phone ? ['no-preference', 'prefer-software'] as const : ['prefer-software', 'no-preference'] as const;
+    try { return await encode(scene, canvas, ctx, way.codec, first, onProgress, signal); } catch (err) {
       signal.throwIfAborted();
-      // Some graphics cards accept the settings and then fail: the processor can do it too.
-      console.warn('[cardVideo] retrying without the graphics card', err);
-      return await encode(scene, canvas, ctx, way.codec, 'prefer-software', onProgress, signal);
+      console.warn('[cardVideo] retrying with the other encoder', err);
+      return await encode(scene, canvas, ctx, way.codec, second, onProgress, signal);
     }
   } finally { canvas.width = canvas.height = 0; }
 }

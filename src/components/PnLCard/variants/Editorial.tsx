@@ -1,9 +1,8 @@
-import { type CardData, type CardOpts, HEAD, BODY, isWin, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, Wordmark, BLUE } from '../shared';
-import { MonthCurve, SynthLineChart } from '../graphics';
+import { type CardData, type CardOpts, HEAD, BODY, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, Wordmark, BLUE } from '../shared';
+import { MonthCurve } from '../graphics';
 
 export function Editorial({ data, opts, W, H }: { data: CardData; opts: CardOpts; W: number; H: number }) {
   const sq = opts.format === 'square';
-  const win = isWin(data.pnl);
   const accent = pnlColor(data.pnl);
   const k = sq ? 0.7 : 1;
   const pad = sq ? 56 : 72;
@@ -42,9 +41,7 @@ export function Editorial({ data, opts, W, H }: { data: CardData; opts: CardOpts
 
       {/* chart */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center' }}>
-        {opts.curve
-          ? <div data-v="4w"><MonthCurve w={W - pad * 2} h={sq ? 250 : 560} values={opts.curve} label={opts.curveLabel} grid scale={k} strokeWidth={5 * k} /></div>
-          : <div data-v={4}><SynthLineChart w={W - pad * 2} h={sq ? 230 : 460} seed={`${data.asset}${data.pnl}${data.time}`} win={win} grid axes strokeWidth={3.5 * k} fill xLabels={['09:30', '11:00', '12:30', '14:00', '16:00']} /></div>}
+        {opts.curve && <div data-v="4w"><MonthCurve w={W - pad * 2} h={sq ? 250 : 560} values={opts.curve} label={opts.curveLabel} grid scale={k} strokeWidth={5 * k} /></div>}
       </div>
 
       <HDiv />

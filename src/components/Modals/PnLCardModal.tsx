@@ -17,7 +17,8 @@ import './dialogs.css';
 import { celebrate } from '../../utils/celebrate';
 import { computeStreaks } from '../../utils/streaks';
 import { cardToPng } from '../../utils/cardFonts';
-import { DIMS, hasCurveSpot, heroValue } from '../PnLCard/shared';
+import { DIMS, heroValue } from '../PnLCard/shared';
+import { CURVE_MIN, curveByDefault, curveMaker, hasCurveSpot } from '../PnLCard/curve';
 import { CardVideoPreview } from '../PnLCard/CardVideoPreview';
 import { DURATION, buildScene, exportVideo, videoWay, type CardScene, type VideoWay } from '../PnLCard/cardVideo';
 import { buildCardData } from '../PnLCard/buildCardData';
@@ -25,8 +26,6 @@ import { PnLCard, VARIANTS, defaultOpts, isCurrentVariant, type CardData, type C
 
 interface Props { open: boolean; onClose: () => void; trade: Trade | null; initialOpts?: Partial<CardOpts>; }
 
-/** With fewer trades than this in the month there is no curve to show. */
-const CURVE_MIN = 5;
 /** Phones share files from the system sheet; elsewhere a download is what people expect. */
 const onPhone = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 type ShareNav = Navigator & { canShare?: (d: { files: File[] }) => boolean };
@@ -53,7 +52,8 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [kind, setKind] = useState<'image' | 'video'>('image');
-  const [withCurve, setWithCurve] = useState(false);
+  /** null: each design decides (the ones built around a chart have it on). */
+  const [curvePref, setCurvePref] = useState<boolean | null>(null);
   const [scene, setScene] = useState<CardScene | null>(null);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [run, setRun] = useState(0);
@@ -94,22 +94,14 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
       .then(setQrUrl).catch(() => setQrUrl(undefined));
   }, [open, handleRef]);
 
-  // The month's real curve, up to this trade.
+  // The real curve: the month's up to this trade, or the last trades'.
   const all = useUserTrades();
-  const month = useMemo(() => {
-    if (!trade) return [];
-    const at = (x: Trade) => `${x.date} ${x.time}`;
-    let sum = 0;
-    const list = all.filter(x => x.date.slice(0, 7) === trade.date.slice(0, 7) && (x.id === trade.id || at(x) <= at(trade)))
-      .sort((x, y) => at(x).localeCompare(at(y)) || Number(x.id === trade.id) - Number(y.id === trade.id));
-    return list.map(x => { sum += x.pnl; return sum; });
-  }, [all, trade]);
+  const curve = useMemo(() => (trade ? curveMaker(all)(trade) : null), [all, trade]);
+  const curveLabel = curve ? t(curve.kind === 'month' ? 'pc.curveLabel' : 'pc.curveLast', { n: curve.values.length }) : '';
+  const withCurve = useCallback((o: CardOpts): CardOpts => (curve && hasCurveSpot(o.variant, o.format) && (curvePref ?? curveByDefault(o.variant)) ? { ...o, curve: curve.values, curveLabel } : o), [curve, curvePref, curveLabel]);
   const curveSpot = hasCurveSpot(opts.variant, opts.format);
-  const curveOn = withCurve && curveSpot && month.length >= CURVE_MIN;
 
-  const renderOpts: CardOpts = useMemo(
-    () => ({ ...opts, qrDataUrl: qrUrl, ...(curveOn ? { curve: month, curveLabel: t('pc.curveLabel') } : {}) }),
-    [opts, qrUrl, curveOn, month, t]);
+  const renderOpts: CardOpts = useMemo(() => withCurve({ ...opts, qrDataUrl: qrUrl }), [opts, qrUrl, withCurve]);
   // The video cannot be made: the window says so and goes on with the image.
   const noVideo = way === null || sceneFailed;
   const video = kind === 'video' && way !== null && open && !!data && !covered && (!opts.showQR || !!qrUrl);
@@ -250,10 +242,10 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
           {kind === 'video' && noVideo && <p className="pcm-no" role="status">{t(way === null ? 'pc.vNo' : 'pc.vErr')}</p>}
           <Segmented inner aria-label={t('pc.format')} value={opts.format} onChange={v => set({ format: v })} options={[{ value: 'square', label: t('pc.square') }, { value: 'vertical', label: t('pc.vertical') }]} />
           <div role="group" aria-label={t('pc.design')} className="pcm-vars" data-format={vertical ? 'vertical' : 'square'}>
-            {VARIANTS.map(v => <button key={v.id} type="button" aria-pressed={opts.variant === v.id} onClick={() => set({ variant: v.id })}><span aria-hidden="true">{covered ? <span className="n-cover"><Icon name="eyeOff" /></span> : <i><PnLCard data={data} opts={{ ...opts, variant: v.id }} /></i>}</span>{v.name}</button>)}
+            {VARIANTS.map(v => <button key={v.id} type="button" aria-pressed={opts.variant === v.id} onClick={() => set({ variant: v.id })}><span aria-hidden="true">{covered ? <span className="n-cover"><Icon name="eyeOff" /></span> : <i><PnLCard data={data} opts={withCurve({ ...opts, variant: v.id })} /></i>}</span>{v.name}</button>)}
           </div>
           <div role="group" aria-label={t('pc.show')}>
-            {curveSpot && <div className="pcm-tg pcm-tg--hint"><span>{t('pc.curve')}<small className="n-mut-card">{t(month.length >= CURVE_MIN ? 'pc.curveHint' : 'pc.curveNo', { n: CURVE_MIN })}</small></span><Toggle aria-label={t('pc.curve')} checked={curveOn} disabled={month.length < CURVE_MIN} onChange={setWithCurve} /></div>}
+            {curveSpot && <div className="pcm-tg pcm-tg--hint"><span>{t('pc.curve')}<small className="n-mut-card">{t(curve ? curve.kind === 'month' ? 'pc.curveHint' : 'pc.curveHintLast' : 'pc.curveNo', { n: curve?.kind === 'last' ? curve.values.length : CURVE_MIN })}</small></span><Toggle aria-label={t('pc.curve')} checked={!!renderOpts.curve} disabled={!curve} onChange={setCurvePref} /></div>}
             {toggles.map(([label, on, fn]) => <div key={label} className="pcm-tg"><span>{label}</span><Toggle aria-label={label} checked={on} onChange={fn} /></div>)}
           </div>
           <div><Input label={t('pc.note')} value={opts.note} maxLength={60} placeholder={t('pc.notePh')} onChange={e => set({ note: e.target.value })} /></div>

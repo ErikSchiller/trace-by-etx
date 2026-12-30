@@ -1,5 +1,5 @@
-import { type CardData, type CardOpts, HEAD, BODY, isWin, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, ScoreTag } from '../shared';
-import { MonthCurve, SynthLineChart } from '../graphics';
+import { type CardData, type CardOpts, HEAD, BODY, pnlColor, heroValue, fitSize, dirColor, rrText, sessionTime, ScoreTag } from '../shared';
+import { MonthCurve } from '../graphics';
 
 function Divider({ o = 0.08 }: { o?: number }) {
   return <div style={{ height: 1, width: '100%', background: `rgba(255,255,255,${o})` }} />;
@@ -7,7 +7,6 @@ function Divider({ o = 0.08 }: { o?: number }) {
 
 export function Terminal({ data, opts, W, H }: { data: CardData; opts: CardOpts; W: number; H: number }) {
   const sq = opts.format === 'square';
-  const win = isWin(data.pnl);
   const accent = pnlColor(data.pnl);
   const k = sq ? 0.66 : 1;
   const outer = sq ? 34 : 40;
@@ -49,9 +48,7 @@ export function Terminal({ data, opts, W, H }: { data: CardData; opts: CardOpts;
 
         {/* equity chart */}
         <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center' }}>
-          {opts.curve
-            ? <div data-v="4w"><MonthCurve w={fitW} h={sq ? 170 : 340} values={opts.curve} label={opts.curveLabel} grid scale={k} strokeWidth={4 * k} /></div>
-            : <div data-v={4}><SynthLineChart w={fitW} h={sq ? 150 : 240} seed={`${data.asset}${data.pnl}${data.time}`} win={win} grid axes strokeWidth={3.5 * k} /></div>}
+          {opts.curve && <div data-v="4w"><MonthCurve w={fitW} h={sq ? 170 : 340} values={opts.curve} label={opts.curveLabel} grid scale={k} strokeWidth={4 * k} /></div>}
         </div>
 
         <Divider />

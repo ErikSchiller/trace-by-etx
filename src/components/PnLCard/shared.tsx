@@ -40,7 +40,7 @@ export interface CardOpts {
   note: string;
   screenshot?: string;     // selected screenshot data URL to embed
   qrDataUrl?: string;      // pre-generated QR image
-  curve?: number[];        // cumulative PnL of the month up to this trade
+  curve?: number[];        // real cumulative PnL up to this trade
   curveLabel?: string;
 }
 
@@ -54,12 +54,6 @@ export const DIMS: Record<CardFormat, { w: number; h: number }> = {
   square: { w: 1080, h: 1080 },
   vertical: { w: 1080, h: 1920 },
 };
-
-/** Designs with a good place for the month's curve. */
-export function hasCurveSpot(variant: VariantId, format: CardFormat): boolean {
-  if (variant === 'terminal' || variant === 'bold' || variant === 'editorial') return true;
-  return format === 'vertical' && (variant === 'radar' || variant === 'eclipse' || variant === 'dossier');
-}
 
 /* Width of each character of Syne 800, in thousandths of the font size. Every figure is as wide as the next (tabular). */
 const SYNE_FIGURE = 1055;
