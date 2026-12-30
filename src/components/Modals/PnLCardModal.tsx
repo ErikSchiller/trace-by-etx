@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import type { Trade } from '../../store/tradeStore';
-import { getUserTrades } from '../../store/tradeStore';
+import { getUserTrades, useUserTrades } from '../../store/tradeStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useAuthStore } from '../../store/authStore';
 import { useUserAccounts } from '../../store/propFirmStore';
@@ -12,16 +12,24 @@ import { useToast } from '../UI/ToastProvider';
 import { Toggle } from '../UI/Toggle';
 import { Icon } from '../noche/icons';
 import { usePrivacy } from '../../store/privacyStore';
-import { Btn, Input, Modal, ModalHead, Segmented } from '../noche/ui';
+import { Bar, Btn, Input, Modal, ModalHead, Segmented } from '../noche/ui';
 import './dialogs.css';
 import { celebrate } from '../../utils/celebrate';
 import { computeStreaks } from '../../utils/streaks';
-import { nodeToPngBlob } from '../../utils/domImage';
-import { DIMS } from '../PnLCard/shared';
+import { cardToPng } from '../../utils/cardFonts';
+import { DIMS, hasCurveSpot, heroValue } from '../PnLCard/shared';
+import { CardVideoPreview } from '../PnLCard/CardVideoPreview';
+import { DURATION, buildScene, exportVideo, videoWay, type CardScene, type VideoWay } from '../PnLCard/cardVideo';
 import { buildCardData } from '../PnLCard/buildCardData';
 import { PnLCard, VARIANTS, defaultOpts, isCurrentVariant, type CardData, type CardOpts } from '../PnLCard';
 
 interface Props { open: boolean; onClose: () => void; trade: Trade | null; initialOpts?: Partial<CardOpts>; }
+
+/** With fewer trades than this in the month there is no curve to show. */
+const CURVE_MIN = 5;
+/** Phones share files from the system sheet; elsewhere a download is what people expect. */
+const onPhone = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+type ShareNav = Navigator & { canShare?: (d: { files: File[] }) => boolean };
 
 export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
   const { t } = useTranslation();
@@ -44,6 +52,15 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
   const covered = hidden && !seen;
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const [kind, setKind] = useState<'image' | 'video'>('image');
+  const [withCurve, setWithCurve] = useState(false);
+  const [scene, setScene] = useState<CardScene | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const [run, setRun] = useState(0);
+  const [way, setWay] = useState<VideoWay | 'checking'>('checking');
+  const [share01, setShare01] = useState<number | null>(null);   // progress of the export, null when idle
+  const [ready, setReady] = useState<File | null>(null);          // finished video waiting for a tap
+  const job = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (open) setOpts(defaultOpts({ variant: isCurrentVariant(settings.cardDefaultVariant) ? settings.cardDefaultVariant : 'radar', format: settings.cardDefaultFormat, ...initialOpts }));
@@ -55,6 +72,8 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
     [open, routine, completions, notes, dailyLossLimit],
   );
 
+  // Only the name: saving a card changes the user, and the card must not be rebuilt for that.
+  const handleRaw = settings.cardHandle || user?.name || '';
   const data: CardData | null = useMemo(() => {
     if (!trade) return null;
     let streakLabel: string | undefined;
@@ -62,8 +81,8 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
       if (streaks.routine.current >= 7) streakLabel = t('pg.days', { count: streaks.routine.current });
       else if (streaks.profitable.current >= 5) streakLabel = t('pg.days', { count: streaks.profitable.current });
     }
-    return buildCardData(trade, { accounts, currencySymbol: sym, accountSize, handleRaw: settings.cardHandle || user?.name || '', streakLabel });
-  }, [trade, accounts, settings, user, streaks, sym, accountSize, t]);
+    return buildCardData(trade, { accounts, currencySymbol: sym, accountSize, handleRaw, streakLabel });
+  }, [trade, accounts, handleRaw, streaks, sym, accountSize, t]);
 
   // Generate the QR (traceetx.com, with ?ref= when the handle is shown).
   const [qrUrl, setQrUrl] = useState<string | undefined>();
@@ -75,23 +94,68 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
       .then(setQrUrl).catch(() => setQrUrl(undefined));
   }, [open, handleRef]);
 
+  // The month's real curve, up to this trade.
+  const all = useUserTrades();
+  const month = useMemo(() => {
+    if (!trade) return [];
+    const at = (x: Trade) => `${x.date} ${x.time}`;
+    let sum = 0;
+    const list = all.filter(x => x.date.slice(0, 7) === trade.date.slice(0, 7) && (x.id === trade.id || at(x) <= at(trade)))
+      .sort((x, y) => at(x).localeCompare(at(y)) || Number(x.id === trade.id) - Number(y.id === trade.id));
+    return list.map(x => { sum += x.pnl; return sum; });
+  }, [all, trade]);
+  const curveSpot = hasCurveSpot(opts.variant, opts.format);
+  const curveOn = withCurve && curveSpot && month.length >= CURVE_MIN;
+
+  const renderOpts: CardOpts = useMemo(
+    () => ({ ...opts, qrDataUrl: qrUrl, ...(curveOn ? { curve: month, curveLabel: t('pc.curveLabel') } : {}) }),
+    [opts, qrUrl, curveOn, month, t]);
+  // The video cannot be made: the window says so and goes on with the image.
+  const noVideo = way === null || sceneFailed;
+  const video = kind === 'video' && way !== null && open && !!data && !covered && (!opts.showQR || !!qrUrl);
+  const { w, h } = DIMS[opts.format];
+
+  // By content: the lists behind it are new on every render, the card is not.
+  const cardKey = JSON.stringify([data && { ...data, screenshots: undefined }, renderOpts]);
+
+  // What the card is made of changes: new pictures, and the video starts again.
+  useEffect(() => {
+    if (!video || !data) return;
+    const ctl = new AbortController();
+    let made: CardScene | null = null;
+    const timer = window.setTimeout(() => {
+      if (!cardRef.current) return;
+      const text = (share: number) => heroValue({ ...data, pnl: data.pnl * share, pnlPct: data.pnlPct === undefined ? undefined : data.pnlPct * share }, renderOpts);
+      buildScene(cardRef.current, w, h, text, ctl.signal).then(
+        s => { if (ctl.signal.aborted) s.dispose(); else { made = s; setScene(s); } },
+        err => { if (!ctl.signal.aborted) { console.error('[PnLCard video]', err); setSceneFailed(true); } });
+    }, 150);
+    return () => { window.clearTimeout(timer); ctl.abort(); job.current?.abort(); setScene(null); setSceneFailed(false); setReady(null); made?.dispose(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video, cardKey, w, h]);
+  useEffect(() => {
+    if (kind !== 'video') return;
+    let on = true;
+    videoWay(w, h).then(x => { if (on) setWay(x); });
+    return () => { on = false; };
+  }, [kind, w, h]);
+  const cancel = useCallback(() => job.current?.abort(), []);
+
   if (!data) return null;
 
   const set = (patch: Partial<CardOpts>) => setOpts(o => ({ ...o, ...patch }));
-  const renderOpts: CardOpts = { ...opts, qrDataUrl: qrUrl };
   const vertical = opts.format === 'vertical';
 
   const generate = async (): Promise<Blob | null> => {
     if (!cardRef.current) return null;
-    const { w, h } = DIMS[opts.format];
     // Dependency-free DOM→PNG (inlines computed styles → foreignObject → canvas).
     // Pass native dimensions because the on-screen card is CSS-scaled.
-    return nodeToPngBlob(cardRef.current, { width: w, height: h, scale: 2, bg: '#0a0a0c' });
+    return cardToPng(cardRef.current, { width: w, height: h, scale: 2, bg: '#0a0a0c' });
   };
-  const dl = (blob: Blob) => {
+  const dl = (blob: Blob, ext = 'png') => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `trace-pnl-${Date.now()}.png`; link.href = url; link.click();
+    link.download = `trace-pnl-${Date.now()}.${ext}`; link.href = url; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -128,6 +192,27 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
     finally { setBusy(false); }
   };
 
+  const recorded = () => useAuthStore.getState().recordGeneratedCard({ tradeId: trade!.id, variant: opts.variant, format: opts.format });
+  const makeVideo = async () => {
+    if (!scene || !way || way === 'checking') return;
+    const ctl = new AbortController();
+    job.current = ctl;
+    setReady(null); setShare01(0);
+    try {
+      const blob = await exportVideo(scene, way, setShare01, ctl.signal);
+      const file = new File([blob], `trace-pnl-${Date.now()}.mp4`, { type: 'video/mp4' });
+      recorded();
+      // By now the tap that started this is too old for the share sheet, so it asks for a new one.
+      if (onPhone() && (navigator as ShareNav).canShare?.({ files: [file] })) setReady(file);
+      else { dl(blob, 'mp4'); push({ kind: 'success', text: t('pc.vOk') }); celebrate('subtle'); }
+    } catch (err) {
+      if (!ctl.signal.aborted) { console.error('[PnLCard video]', err); push({ kind: 'error', text: t(err instanceof Error && err.message === 'hidden' ? 'pc.vHidden' : 'pc.vErr') }); }
+    } finally { if (job.current === ctl) { job.current = null; setShare01(null); } }
+  };
+  const shareVideo = async (file: File) => {
+    try { await navigator.share({ files: [file], title: t('pc.shareT') }); } catch (err) { if ((err as Error).name !== 'AbortError') dl(file, 'mp4'); }
+  };
+
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 
   const toggles: [string, boolean, (v: boolean) => void][] = [
@@ -148,27 +233,52 @@ export function PnLCardModal({ open, onClose, trade, initialOpts }: Props) {
       <ModalHead title={t('pc.title')} onClose={onClose} closeLabel={t('lbl.close')} />
       <div className="n-modal__body pcm-body">
         <div className="pcm-prev" data-format={opts.format}>
-          <div className="pcm-card" data-covered={covered || undefined}>
-            <div aria-hidden={covered || undefined}><PnLCard ref={cardRef} data={data} opts={renderOpts} /></div>
+          <div className="pcm-card" data-covered={covered || undefined} data-video={(video && !sceneFailed) || undefined}>
+            <div aria-hidden={covered || video || undefined}><PnLCard ref={cardRef} data={data} opts={renderOpts} /></div>
+            {video && scene && <CardVideoPreview scene={scene} run={run} label={t('pc.vPreview', { v: heroValue(data, opts) })} />}
             {covered && <button type="button" className="n-cover" onClick={() => setSeen(true)}><Icon name="eyeOff" size={28} /><b>{t('privacy.covered')}</b><span>{t('privacy.tap')}</span></button>}
           </div>
-          <p className="n-mut-card n-small">{t('pc.preview')}</p>
+          {kind === 'image' || noVideo ? <p className="n-mut-card n-small">{t('pc.preview')}</p> : (
+            <div className="pcm-under">
+              <button type="button" className="n-link n-small" disabled={!scene} onClick={() => setRun(r => r + 1)}><Icon name="replay" size={16} />{t('pc.vAgain')}</button>
+              <span className="n-mut-card n-small">{t('pc.vInfo', { s: DURATION })}</span>
+            </div>
+          )}
         </div>
         <div className="pcm-ctl">
+          <Segmented inner aria-label={t('pc.kind')} value={kind} onChange={setKind} options={[{ value: 'image', label: t('pc.image') }, { value: 'video', label: t('pc.video') }]} />
+          {kind === 'video' && noVideo && <p className="pcm-no" role="status">{t(way === null ? 'pc.vNo' : 'pc.vErr')}</p>}
           <Segmented inner aria-label={t('pc.format')} value={opts.format} onChange={v => set({ format: v })} options={[{ value: 'square', label: t('pc.square') }, { value: 'vertical', label: t('pc.vertical') }]} />
           <div role="group" aria-label={t('pc.design')} className="pcm-vars" data-format={vertical ? 'vertical' : 'square'}>
             {VARIANTS.map(v => <button key={v.id} type="button" aria-pressed={opts.variant === v.id} onClick={() => set({ variant: v.id })}><span aria-hidden="true">{covered ? <span className="n-cover"><Icon name="eyeOff" /></span> : <i><PnLCard data={data} opts={{ ...opts, variant: v.id }} /></i>}</span>{v.name}</button>)}
           </div>
           <div role="group" aria-label={t('pc.show')}>
+            {curveSpot && <div className="pcm-tg pcm-tg--hint"><span>{t('pc.curve')}<small className="n-mut-card">{t(month.length >= CURVE_MIN ? 'pc.curveHint' : 'pc.curveNo', { n: CURVE_MIN })}</small></span><Toggle aria-label={t('pc.curve')} checked={curveOn} disabled={month.length < CURVE_MIN} onChange={setWithCurve} /></div>}
             {toggles.map(([label, on, fn]) => <div key={label} className="pcm-tg"><span>{label}</span><Toggle aria-label={label} checked={on} onChange={fn} /></div>)}
           </div>
           <div><Input label={t('pc.note')} value={opts.note} maxLength={60} placeholder={t('pc.notePh')} onChange={e => set({ note: e.target.value })} /></div>
         </div>
       </div>
       <div className="n-modal__foot">
-        <Btn variant="ghost" disabled={busy} onClick={copy}>{t('pc.copy')}</Btn>
-        {canShare && <Btn variant="ghost" disabled={busy} onClick={share}>{t('pc.share')}</Btn>}
-        <Btn disabled={busy} onClick={download}>{t(busy ? 'pc.busy' : 'pc.dl')}</Btn>
+        {kind === 'image' || noVideo ? (
+          <>
+            <Btn variant="ghost" disabled={busy} onClick={copy}>{t('pc.copy')}</Btn>
+            {canShare && <Btn variant="ghost" disabled={busy} onClick={share}>{t('pc.share')}</Btn>}
+            <Btn disabled={busy} onClick={download}>{t(busy ? 'pc.busy' : 'pc.dl')}</Btn>
+          </>
+        ) : share01 !== null ? (
+          <>
+            <div className="pcm-prog" role="progressbar" aria-label={t('pc.vBusy')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share01 * 100)}>
+              <span className="n-sp n-small"><span>{t('pc.vBusy')}</span><b>{Math.round(share01 * 100)}%</b></span><Bar pct={share01 * 100} />
+            </div>
+            <Btn variant="ghost" onClick={cancel}>{t('common.cancel')}</Btn>
+          </>
+        ) : ready ? (
+          <>
+            <Btn variant="ghost" onClick={() => dl(ready, 'mp4')}>{t('pc.vSave')}</Btn>
+            <Btn data-autofocus onClick={() => shareVideo(ready)}>{t('pc.share')}</Btn>
+          </>
+        ) : <Btn disabled={!scene || way === 'checking'} onClick={makeVideo}>{t('pc.vMake')}</Btn>}
       </div>
     </Modal>
   );

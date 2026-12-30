@@ -1,4 +1,4 @@
-import { BLUE, RED } from './shared';
+import { BLUE, RED, Kicker } from './shared';
 
 /* ── Deterministic pseudo-random so a given trade always renders the same art ── */
 export function hashStr(s: string): number {
@@ -80,6 +80,31 @@ export function SynthLineChart({ w, h, seed, win, color, strokeWidth = 3, grid =
         <text key={`x${i}`} x={(i / (xLabels.length - 1)) * cw} y={ch + 28} fill="rgba(255,255,255,0.4)" fontSize={22} fontFamily="'Space Grotesk', sans-serif" textAnchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'}>{l}</text>
       ))}
     </svg>
+  );
+}
+
+/** The trader's real cumulative PnL this month, up to this trade. No amounts on it. */
+export function MonthCurve({ w, h, values, label, strokeWidth = 4, grid = false, scale = 1 }: { w: number; h: number; values: number[]; label?: string; strokeWidth?: number; grid?: boolean; scale?: number }) {
+  const pts = [0, ...values];
+  const c = pts[pts.length - 1] >= 0 ? BLUE : RED;
+  const lo = Math.min(...pts), range = Math.max(...pts) - lo || 1;
+  const labelH = label ? 34 * scale : 0, ch = h - labelH, pad = strokeWidth * 5;
+  const xy = pts.map((v, i) => ({ x: pad + (i / (pts.length - 1)) * (w - pad * 2), y: pad + (1 - (v - lo) / range) * (ch - pad * 2) }));
+  const line = xy.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const end = xy[xy.length - 1], zero = pad + (1 - (0 - lo) / range) * (ch - pad * 2);
+  const gid = `pnlmonth-${hashStr(line)}-${w}`;
+  return (
+    <div style={{ width: w, height: h }}>
+      {label && <div style={{ height: labelH }}><Kicker size={20 * scale} ls="0.2em">{label}</Kicker></div>}
+      <svg width={w} height={ch} viewBox={`0 0 ${w} ${ch}`} style={{ display: 'block', overflow: 'visible' }}>
+        <defs><linearGradient id={gid} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity="0.22" /><stop offset="100%" stopColor={c} stopOpacity="0" /></linearGradient></defs>
+        {grid && [0, 0.5, 1].map(g => <line key={g} x1={0} x2={w} y1={g * ch} y2={g * ch} stroke="rgba(255,255,255,0.06)" strokeWidth={1} strokeDasharray="2 6" />)}
+        <line x1={0} x2={w} y1={zero} y2={zero} stroke="rgba(255,255,255,0.16)" strokeWidth={1.5} strokeDasharray="4 8" />
+        <path d={`${line} L${end.x},${ch} L${pad},${ch} Z`} fill={`url(#${gid})`} />
+        <path d={line} fill="none" stroke={c} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={end.x} cy={end.y} r={strokeWidth * 2.4} fill={c} />
+      </svg>
+    </div>
   );
 }
 

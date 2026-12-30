@@ -40,6 +40,8 @@ export interface CardOpts {
   note: string;
   screenshot?: string;     // selected screenshot data URL to embed
   qrDataUrl?: string;      // pre-generated QR image
+  curve?: number[];        // cumulative PnL of the month up to this trade
+  curveLabel?: string;
 }
 
 export const BLUE = '#4f8fff';
@@ -52,6 +54,21 @@ export const DIMS: Record<CardFormat, { w: number; h: number }> = {
   square: { w: 1080, h: 1080 },
   vertical: { w: 1080, h: 1920 },
 };
+
+/** Designs with a good place for the month's curve. */
+export function hasCurveSpot(variant: VariantId, format: CardFormat): boolean {
+  if (variant === 'terminal' || variant === 'bold' || variant === 'editorial') return true;
+  return format === 'vertical' && (variant === 'radar' || variant === 'eclipse' || variant === 'dossier');
+}
+
+/* Width of each character of Syne 800, in thousandths of the font size. Every figure is as wide as the next (tabular). */
+const SYNE_FIGURE = 1055;
+const SYNE: Record<string, number> = { '+': 780, '-': 590, $: 857, '€': 1406, '£': 1087, ',': 303, '.': 354, '%': 1297, '/': 622, A: 1160, B: 1140, C: 1316, D: 1302, E: 1140, F: 1128, G: 1340, H: 1280, I: 420, J: 1004, K: 1215, L: 943, M: 1580, N: 1300, O: 1330, P: 1177, Q: 1330, R: 1232, S: 1056, T: 1100, U: 1289, V: 1160, W: 1882, X: 1140, Y: 1070, Z: 1200 };
+/** The design's size, or the largest one at which the text still fits in `maxW`. */
+export function fitSize(text: string, size: number, maxW: number, ls = 0): number {
+  const em = [...text].reduce((s, c) => s + (/\d/.test(c) ? SYNE_FIGURE : SYNE[c.toUpperCase()] ?? 1250) / 1000 + ls, 0);
+  return Math.min(size, Math.floor(maxW / Math.max(em, 0.1)));
+}
 
 export const SESSION_LABEL: Record<string, string> = {
   london: 'London', new_york: 'New York', asia: 'Asia', premarket: 'Premarket',
@@ -156,10 +173,10 @@ export function Kicker({ children, size = 22, color = 'rgba(255,255,255,0.42)', 
   return <div style={{ fontFamily: BODY, fontWeight: weight, fontSize: size, letterSpacing: ls, textTransform: 'uppercase', color, textAlign: align }}>{children}</div>;
 }
 
-export function ScoreTag({ score, scale = 1, align = 'right' as const }: { score?: number; scale?: number; align?: 'left' | 'right' | 'center' }) {
+export function ScoreTag({ score, scale = 1, align = 'right' as const, v }: { score?: number; scale?: number; align?: 'left' | 'right' | 'center'; v?: number }) {
   if (score === undefined) return null;
   return (
-    <div style={{ textAlign: align }}>
+    <div data-v={v} style={{ textAlign: align }}>
       <div style={{ fontFamily: BODY, fontWeight: 600, fontSize: 22 * scale, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.42)' }}>TRACE SCORE</div>
       <div style={{ fontFamily: HEAD, fontWeight: 800, fontSize: 56 * scale, color: '#fff', lineHeight: 1, marginTop: 4 * scale }}>{score}</div>
     </div>

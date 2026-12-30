@@ -8,13 +8,19 @@
 .pcm-card { position: relative; width: var(--w); aspect-ratio: 1; border-radius: 20px; overflow: hidden; container-type: inline-size; }
 .pcm-prev[data-format='vertical'] .pcm-card { aspect-ratio: 9 / 16; }
 .pcm-card > div { position: absolute; top: 0; left: 0; transform-origin: top left; transform: scale(tan(atan2(100cqw, 1080px))); }
+.pcm-card[data-video] { background: #0a0a0c; } .pcm-card[data-video] > div { opacity: 0; }
+.pcm-video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pcm-under { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; } .pcm-under .n-link { display: inline-flex; align-items: center; gap: 6px; }
+.pcm-tg--hint { gap: 16px; padding: 6px 0; } .pcm-tg--hint small { display: block; font-size: 13px; line-height: 1.4; }
+.pcm-no { margin: 0; padding: 14px 18px; border-radius: 16px; background: var(--red-dim); color: var(--red-text); }
+.pcm-prog { flex: 1; display: grid; gap: 8px; align-self: center; }
 .pcm-ctl > .n-seg { justify-self: start; }
 .pcm-ctl { display: grid; gap: 22px; align-content: start; }
 .pcm-vars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .pcm-vars button { display: grid; justify-items: center; gap: 8px; padding: 8px 4px; border: 0; border-radius: 16px; background: none; color: var(--mut-card); font: 500 14px/1 var(--font); cursor: pointer; transition: background .25s; }
 .pcm-vars button:hover { background: var(--glass-inner); } .pcm-vars button[aria-pressed='true'] { background: color-mix(in srgb, var(--blue) 26%, transparent); color: var(--ink); }
-.pcm-vars span { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--photo); }
-.pcm-vars[data-format='vertical'] span { height: 149px; }
+.pcm-vars button > span, .pcm-vars .n-cover { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--photo); }
+.pcm-vars[data-format='vertical'] button > span, .pcm-vars[data-format='vertical'] .n-cover { height: 149px; }
 .pcm-vars i { position: absolute; top: 0; left: 0; font-style: normal; text-align: left; transform: scale(calc(84 / 1080)); transform-origin: top left; pointer-events: none; }
 .pcm-tg { display: flex; align-items: center; justify-content: space-between; min-height: 46px; }
 

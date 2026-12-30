@@ -3,6 +3,8 @@ type Dict = Record<string, string>;
 export const dialogsEs = {
   undoMsg: {} as Dict,
   pc: {
+    kind: 'Qué quieres crear', image: 'Imagen', video: 'Vídeo', curve: 'Mostrar mi curva del mes', curveHint: 'Tu PnL real del mes hasta este trade, sin cifras.', curveNo: 'Necesita {{n}} operaciones en el mes hasta este trade.', curveLabel: 'PnL del mes',
+    vMake: 'Crear vídeo', vBusy: 'Creando vídeo…', vAgain: 'Ver otra vez', vInfo: '{{s}} segundos, sin sonido', vPreview: 'Vista previa del vídeo: {{v}}', vOk: 'Vídeo descargado', vSave: 'Guardar', vErr: 'No se pudo crear el vídeo. Puedes descargar la imagen.', vHidden: 'El vídeo se paró al cambiar de pestaña. Inténtalo otra vez y espera aquí.', vNo: 'Este navegador no puede crear vídeos MP4 que sirvan para Instagram o TikTok. Prueba con la última versión de Chrome, Edge o Safari, o descarga la imagen.',
     title: 'Generar PnL Card', preview: 'Se descarga en alta resolución', format: 'Formato', square: 'Cuadrado 1:1', vertical: 'Vertical 9:16', design: 'Diseño', show: 'Qué mostrar',
     pct: 'PnL en %', setup: 'Setup o estrategia', rr: 'R:R real', session: 'Sesión', score: 'TRACE Score del día', streak: 'Racha activa', account: 'Cuenta o prop firm', date: 'Fecha exacta', qr: 'Código QR (traceetx.com)', handle: 'Mostrar {{h}}',
     note: 'Nota corta (opcional)', notePh: 'Mi mejor entrada del mes', dl: 'Descargar imagen', busy: 'Generando imagen…', copy: 'Copiar', share: 'Compartir', shareT: 'Mi trade en TRACE', ok: 'PnL Card descargada', copied: 'Imagen copiada', saved: 'Imagen descargada', err: 'Error al generar la imagen. Inténtalo de nuevo.',
@@ -41,6 +43,8 @@ export const dialogsEs = {
 export const dialogsEn: typeof dialogsEs = {
   undoMsg: { 'Operación eliminada': 'Trade deleted', 'Evento eliminado': 'Event deleted', 'Meta eliminada': 'Goal deleted', 'Colección eliminada': 'Collection deleted', 'Nota eliminada': 'Note deleted', 'Cuenta eliminada': 'Account deleted' },
   pc: {
+    kind: 'What to create', image: 'Image', video: 'Video', curve: 'Show my month curve', curveHint: 'Your real PnL this month up to this trade, with no amounts.', curveNo: 'Needs {{n}} trades in the month up to this trade.', curveLabel: 'Month PnL',
+    vMake: 'Create video', vBusy: 'Creating video…', vAgain: 'Watch again', vInfo: '{{s}} seconds, no sound', vPreview: 'Video preview: {{v}}', vOk: 'Video downloaded', vSave: 'Save', vErr: 'The video could not be created. You can download the image.', vHidden: 'The video stopped when you changed tab. Try again and stay here.', vNo: 'This browser cannot create MP4 videos that work on Instagram or TikTok. Try the latest Chrome, Edge or Safari, or download the image.',
     title: 'Create PnL card', preview: 'Downloads in high resolution', format: 'Format', square: 'Square 1:1', vertical: 'Vertical 9:16', design: 'Design', show: 'What to show',
     pct: 'PnL in %', setup: 'Setup or strategy', rr: 'Real R:R', session: 'Session', score: "Day's TRACE Score", streak: 'Active streak', account: 'Account or prop firm', date: 'Exact date', qr: 'QR code (traceetx.com)', handle: 'Show {{h}}',
     note: 'Short note (optional)', notePh: 'My best entry this month', dl: 'Download image', busy: 'Creating image…', copy: 'Copy', share: 'Share', shareT: 'My trade on TRACE', ok: 'PnL card downloaded', copied: 'Image copied', saved: 'Image downloaded', err: 'Could not create the image. Try again.',
