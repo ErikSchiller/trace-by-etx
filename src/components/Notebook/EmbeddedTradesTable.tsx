@@ -5,7 +5,7 @@ import { useTranslation } from '../../i18n/i18n';
 import { dayMonth, sessionLabel, shortDate } from '../../i18n/labels';
 import { localDateKey } from '../../utils/dates';
 import type { TradesTableConfig } from '../../store/notebookStore';
-import type { Trade } from '../../store/tradeStore';
+import { withDetails, type Trade } from '../../store/tradeStore';
 import { useUserAccounts } from '../../store/propFirmStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { maskMoney } from '../../store/privacyStore';
@@ -73,7 +73,7 @@ export function EmbeddedTradesTable({ config, trades, onConfigChange, onRemove, 
   const groups = new Map<string, Trade[]>();
   for (const x of rows) {
     const acc = accounts.find(a => a.id === x.accountId);
-    const k = cfg.groupBy === 'day' ? shortDate(x.date) : cfg.groupBy === 'setup' ? x.setup || t('rep.noSetup') : cfg.groupBy === 'account' ? (acc ? accountName(acc) : t('lbl.noAccount')) : '';
+    const k = cfg.groupBy === 'day' ? shortDate(x.date) : cfg.groupBy === 'setup' ? x.setup || t(x.needsDetails ? 'ql.pending' : 'rep.noSetup') : cfg.groupBy === 'account' ? (acc ? accountName(acc) : t('lbl.noAccount')) : '';
     groups.set(k, [...(groups.get(k) ?? []), x]);
   }
   const cell = (x: Trade, c: string): ReactNode => {
@@ -147,7 +147,7 @@ function TableChart({ type, rows, sym }: { type: TradesTableConfig['chart']['typ
     }
     if (type === 'pie') {
       const m = new Map<string, number>();
-      rows.forEach(x => { const k = x.setup || t('rep.noSetup'); m.set(k, (m.get(k) ?? 0) + 1); });
+      withDetails(rows).forEach(x => { const k = x.setup || t('rep.noSetup'); m.set(k, (m.get(k) ?? 0) + 1); });
       const data = [...m].map(([name, value]) => ({ name, value }));
       return <PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2} stroke="none" isAnimationActive={false}>{data.map((_, i) => <Cell key={i} fill={SHADES[i % SHADES.length]} />)}</Pie><Tooltip contentStyle={tip} itemStyle={{ color: 'var(--ink)' }} /></PieChart>;
     }

@@ -76,10 +76,10 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
     [t('det.size'), direct ? '—' : trade.positionSize],
     [t('det.sltp'), direct ? '—' : `${trade.stopLoss} / ${trade.takeProfit}`],
     [t('det.fees'), money(trade.commission)],
-    [t('det.exitType'), t(`lbl.exit.${trade.exitType}`, { defaultValue: trade.exitType })],
+    [t('det.exitType'), trade.needsDetails ? '—' : t(`lbl.exit.${trade.exitType}`, { defaultValue: trade.exitType })],
     [t('det.setup'), trade.setup || '—'],
-    [t('det.mood'), t(`lbl.mood.${trade.emotionalState}`)],
-    [t('det.plan'), t(trade.isPlanBased ? 'tm.planYes' : 'tm.planNo')],
+    [t('det.mood'), trade.needsDetails ? '—' : t(`lbl.mood.${trade.emotionalState}`)],
+    [t('det.plan'), trade.needsDetails ? '—' : t(trade.isPlanBased ? 'tm.planYes' : 'tm.planNo')],
   ];
   const texts: [string, string | undefined][] = [[t('det.quick'), trade.quickNote], [t('det.reason'), trade.entryReason], [t('det.post'), trade.postTradeNotes]];
   const firm = firmOf(trade.accountId);
@@ -94,6 +94,7 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
         </ModalHead>
         <div className="n-modal__body">
           <div className={`n-big td-pnl ${trade.pnl >= 0 ? 'n-pos' : 'n-neg'}`}>{signed(trade.pnl)}</div>
+          {trade.needsDetails && <p className="n-mut-card n-small td-need">{t('ql.need')}</p>}
           <dl className="td-grid">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           {trade.errorTags.length > 0 && (
             <div className="td-block"><h3>{t('tm.errors')}</h3><div className="n-chips">{trade.errorTags.map(x => <span key={x} className="n-tag" data-tone="loss">{errorLabel(t, x)}</span>)}</div></div>
@@ -113,7 +114,7 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
           {copyTargets.length > 0 && <Btn variant="ghost" onClick={() => { setCopySel([]); setCopyOpen(true); }}>{t('det.copy')}</Btn>}
           <Btn variant="ghost" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('trace:open-pnl-card', { detail: { tradeId: trade.id } })); }}>{t('det.share')}</Btn>
           <Btn variant="ghost" onClick={() => { onClose(); navigate(`/replay?trade=${trade.id}`); }}>{t('det.replay')}</Btn>
-          <Btn data-autofocus onClick={() => setEditOpen(true)}>{t('lbl.edit')}</Btn>
+          <Btn data-autofocus onClick={() => setEditOpen(true)}>{t(trade.needsDetails ? 'ql.complete' : 'lbl.edit')}</Btn>
         </div>
       </Modal>
 

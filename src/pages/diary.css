@@ -74,7 +74,7 @@ button.cal-item__main { cursor: pointer; min-height: 44px; align-content: center
 .tr-th:hover, th[aria-sort] .tr-th { color: var(--ink); }
 .tr-th .n-icon { width: 14px; height: 14px; }
 .tr-asset { display: inline-flex; align-items: center; gap: 8px; }
-.tr-asset > button { padding: 0; min-width: 44px; min-height: 44px; text-align: left; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--font); cursor: pointer; }
+.tr-asset > button:not(.n-need) { padding: 0; min-width: 44px; min-height: 44px; text-align: left; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--font); cursor: pointer; }
 .tr-box { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
 .tr-box .n-check { width: 20px; height: 20px; border-radius: 7px; }
 .tr-box .n-check svg { width: 12px; }

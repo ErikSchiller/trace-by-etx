@@ -6,7 +6,7 @@ import { useDailyFlowStore, type Grade, type TradeRecapEntry } from '../../store
 import { useSettingsStore } from '../../store/settingsStore';
 import { Btn, Card, Check, EmptyState } from '../../components/noche/ui';
 import { Icon } from '../../components/noche/icons';
-import { DirTag } from '../../components/noche/trade';
+import { DetailsMark, DirTag } from '../../components/noche/trade';
 import { fmtMoney } from '../Dashboard/format';
 import { StepHead } from './rows';
 
@@ -48,7 +48,7 @@ export function Recap({ date, trades }: { date: string; trades: Trade[] }) {
               return (
                 <div key={x.id} className="flow-trade">
                   <div className="flow-trade__top">
-                    <span className="n-mut n-small">{x.time}</span><b>{x.asset}</b><DirTag direction={x.direction} />
+                    <span className="n-mut n-small">{x.time}</span><b>{x.asset}</b><DirTag direction={x.direction} />{x.needsDetails && <DetailsMark id={x.id} />}
                     <b className={x.pnl >= 0 ? 'n-pos' : 'n-neg'}>{fmtMoney(x.pnl, sym)}</b>
                   </div>
                   <div className="flow-grades" role="group" aria-label={t('flow.recap.title')}>

@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n/i18n';
 import { sessionLabel, shortDate, weekdayName } from '../../i18n/labels';
-import type { Trade } from '../../store/tradeStore';
+import { withDetails, type Trade } from '../../store/tradeStore';
 import { Ring, Segmented } from '../../components/noche/ui';
 import { Icon } from '../../components/noche/icons';
 import { Columns, Facts, Panel, Rows, Tip } from './charts';
@@ -139,7 +139,8 @@ function Timing({ trades }: { trades: Trade[] }) {
 }
 
 /* ── How ── */
-function Execution({ trades }: { trades: Trade[] }) {
+function Execution({ trades: all }: { trades: Trade[] }) {
+  const trades = withDetails(all), total = trades.length || 1;
   const { t } = useTranslation();
   const { money } = useMoney();
   const avg = (l: Trade[]) => (l.length ? l.reduce((s, x) => s + x.pnl, 0) / l.length : 0);
@@ -149,13 +150,13 @@ function Execution({ trades }: { trades: Trade[] }) {
   return (
     <>
       <Panel title={t('rep.plan')} span={6} index={7}>
-        <div className="rep-ring"><Ring value={(on.length / trades.length) * 100} size={76} /><b className="n-big">{pct((on.length / trades.length) * 100)}</b></div>
+        <div className="rep-ring"><Ring value={(on.length / total) * 100} size={76} /><b className="n-big">{trades.length ? pct((on.length / total) * 100) : '—'}</b></div>
         <Facts items={[{ k: t('rep.planOn'), v: on.length ? money(avg(on)) : '—', tone: on.length ? tone(avg(on)) : undefined }, { k: t('rep.planOff'), v: off.length ? money(avg(off)) : '—', tone: off.length ? tone(avg(off)) : undefined }]} />
         {better !== null && <Tip>{t(better >= 0 ? 'rep.planBetter' : 'rep.planWorse', { n: Math.abs(better).toFixed(0) })}</Tip>}
       </Panel>
       <Panel title={t('rep.exits')} span={6} index={8}>
         <Columns label={t('rep.exits')} height={90} data={exits.map(e => ({ id: e.id, label: t(`lbl.exit.${e.id}`), value: e.n, text: String(e.n), tone: e.id === 'sl_hit' ? 'neg' : e.id === 'manual' ? 'mut' : 'pos', ctx: { type: 'exit', value: e.id } }))} />
-        <Tip>{t('rep.exitAvg', { tp: money(exits[0].avg), sl: money(exits[1].avg), man: money(exits[2].avg), p: ((exits[2].n / trades.length) * 100).toFixed(0) })}</Tip>
+        <Tip>{t('rep.exitAvg', { tp: money(exits[0].avg), sl: money(exits[1].avg), man: money(exits[2].avg), p: ((exits[2].n / total) * 100).toFixed(0) })}</Tip>
       </Panel>
     </>
   );

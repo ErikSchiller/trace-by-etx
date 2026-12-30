@@ -5,7 +5,7 @@ import { relTime, templateLabel } from '../../i18n/labels';
 import { useDailyFlowStore, type Mood, type PreMarketData } from '../../store/dailyFlowStore';
 import { useToast } from '../../components/UI/ToastProvider';
 import { Btn, Card, Check, Rating, Textarea } from '../../components/noche/ui';
-import type { FlowDraft } from './drafts';
+import { togglePlanItem, type FlowDraft } from './drafts';
 import { AddRow, RemoveBtn, StepHead } from './rows';
 
 // Saved with the day exactly as before (Spanish labels), whatever the language.
@@ -43,7 +43,7 @@ export function PreMarket({ date, saved, draft, patch }: { date: string; saved?:
           const label = templateLabel(t, it.label);
           return (
             <div key={it.id} className="flow-check">
-              <button type="button" className="flow-check__box" aria-pressed={it.checked} aria-label={label} onClick={() => setItems(items.map(x => x.id === it.id ? { ...x, checked: !x.checked } : x))}><Check on={it.checked} /></button>
+              <button type="button" className="flow-check__box" aria-pressed={it.checked} aria-label={label} onClick={() => togglePlanItem(date, it.id)}><Check on={it.checked} /></button>
               <input value={label} aria-label={t('flow.pre.itemAria')} onChange={e => setItems(items.map(x => x.id === it.id ? { ...x, label: e.target.value } : x))} />
               <RemoveBtn what={label} onClick={() => setItems(items.filter(x => x.id !== it.id))} />
             </div>

@@ -10,6 +10,7 @@ import { goToNote } from '../../utils/noteIntent';
 import { modKey } from '../../utils/platform';
 import { fmtMoney } from '../../pages/Dashboard/format';
 import { sizeK } from '../../pages/PropFirms/shared';
+import { useDayPanel } from '../../store/dayPanelStore';
 import { usePrivacy } from '../../store/privacyStore';
 import { TradeDetailModal } from '../Modals/TradeDetailModal';
 import { openLooks } from '../../looks/lookStore';
@@ -102,6 +103,8 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
     const a = (id: string, icon: IconName, key: string, keywords: string, run: () => void, shortcut?: string): CmdItem => ({ id, icon, label: t(`cp.a.${key}`), keywords, run, recordable: true, shortcut: shortcut && `${modKey} ${shortcut}` });
     const actions: CmdItem[] = [
       a('act-add-trade', 'plus', 'add', 'nueva trade operacion registrar new', then(emit('trace:open-add-trade')), 'N'),
+      { ...a('act-quick-log', 'plus', 'quick', 'rapido quick log registrar trade operacion', then(emit('trace:open-quick-log'))), shortcut: 'Q' },
+      { ...a('act-day-panel', 'panel', 'panel', 'panel dia sesiones plan sidebar day sessions', then(() => useDayPanel.getState().toggle())), shortcut: 'D' },
       a('act-new-note', 'note', 'note', 'notebook nota crear new', then(() => goToNote(navigate, { type: 'new' }), 200)),
       a('act-payout', 'money', 'payout', 'prop firm cobro payout', go('/prop-firms')),
       a('act-recap', 'calendar', 'recap', 'resumen semana recap week', then(openWeeklyRecap)),

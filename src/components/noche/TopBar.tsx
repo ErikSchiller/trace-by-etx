@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n/i18n';
 import i18n from '../../i18n/i18n';
 import { useSettingsStore } from '../../store/settingsStore';
 import { usePrivacy } from '../../store/privacyStore';
+import { useDayPanel } from '../../store/dayPanelStore';
 import { openLooks } from '../../looks/lookStore';
 import { SOCIAL, SUPPORT_EMAIL } from '../../config/social';
 
@@ -39,6 +40,7 @@ export interface TopBarProps {
   filterCount: number;
   dateLabel: string | null;
   onAddTrade: () => void;
+  onQuickLog: () => void;
   onSearch: () => void;
   onFilters: () => void;
   onDates: () => void;
@@ -50,6 +52,7 @@ export interface TopBarProps {
 export function TopBar(p: TopBarProps) {
   const { t } = useTranslation();
   const { hidden, toggle } = usePrivacy();
+  const dayOpen = useDayPanel(s => s.open);
   const eye = t(hidden ? 'privacy.show' : 'privacy.hide');
   return (
     <header className="n-top">
@@ -66,11 +69,11 @@ export function TopBar(p: TopBarProps) {
           <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip" data-tip={t('topbar.searchTitle')} aria-label={t('topbar.searchAria')} onClick={p.onSearch}>
             <Icon name="search" />
           </button>
-          <button type="button" className="n-btn n-btn--glass n-top__pillbtn" onClick={p.onFilters} aria-label={t('topbar.filters')}>
+          <button type="button" className="n-btn n-btn--glass n-top__pillbtn n-tip" data-tip={t('topbar.filters')} data-idle={!p.filterCount || undefined} onClick={p.onFilters} aria-label={t('topbar.filters')}>
             <Icon name="filter" /><span className="n-top__lbl">{t('topbar.filters')}</span>
             {p.filterCount > 0 && <span className="n-badge">{p.filterCount}</span>}
           </button>
-          <button type="button" className="n-btn n-btn--glass n-top__pillbtn" onClick={p.onDates} aria-label={p.dateLabel ? `${t('topbar.dates')}: ${p.dateLabel}` : t('topbar.dates')}>
+          <button type="button" className="n-btn n-btn--glass n-top__pillbtn n-tip" data-tip={t('topbar.dates')} data-idle={!p.dateLabel || undefined} onClick={p.onDates} aria-label={p.dateLabel ? `${t('topbar.dates')}: ${p.dateLabel}` : t('topbar.dates')}>
             <Icon name="dates" /><span className="n-top__lbl">{p.dateLabel ?? t('topbar.dates')}</span>
             {p.dateLabel && <span className="n-top__dot" aria-hidden="true" />}
           </button>
@@ -82,9 +85,15 @@ export function TopBar(p: TopBarProps) {
         <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip" data-tip={t('look.title')} aria-label={t('look.title')} onClick={openLooks}>
           <Icon name="look" />
         </button>
-        <button type="button" className="n-btn" onClick={p.onAddTrade} aria-label={t('addTrade')}>
-          <Icon name="plus" /><span>{t('shell.trade')}</span>
+        <button type="button" className="n-btn n-btn--glass n-btn--icon n-tip n-top__day" data-tip={t('dp.toggle')} aria-label={t('dp.toggle')} aria-pressed={dayOpen} onClick={() => useDayPanel.getState().toggle()}>
+          <Icon name="panel" />
         </button>
+        <div className="n-split">
+          <button type="button" className="n-btn" onClick={p.onAddTrade} aria-label={t('addTrade')}>
+            <Icon name="plus" /><span>{t('shell.trade')}</span>
+          </button>
+          <button type="button" className="n-btn n-btn--icon n-tip" data-tip={t('ql.open')} aria-label={t('ql.open')} onClick={p.onQuickLog}><Icon name="chevron" size={16} /></button>
+        </div>
       </div>
     </header>
   );
@@ -195,6 +204,7 @@ function MoreMenu(p: TopBarProps & { close: () => void; pathname: string }) {
       {/* On phones the top bar has no room: global controls live here too. */}
       <div className="n-top__phone">
         <div className="n-pop__sep" />
+        <button type="button" role="menuitem" className="n-pop__item" onClick={act(() => useDayPanel.getState().toggle())}><Icon name="panel" />{t('dp.title')}</button>
         <button type="button" role="menuitem" className="n-pop__item" onClick={act(p.onSearch)}><Icon name="search" />{t('topbar.searchAria')}</button>
         <button type="button" role="menuitem" className="n-pop__item" onClick={act(p.onFilters)}>
           <Icon name="filter" />{t('topbar.filters')}{p.filterCount > 0 && <span className="n-badge" style={{ marginLeft: 'auto' }}>{p.filterCount}</span>}

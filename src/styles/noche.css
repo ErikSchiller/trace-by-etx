@@ -325,6 +325,9 @@ html.plain-numbers .n-big { font-size: 26px; }
 .n-top__pillbtn { height: 44px; padding: 0 16px; font-weight: 500; gap: 8px; position: relative; }
 .n-top__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
 .n-more { top: calc(100% + 14px); right: -6px; }
+/* The bar has many buttons: a filter that is not on needs only its icon */
+@media (max-width: 1599px) { .n-top__pillbtn[data-idle] { width: 44px; padding: 0; } .n-top__pillbtn[data-idle] .n-top__lbl { display: none; } }
+@media (min-width: 1600px) { .n-top__pillbtn[data-tip]::after { display: none; } }
 @media (max-width: 1239px) {
   .n-top__lbl { display: none; }
   .n-top__pillbtn { width: 44px; padding: 0; }
@@ -462,5 +465,29 @@ kbd { padding: 5px 10px; border-radius: 9px; background: var(--glass-inner); col
 .n-cal__val b { white-space: nowrap; }
 @media (min-width: 900px) { .n-cal__val b { line-height: 1.2; } }
 /* Narrow phones: the plus is enough, so the eye fits too. */
-@media (max-width: 389px) { .n-top__right > .n-btn:last-child { width: 44px; padding: 0; } .n-top__right > .n-btn:last-child span { display: none; } }
+@media (max-width: 429px) { .n-split > .n-btn:first-child { width: 44px; padding: 0; } .n-split > .n-btn:first-child span { display: none; } }
+
+/* Button with a second one attached (add trade, quick log) */
+.n-split { display: flex; gap: 2px; }
+.n-split > .n-btn:first-child { border-radius: 99px 10px 10px 99px; }
+.n-split > .n-btn:last-child { width: 38px; border-radius: 10px 99px 99px 10px; }
+.n-top__day[aria-pressed='true'] { color: var(--blue-text); }
+@media (max-width: 899px) { .n-top__day { display: none; } }
+/* Small laptops and tablets: everything stays, only tighter */
+@media (min-width: 900px) and (max-width: 1239px) {
+  .n-top { padding: 18px 20px; gap: 12px; } .n-top__right { gap: 5px; } .n-dock__item { padding: 0 11px; }
+  .n-split > .n-btn:first-child { width: 44px; padding: 0; } .n-split > .n-btn:first-child span { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1099px) { .n-top__left { zoom: .86; } .n-top .n-dock__item { padding: 0 9px; } .n-dock__item .n-dock__label { display: none !important; } }
+@media (max-width: 359px) { .n-top__left { zoom: .76; } .n-top__right { gap: 4px; } }
+
+/* A quick trade waiting for its details */
+.n-need { position: relative; flex: none; height: 24px; padding: 0 9px; border: 0; border-radius: 99px; background: var(--glass-inner); color: var(--blue-text); font: 500 12px/1 var(--font); cursor: pointer; }
+.n-need::before { content: ""; position: absolute; inset: -10px -4px; }
+.n-need:hover { background: rgb(var(--tint) / .16); }
+.n-needline { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.n-needline:first-child { border-top: 0; }
+
+.n-needline + .n-tradeline { border-top: 1px solid var(--line); }
+.n-needline .n-tradeline { flex: 1; width: auto; min-width: 0; border-top: 0; }
 .n-cal__sum b { white-space: nowrap; }

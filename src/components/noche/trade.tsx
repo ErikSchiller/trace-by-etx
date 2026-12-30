@@ -20,9 +20,15 @@ export function GroupMark() {
   return <span className="n-mut-card" style={{ display: 'inline-flex' }}><Icon name="copy" size={14} title={t('lbl.copied')} /></span>;
 }
 
+/** A quick trade still waiting for its details: opens the edit form. */
+export function DetailsMark({ id }: { id: string }) {
+  const { t } = useTranslation();
+  return <button type="button" className="n-need" onClick={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('trace:edit-trade', { detail: { id } })); }}>{t('ql.complete')}</button>;
+}
+
 /** One clickable trade line: symbol, side, setup, PnL. */
 export function TradeLine({ trade, symbol, onOpen, time, when }: { trade: Trade; symbol: string; onOpen: () => void; time?: boolean; when?: string }) {
-  return (
+  const line = (
     <button type="button" className="n-row n-tradeline" onClick={onOpen}>
       {when && <span className="n-mut n-small n-tradeline__when">{when}</span>}
       {time && <span className="n-mut n-small n-tradeline__time">{trade.time}</span>}
@@ -33,4 +39,5 @@ export function TradeLine({ trade, symbol, onOpen, time, when }: { trade: Trade;
       <b className={`n-tradeline__pnl ${trade.pnl >= 0 ? 'n-pos' : 'n-neg'}`}>{fmtMoney(trade.pnl, symbol)}</b>
     </button>
   );
+  return trade.needsDetails ? <div className="n-needline">{line}<DetailsMark id={trade.id} /></div> : line;
 }

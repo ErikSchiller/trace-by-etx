@@ -14,7 +14,7 @@ import { ConfirmDialog } from '../../components/UI/ConfirmDialog';
 import { Btn, Card, Check, EmptyState, Bar, Ring, Select } from '../../components/noche/ui';
 import { CountUp, useEntryAnimation } from '../../components/noche/motion';
 import { Icon } from '../../components/noche/icons';
-import { DirTag, GroupMark, ResultTag } from '../../components/noche/trade';
+import { DirTag, DetailsMark, GroupMark, ResultTag } from '../../components/noche/trade';
 import { fmtMoney } from '../Dashboard/format';
 import '../diary.css';
 
@@ -157,7 +157,7 @@ export function Trades() {
                   <tr key={tr.id} data-sel={sel || undefined} className={entering && i < 12 ? 'tr-row-in' : undefined} style={i < 12 ? { ['--i' as string]: i } : undefined} onClick={() => setOpenId(tr.id)}>
                     <td className="is-check" onClick={e => e.stopPropagation()}><button type="button" className="tr-box" aria-pressed={sel} aria-label={t('trades.select', { asset: tr.asset, date: tr.date })} onClick={() => toggleSel(tr.id)}><Check on={sel} /></button></td>
                     <td className="c-date">{shortDate(tr.date)} <span className="n-mut">{tr.time}</span></td>
-                    <td className="c-asset"><span className="tr-asset"><button type="button" onClick={e => { e.stopPropagation(); setOpenId(tr.id); }}>{tr.asset}</button>{tr.groupId && <GroupMark />}{phase && <span className="n-tag" title={t('trades.evalHint')}>{phase}</span>}</span></td>
+                    <td className="c-asset"><span className="tr-asset"><button type="button" onClick={e => { e.stopPropagation(); setOpenId(tr.id); }}>{tr.asset}</button>{tr.groupId && <GroupMark />}{tr.needsDetails && <DetailsMark id={tr.id} />}{phase && <span className="n-tag" title={t('trades.evalHint')}>{phase}</span>}</span></td>
                     <td className="c-dir"><DirTag direction={tr.direction} /></td>
                     <td className="c-status"><ResultTag pnl={tr.pnl} /></td>
                     <td className="c-entry is-num">{price(tr, tr.entryPrice)}</td>

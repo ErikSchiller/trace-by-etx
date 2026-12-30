@@ -1,0 +1,31 @@
+/* Quick log: one line on a desk, a sheet on a phone. */
+.ql-form { display: grid; gap: 14px; margin-top: 16px; }
+.ql-line { display: grid; grid-template-columns: minmax(0, 1fr) 150px 190px auto; gap: 8px; }
+.ql-line .n-input { height: 48px; font-weight: 600; }
+.ql-line .tm-dir { gap: 4px; }
+.ql-line .tm-dir button, .ql-line .n-btn { height: 48px; border-radius: 14px; }
+.ql-asset { text-transform: uppercase; }
+.ql-asset::placeholder { text-transform: none; font-weight: 400; } .ql-res::placeholder { font-weight: 400; }
+.ql-money { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px; }
+.ql-sign.n-btn { padding: 0; font-size: 18px; }
+.ql-res[data-tone='win'] { color: var(--blue-text); } .ql-res[data-tone='loss'] { color: var(--red-text); }
+.ql-read { min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ql-later { margin: 0; }
+
+.ql-saved { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; }
+.ql-saved > .n-icon { color: var(--blue-text); flex: none; }
+.ql-saved p { flex: 1; min-width: 0; margin: 0; } .ql-saved p span { display: block; }
+.ql-saved .n-link { min-height: 40px; }
+
+@media (max-width: 899px) {
+  .n-modal-backdrop:has(> .ql) { place-items: end stretch; padding: 0 0 var(--kb, 0px); }
+  .n-modal.ql { width: 100% !important; border-radius: var(--radius) var(--radius) 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); }
+  /* What was understood and the account come before the button. */
+  .ql-form { grid-template-columns: minmax(0, 1fr) 156px; gap: 10px 8px; }
+  .ql-form > * { grid-column: 1 / -1; order: 2; }
+  .ql-line { display: contents; }
+  .ql-later { order: 4 !important; }
+  .ql-money { grid-column: 1 / -1; grid-template-columns: 64px minmax(0, 1fr); }
+  .ql-line .ql-res.n-input { height: 60px; font-size: 26px; } .ql-line .ql-sign.n-btn { height: 60px; font-size: 22px; }
+  .ql-go { grid-column: 1 / -1; order: 3; }
+}

@@ -6,6 +6,8 @@ import { useSettingsStore, type Currency, type Settings as SettingsShape, TIMEZO
 import { useTradeStore, useUserTrades } from '../../store/tradeStore';
 import { useNotebookStore } from '../../store/notebookStore';
 import { useUserAccounts } from '../../store/propFirmStore';
+import { useQuickLog } from '../../store/quickLogStore';
+import { useDayPanel } from '../../store/dayPanelStore';
 import { moneyHidden } from '../../store/privacyStore';
 import { useUpgradeModal } from '../../store/upgradeModalStore';
 import { usePlan } from '../../hooks/usePlan';
@@ -227,7 +229,7 @@ export default function Settings() {
     data: () => (
       <ProLock feature={t('settings.data')} description={t('set.sub.data')}>
         {row('csv', <Btn variant="ghost" size="sm" onClick={() => { exportToCSV(trades); push({ kind: 'success', text: t('set.csvOk') }); }}>{t('set.dlCsv')}</Btn>)}
-        {row('json', <Btn variant="ghost" size="sm" onClick={() => { exportToJSON({ trades, notes: allNotes, settings: { ...st, hideMoney: moneyHidden() }, propFirmAccounts: accounts }); push({ kind: 'success', text: t('set.jsonOk') }); }}>{t('set.dlJson')}</Btn>)}
+        {row('json', <Btn variant="ghost" size="sm" onClick={() => { exportToJSON({ trades, notes: allNotes, settings: { ...st, hideMoney: moneyHidden(), quickLog: useQuickLog.getState().last[user.id], dayPanelOpen: useDayPanel.getState().open }, propFirmAccounts: accounts }); push({ kind: 'success', text: t('set.jsonOk') }); }}>{t('set.dlJson')}</Btn>)}
         {row('imp', <button type="button" className="n-link" onClick={() => { downloadCsvTemplate(); push({ kind: 'success', text: t('brk.tplOk') }); }}>{t('brk.tpl')}</button>)}
         <CsvImport />
       </ProLock>
@@ -256,7 +258,7 @@ export default function Settings() {
       )}
 
       <TypedConfirm open={ask === 'wipe'} title={t('set.wipeT')} desc={t('set.wipeD', { w: t('set.wipeW') })} expected={t('set.wipeW')} cta={t('set.wipeGo')} onCancel={() => setAsk(null)}
-        onConfirm={() => { clearTrades(); clearNotes(); push({ kind: 'success', text: t('set.wiped') }); setAsk(null); }} />
+        onConfirm={() => { clearTrades(); clearNotes(); useQuickLog.getState().forget(user.id); push({ kind: 'success', text: t('set.wiped') }); setAsk(null); }} />
       <TypedConfirm open={ask === 'account'} title={t('set.delT')} desc={t('set.delD', { e: user.email })} expected={user.email} cta={lab('del')} onCancel={() => setAsk(null)}
         onConfirm={() => { push({ kind: 'info', text: t('set.delSoon') }); setAsk(null); }} />
       <ConfirmDialog open={ask === 'plan'} title={t('set.cancelT')} description={t('set.cancelD')} confirmText={t('set.cancelPlan')} destructive onCancel={() => setAsk(null)}

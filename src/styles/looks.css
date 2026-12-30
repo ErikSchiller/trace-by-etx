@@ -150,13 +150,13 @@ html[data-look='cristal'] {
 }
 :where(
   .n-card, .n-dock, .n-seg:not(.n-seg--inner), .n-btn--glass, .n-pop, .n-modal, .n-tooltip, .n-toast, .n-cookies, .n-undo, .n-help > .n-btn, .n-lock__card,
-  .dash-alert, .set-save, .tm-saved, .rep-d__bar .n-select, .rep-d__bar .n-input, .nb-over, .n-dark
+  .dash-alert, .set-save, .tm-saved, .rep-d__bar .n-select, .rep-d__bar .n-input, .nb-over, .n-dark, .dp
 ) {
   --ink: var(--g-ink); --mut: var(--g-mut); --mut-card: var(--g-mut);
   --blue-text: var(--g-blue); --red-text: var(--g-red); --warning: var(--g-warn); --focus: var(--blue);
   color: var(--ink);
 }
-:root, :where(.n-card, .n-dock, .n-pop, .n-modal, .n-tooltip, .n-toast, .n-lock__card, .nb-over, .n-dark) {
+:root, :where(.n-card, .n-dock, .n-pop, .n-modal, .n-tooltip, .n-toast, .n-lock__card, .nb-over, .n-dark, .dp) {
   --ia: var(--g-ia); --danger: var(--red-text);
   --text: var(--ink); --text-primary: var(--ink); --text-secondary: var(--mut-card); --text-tertiary: var(--mut-card); --text-muted: var(--mut-card); --text-4: var(--hint);
 }

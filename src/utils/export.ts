@@ -38,8 +38,9 @@ export function exportToCSV(trades: Trade[]) {
     t.date, t.time, t.asset, t.direction.toUpperCase(),
     t.entryPrice, t.exitPrice, t.positionSize, t.pnl, t.grossPnl,
     t.commission, t.realRR.toFixed(2), t.setup, t.session,
-    t.emotionalState, t.isPlanBased ? 'Sí' : 'No',
-    t.exitType, t.errorTags.join('; '), t.entryReason, t.postTradeNotes,
+    // Never given yet: an empty cell, not a made-up answer.
+    t.needsDetails ? '' : t.emotionalState, t.needsDetails ? '' : t.isPlanBased ? 'Sí' : 'No',
+    t.needsDetails ? '' : t.exitType, t.errorTags.join('; '), t.entryReason, t.postTradeNotes,
   ].map(escape).join(','));
   const csv = [CSV_HEADERS.join(','), ...rows].join('\n');
   download(`trace_operaciones_${todayStamp()}.csv`, csv, 'text/csv');

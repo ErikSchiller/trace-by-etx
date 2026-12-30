@@ -11,15 +11,14 @@ import {
 import { fmtExact } from '../../pages/Dashboard/format';
 import { useToast } from '../UI/ToastProvider';
 import { useSettingsStore, type Currency } from '../../store/settingsStore';
-import { usePlan } from '../../hooks/usePlan';
+import { useSaveTrades } from '../../hooks/useSaveTrades';
 import { useUserAccounts, getActiveAccounts } from '../../store/propFirmStore';
 import { useNotebookStore } from '../../store/notebookStore';
-import { checkTradeMilestones } from '../../utils/milestones';
-import { playSound } from '../../utils/sounds';
 import { processImageForUpload } from '../../utils/imageProcessing';
 import { ImageLightbox } from '../UI/ImageLightbox';
-import { Btn, Check, Input, Modal, ModalHead, Rating, Segmented, Textarea } from '../noche/ui';
+import { Btn, Input, Modal, ModalHead, Rating, Segmented, Textarea } from '../noche/ui';
 import { Icon } from '../noche/icons';
+import { AccountPicker } from './AccountPicker';
 import './trade-modals.css';
 
 const MAX_SCREENSHOTS = 5;
@@ -44,7 +43,7 @@ const MODE_KEY = 'trace_addtrade_mode';
 function nowTime() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 
 export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props) {
-  const addTrade = useTradeStore(s => s.addTrade);
+  const saveTrades = useSaveTrades();
   const updateTrade = useTradeStore(s => s.updateTrade);
   const updateGroup = useTradeStore(s => s.updateGroup);
   const allTrades = useUserTrades();
@@ -55,9 +54,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   const defaultMultiplier = useSettingsStore(s => s.defaultMultiplier);
   const currencySymbol = useSettingsStore(s => s.currencySymbol);
   const updateSettings = useSettingsStore(s => s.updateSettings);
-  const dailyLossLimit = useSettingsStore(s => s.dailyLossLimit);
   const cardSuggest = useSettingsStore(s => s.cardSuggest);
-  const { isFree } = usePlan();
   const allAccounts = useUserAccounts();
   const activeAccounts = useMemo(() => getActiveAccounts(allAccounts), [allAccounts]);
   const upsertTradeNote = useNotebookStore(s => s.upsertTradeNote);
@@ -95,7 +92,6 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   const [isDragOver, setIsDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<{ trade: Trade; count: number } | null>(null);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [groups, setGroups] = useState({ context: false, extras: false });
 
   const fileRef = useRef<HTMLInputElement>(null);
@@ -105,8 +101,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
     if (!open) return;
     setErrors({});
     setSaved(null);
-    setAccountMenuOpen(false);
-    setGroups({ context: false, extras: !!editTrade && (!!editTrade.quickNote || editTrade.screenshots.length > 0) });
+    setGroups({ context: !!editTrade?.needsDetails, extras: !!editTrade && (!!editTrade.quickNote || editTrade.screenshots.length > 0) });
     if (editTrade) {
       setInputMode(editTrade.inputMode || 'calculated');
       setAsset(editTrade.asset);
@@ -121,7 +116,9 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
       setTime(editTrade.time);
       setSession(editTrade.session);
       setAccountIds(editTrade.accountId ? [editTrade.accountId] : []);
-      setEditScope('one');
+      // A quick trade in several accounts is completed once for all, unless they already differ.
+      const mates = editTrade.groupId ? allTrades.filter(x => x.groupId === editTrade.groupId) : [];
+      setEditScope(mates.length > 1 && mates.every(x => x.needsDetails && x.pnl === editTrade.pnl) ? 'group' : 'one');
       setQuickNote(editTrade.quickNote ?? '');
       setEmotionalState(editTrade.emotionalState);
       setIsPlanBased(editTrade.isPlanBased);
@@ -233,7 +230,8 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
     };
 
     if (editTrade) {
-      const upd = { ...common, ...modeFields };
+      // Saving the full form answers what a quick trade left open.
+      const upd = { ...common, ...modeFields, needsDetails: undefined };
       if (editScope === 'group' && editTrade.groupId) {
         updateGroup(editTrade.groupId, upd);
         groupMembers.forEach(m => syncNote(m.id));
@@ -249,33 +247,8 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
     }
 
     // Create — one trade per selected account (shared groupId when > 1).
-    const selected = accountIds;
-    const groupId = selected.length > 1 ? crypto.randomUUID() : undefined;
-    const isMultiAccount = selected.length > 1;
-    const targets: (string | undefined)[] = selected.length === 0 ? [undefined] : selected;
-    const createdTrades = targets.map(acc =>
-      addTrade({ ...common, ...modeFields, accountId: acc, accountPhaseId: phaseIdFor(acc), groupId, isMultiAccount, directPnl: inputMode === 'direct' ? directPnl : undefined })
-    );
+    const createdTrades = saveTrades({ ...common, ...modeFields, directPnl: inputMode === 'direct' ? directPnl : undefined }, accountIds);
     syncNote(createdTrades[0].id);
-
-    // Sound cue based on the trade result, then one-time milestone celebrations.
-    const primaryPnl = createdTrades[0].pnl;
-    if (primaryPnl > 0) playSound('positive');
-    else if (primaryPnl < 0) playSound('alert');
-    checkTradeMilestones();
-
-    // After-save warnings
-    setTimeout(() => {
-      const todayKey = localDateKey();
-      const todayPnl = useTradeStore.getState().trades.filter(t => t.date === todayKey).reduce((s, t) => s + t.pnl, 0);
-      if (todayPnl <= -dailyLossLimit) push({ kind: 'error', text: t('tm.e.lossLimit') });
-      if (isFree) {
-        const mk = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-        if (useTradeStore.getState().trades.filter(t => t.date.startsWith(mk)).length >= 30) {
-          push({ kind: 'error', text: t('tm.e.month') });
-        }
-      }
-    }, 0);
 
     // Close at once so the numbers behind can be seen moving; the saved card
     // (which offers the PnL Card) stays on top without covering the page.
@@ -338,10 +311,8 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   // The offered tags plus any older tag already on the trade (visible, removable).
   const errorOptions = [...ERROR_TAGS, ...errorTags.filter(x => !ERROR_TAGS.includes(x))];
   const moods = t('lbl.mood', { returnObjects: true }) as unknown as Record<string, string>;
-  const accountName = (a: (typeof allAccounts)[number]) => `${a.firm} ${Math.round(a.accountSize / 1000)}K`;
   // Editing keeps showing the trade's account even if it is no longer active.
   const pickable = allAccounts.filter(a => activeAccounts.includes(a) || a.id === editTrade?.accountId);
-  const chosen = pickable.filter(a => accountIds.includes(a.id));
   const title = t(editTrade ? 'tm.edit' : 'tm.add');
   // An error goes away as soon as its field is touched.
   const fixed = (k: string) => setErrors(x => { if (!x[k]) return x; const rest = { ...x }; delete rest[k]; return rest; });
@@ -419,32 +390,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
               {inputMode === 'direct' && num(t('tm.commission'), commission, setCommission)}
             </div>
 
-            {pickable.length > 0 && (
-              <div>
-                <span className="n-field-label">{t('tm.account')}</span>
-                <button type="button" className="n-input tm-pick" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen(o => !o)}>
-                  <span className="n-ellipsis">{chosen.length === 0 ? t('tm.noAccount') : chosen.length === 1 ? accountName(chosen[0]) : t('tm.nAccounts', { count: chosen.length })}</span>
-                  {chosen.length === 1 && <span className="n-tag">{t(`lbl.phaseType.${chosen[0].phase}`, { defaultValue: chosen[0].phase })}</span>}
-                  <Icon name="chevron" size={16} className={`n-icon${accountMenuOpen ? ' n-flip' : ''}`} />
-                </button>
-                {accountMenuOpen && (
-                  <div className="tm-accts">
-                    {pickable.map(a => {
-                      const on = accountIds.includes(a.id);
-                      return (
-                        <button key={a.id} type="button" className="tm-acct" aria-pressed={on} onClick={() => setAccountIds(ids => (on ? ids.filter(x => x !== a.id) : editTrade ? [a.id] : [...ids, a.id]))}>
-                          <Check on={on} /><span className="n-ellipsis">{accountName(a)}</span><span className="n-tag">{t(`lbl.phaseType.${a.phase}`, { defaultValue: a.phase })}</span>
-                        </button>
-                      );
-                    })}
-                    <div className="tm-accts__all">
-                      {!editTrade && <button type="button" className="n-link" onClick={() => setAccountIds(activeAccounts.map(a => a.id))}>{t('tm.all')}</button>}
-                      <button type="button" className="n-link" onClick={() => setAccountIds([])}>{t('tm.none')}</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            <AccountPicker accounts={pickable} value={accountIds} onChange={setAccountIds} single={!!editTrade} />
 
             <div className="tm-groups">
               <Group title={t('tm.context')} line={contextLine} open={groups.context} onToggle={() => setGroups(g => ({ ...g, context: !g.context }))}>

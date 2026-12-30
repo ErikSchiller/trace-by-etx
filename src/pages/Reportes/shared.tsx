@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { getProfitFactor, type Trade } from '../../store/tradeStore';
+import { getProfitFactor, withDetails, type Trade } from '../../store/tradeStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { InsightContext } from '../../utils/insightEngine';
 import { fmtMoney } from '../Dashboard/format';
@@ -53,7 +53,7 @@ export function groupBy<K extends string | number>(trades: Trade[], key: (t: Tra
   for (const t of trades) { const k = key(t); if (!map.has(k)) map.set(k, []); map.get(k)!.push(t); }
   return map;
 }
-export const bySetup = (trades: Trade[]) => [...groupBy(trades, t => t.setup || '')].map(([setup, list]) => ({ setup, ...statsFor(list) })).sort((a, b) => b.pnl - a.pnl);
+export const bySetup = (trades: Trade[]) => [...groupBy(withDetails(trades), t => t.setup || '')].map(([setup, list]) => ({ setup, ...statsFor(list) })).sort((a, b) => b.pnl - a.pnl);
 
 /** PnL per weekday, Monday first; weekend days only show up when traded. */
 export function byWeekday(trades: Trade[]) {

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { Trade, Session } from '../store/tradeStore';
+import { withDetails, type Trade, type Session } from '../store/tradeStore';
 import type { PropFirmAccount } from '../store/propFirmStore';
 import type { TradeFilters } from '../store/filterStore';
 import { fmtMoney } from '../pages/Dashboard/format';
@@ -59,6 +59,8 @@ const signedR = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}`;
 export function getInsightsForContext(t: TFunction, ctx: InsightContext, trades: Trade[], accounts: PropFirmAccount[], sym = '$'): InsightPanelData {
   const money = (n: number) => fmtMoney(n, sym);
   const pctOf = (n: number, total: number) => ((n / (total || 1)) * 100).toFixed(0);
+  // What a quick trade never said stays out of the comparisons about it.
+  if (ctx.type === 'setup' || ctx.type === 'errortag' || ctx.type === 'emotional' || ctx.type === 'exit') trades = withDetails(trades);
   const all = agg(trades);
   const patterns: InsightPattern[] = [];
   const recommendations: InsightRec[] = [];

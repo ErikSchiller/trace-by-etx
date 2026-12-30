@@ -12,8 +12,9 @@ import { moreEs, moreEn } from './locales/more';
 import { accountEs, accountEn } from './locales/account';
 import { dialogsEs, dialogsEn } from './locales/dialogs';
 import { lookEs, lookEn } from './locales/look';
+import { quickEs, quickEn } from './locales/quick';
 
 const all = (...parts: unknown[]) => merge(...(parts as Tree[]));
 
-i18n.addResourceBundle('es', 'translation', all(dashboardEs, diaryEs, propEs, reportsEs, notebookEs, moreEs, accountEs, dialogsEs, lookEs), true, true);
-i18n.addResourceBundle('en', 'translation', all(dashboardEn, diaryEn, propEn, reportsEn, notebookEn, moreEn, accountEn, dialogsEn, lookEn), true, true);
+i18n.addResourceBundle('es', 'translation', all(dashboardEs, diaryEs, propEs, reportsEs, notebookEs, moreEs, accountEs, dialogsEs, lookEs, quickEs), true, true);
+i18n.addResourceBundle('en', 'translation', all(dashboardEn, diaryEn, propEn, reportsEn, notebookEn, moreEn, accountEn, dialogsEn, lookEn, quickEn), true, true);

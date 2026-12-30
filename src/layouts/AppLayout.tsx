@@ -9,6 +9,9 @@ import { PageTransition } from '../components/noche/motion';
 import { PageHeader } from '../components/noche/ui';
 import { groupFor, pageKey, routeFor, type RouteMeta } from './sections';
 import { AddTradeModal } from '../components/Modals/AddTradeModal';
+import { QuickLog } from '../components/QuickLog/QuickLog';
+import { DayPanel } from '../components/DayPanel/DayPanel';
+import { useDayPanel } from '../store/dayPanelStore';
 import { useAuthStore } from '../store/authStore';
 import { useUserTrades } from '../store/tradeStore';
 import { usePlan } from '../hooks/usePlan';
@@ -83,6 +86,17 @@ export function AppLayout() {
     if (atLimit) openUpgrade(t('shell.tradeLimit', { n: features.maxTradesPerMonth }));
     else setModalOpen(true);
   }, [atLimit, openUpgrade, t, features]);
+
+  const [quickOpen, setQuickOpen] = useState(false);
+  const quickLog = useCallback(() => {
+    if (atLimit) openUpgrade(t('shell.tradeLimit', { n: features.maxTradesPerMonth }));
+    else setQuickOpen(true);
+  }, [atLimit, openUpgrade, t, features]);
+  useEffect(() => {
+    window.addEventListener('trace:open-quick-log', quickLog);
+    return () => window.removeEventListener('trace:open-quick-log', quickLog);
+  }, [quickLog]);
+  const dayOpen = useDayPanel(s => s.open);
 
   const outlet = useOutlet();
   const meta = routeFor(location.pathname);
@@ -159,6 +173,12 @@ export function AppLayout() {
       if (e.key === '?') { e.preventDefault(); setHelpOpen(h => !h); return; }
       const mod = e.ctrlKey || e.metaKey;
       if (!mod && !e.altKey && !e.repeat && e.key.toLowerCase() === 'p' && (e.target as HTMLElement | null)?.tagName !== 'SELECT') { e.preventDefault(); usePrivacy.getState().toggle(); return; }
+      // Q and D only over the page itself: a window in front keeps the keyboard.
+      if (!mod && !e.altKey && !e.repeat && /^[qd]$/i.test(e.key) && (e.target as HTMLElement | null)?.tagName !== 'SELECT' && !document.querySelector('[role="dialog"]')) {
+        e.preventDefault();
+        if (e.key.toLowerCase() === 'q') quickLog(); else useDayPanel.getState().toggle();
+        return;
+      }
       if (!mod) return;
       const map: Record<string, string> = { '1': '/dashboard', '2': '/journal', '3': '/trades', '4': '/notebook' };
       if (e.key.toLowerCase() === 'n') {
@@ -172,32 +192,36 @@ export function AppLayout() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [addTrade, navigate]);
+  }, [addTrade, quickLog, navigate]);
 
   return (
     <>
       <NocheScene cam={meta?.cam ?? 'dash'} hero={meta?.path === '/dashboard'} />
       {/* One layer above the scene. It stays transparent and never gets an
           opacity/transform/filter, so glass and fixed modals keep working. */}
-      <div className="n-app trace-app">
+      <div className="n-app trace-app" data-day={dayOpen || undefined}>
         <TopBar
           userName={userName} userEmail={user?.email} avatar={avatar} initials={initials}
           planLabel={userPlan} isPro={isPro} isFree={isFree} syncText={syncLabel(latestCreatedAt, t)}
           filterCount={filterCount} dateLabel={datePreset !== 'all' ? t(`dates.${datePreset}`) : null}
-          onAddTrade={addTrade}
+          onAddTrade={addTrade} onQuickLog={quickLog}
           onSearch={() => window.dispatchEvent(new CustomEvent('trace:open-command-palette'))}
           onFilters={() => setFilterOpen(true)} onDates={() => setDateOpen(true)}
           onUpgrade={() => openUpgrade()} onLogout={() => setConfirmLogout(true)}
           onTraceIA={() => setAiOpen(true)}
         />
+        <div className="n-stage">
         <main className="n-main">
           <PageTransition pageKey={pageKey(location.pathname)} fallback={<div className="n-loading"><LogoMark symbolOnly size="lg" chevronColor="var(--logo-mark)" /></div>}>
             {meta && !meta.ownHeader && meta.path === location.pathname && <SectionHeader meta={meta} />}
             <div className={meta?.fill ? 'n-fill' : undefined}>{outlet}</div>
           </PageTransition>
         </main>
+        </div>
+        <DayPanel />
 
       <AddTradeModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <QuickLog open={quickOpen} onClose={() => setQuickOpen(false)} />
       <FilterModal open={filterOpen} onClose={() => setFilterOpen(false)} />
       <DateRangeModal open={dateOpen} onClose={() => setDateOpen(false)} />
       <ConfirmDialog

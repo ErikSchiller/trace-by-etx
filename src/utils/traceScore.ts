@@ -1,4 +1,4 @@
-import { getWinRate, getProfitFactor, type Trade } from '../store/tradeStore';
+import { getWinRate, getProfitFactor, withDetails, type Trade } from '../store/tradeStore';
 
 /**
  * Transparent TRACE Score breakdown (0-100) across 6 dimensions.
@@ -66,13 +66,15 @@ export function traceBreakdown(trades: Trade[], ctx: TraceCtx): TraceBreakdown {
   };
 
   // 3 · Discipline (0-15) — SL respected · plan-based · within daily loss limit
-  const slRespected = n ? 1 - trades.filter(t => t.errorTags.includes('Movió SL')).length / n : 0;
-  const planBased = n ? trades.filter(t => t.isPlanBased).length / n : 0;
+  //     (stop and plan are only known for trades with their details given)
+  const full = withDetails(trades), k = full.length;
+  const slRespected = k ? 1 - full.filter(t => t.errorTags.includes('Movió SL')).length / k : 0;
+  const planBased = k ? full.filter(t => t.isPlanBased).length / k : 0;
   const byDay: Record<string, number> = {};
   trades.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + t.pnl; });
   const days = Object.values(byDay);
   const lossOk = days.length ? days.filter(d => d >= -Math.abs(ctx.dailyLossLimit || 0)).length / days.length : 0;
-  const disc01 = n ? (slRespected + planBased + lossOk) / 3 : 0;
+  const disc01 = k ? (slRespected + planBased + lossOk) / 3 : n ? lossOk : 0;
   const discipline: TraceDimension = {
     key: 'discipline', label: 'Disciplina', max: 15,
     score: disc01 * 15,

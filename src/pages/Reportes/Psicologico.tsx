@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/i18n';
 import { decimal1, errorLabel, shortDate } from '../../i18n/labels';
-import type { Trade } from '../../store/tradeStore';
+import { withDetails, type Trade } from '../../store/tradeStore';
 import { useRoutineStore, dayRatio } from '../../store/routineStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { Columns, Facts, Panel, Rows, Tip } from './charts';
@@ -12,7 +12,7 @@ import type { ReportProps } from './Overview';
 /** Mistakes with their cost, most expensive first. */
 export function errorRows(trades: Trade[]) {
   const map = new Map<string, Trade[]>();
-  for (const x of trades) for (const tag of x.errorTags || []) map.set(tag, [...(map.get(tag) ?? []), x]);
+  for (const x of withDetails(trades)) for (const tag of x.errorTags || []) map.set(tag, [...(map.get(tag) ?? []), x]);
   return [...map].map(([tag, list]) => {
     const s = statsFor(list);
     return { tag, n: s.n, wr: s.wr, pnl: s.pnl, cost: list.filter(x => x.pnl < 0).reduce((sum, x) => sum + x.pnl, 0) };
@@ -26,7 +26,8 @@ export function Psicologico({ trades }: ReportProps) {
 function Emotions({ trades }: { trades: Trade[] }) {
   const { t } = useTranslation();
   const { money } = useMoney();
-  const data = [1, 2, 3, 4, 5].map(e => ({ e, name: t(`lbl.mood.${e}`), ...statsFor(trades.filter(x => x.emotionalState === e)) }));
+  const full = withDetails(trades);
+  const data = [1, 2, 3, 4, 5].map(e => ({ e, name: t(`lbl.mood.${e}`), ...statsFor(full.filter(x => x.emotionalState === e)) }));
   const used = data.filter(d => d.n).sort((a, b) => b.wr - a.wr);
   const best = used[0], worst = used[used.length - 1];
   return (
@@ -66,7 +67,7 @@ function Discipline({ trades }: { trades: Trade[] }) {
   const completions = useRoutineStore(s => s.completions);
   const s = useMemo(() => {
     const byDay = [...groupBy(trades, x => x.date)].map(([d, l]) => [d, l.length] as const).sort((a, b) => a[0].localeCompare(b[0]));
-    const losers = trades.filter(x => x.pnl < 0);
+    const losers = withDetails(trades).filter(x => x.pnl < 0);
     const hour = (x: Trade) => parseInt(x.time.slice(0, 2), 10);
     // usual hours = the most frequent hour, one before and one after
     const modal = [...groupBy(trades, hour)].sort((a, b) => b[1].length - a[1].length)[0]?.[0] ?? 0;
@@ -107,8 +108,9 @@ function Behavior({ trades }: { trades: Trade[] }) {
       const pairs = sorted.slice(0, -1).map((cur, i) => ({ cur, next: sorted[i + 1] })).filter(x => test(x.cur));
       if (!pairs.length) return null;
       const gaps = pairs.filter(x => x.next.date === x.cur.date).map(x => mins(x.next.time) - mins(x.cur.time)).filter(g => g >= 0);
-      const share = (f: (x: typeof pairs[number]) => boolean) => (pairs.filter(f).length / pairs.length) * 100;
-      return { sizeUp: share(x => x.next.positionSize > x.cur.positionSize), gap: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null, wr: share(x => x.next.pnl > 0) };
+      const share = (f: (x: typeof pairs[number]) => boolean, of = pairs) => (of.length ? (of.filter(f).length / of.length) * 100 : 0);
+      const sized = pairs.filter(x => !x.next.needsDetails && !x.cur.needsDetails);
+      return { sizeUp: share(x => x.next.positionSize > x.cur.positionSize, sized), gap: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null, wr: share(x => x.next.pnl > 0) };
     };
     const days = [...groupBy(trades, x => x.date)].sort((a, b) => a[0].localeCompare(b[0])).map(([, l]) => statsFor(l));
     const best = days.reduce((b, d, i) => (b < 0 || d.pnl > days[b].pnl ? i : b), -1);
@@ -137,7 +139,7 @@ function Tilt({ trades }: { trades: Trade[] }) {
     const avg = byDay.size ? trades.length / byDay.size : 0;
     return [...byDay].map(([date, list]) => {
       const pnl = list.reduce((s, x) => s + x.pnl, 0);
-      const tags = [...new Set(list.flatMap(x => x.errorTags || []))];
+      const tags = [...new Set(withDetails(list).flatMap(x => x.errorTags || []))];
       const over = list.length > avg * 3 && list.length >= 3 && tags.length >= 2;
       return { date, n: list.length, pnl, tags, hit: over || (pnl <= -dailyLossLimit && list.length >= 2) };
     }).filter(d => d.hit).sort((a, b) => b.date.localeCompare(a.date));

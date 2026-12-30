@@ -1,5 +1,5 @@
 import { localDateKey } from './dates';
-import type { Trade, Session } from '../store/tradeStore';
+import { withDetails, type Trade, type Session } from '../store/tradeStore';
 import type { Note } from '../store/notebookStore';
 import type { Routine } from '../store/routineStore';
 
@@ -119,13 +119,13 @@ export function computeWeeklyRecap({ trades, routine, completions, beCountsAsWin
     if (domSession && domCount >= 2) insights.push({ kind: 'session', session: domSession, n: domCount, total: week.length });
 
     const bySetup = new Map<string, { net: number; n: number }>();
-    for (const t of week) { const k = t.setup || ''; const cur = bySetup.get(k) ?? { net: 0, n: 0 }; cur.net += t.pnl; cur.n += 1; bySetup.set(k, cur); }
+    for (const t of withDetails(week)) { const k = t.setup || ''; const cur = bySetup.get(k) ?? { net: 0, n: 0 }; cur.net += t.pnl; cur.n += 1; bySetup.set(k, cur); }
     let bestSetup: { name: string; net: number; n: number } | null = null;
     for (const [name, v] of bySetup) if (v.n >= 2 && (!bestSetup || v.net > bestSetup.net)) bestSetup = { name, ...v };
     if (bestSetup && bestSetup.net > 0) insights.push({ kind: 'setup', ...bestSetup });
 
     const byTag = new Map<string, number>();
-    for (const t of week) for (const tag of t.errorTags ?? []) byTag.set(tag, (byTag.get(tag) ?? 0) + 1);
+    for (const t of withDetails(week)) for (const tag of t.errorTags ?? []) byTag.set(tag, (byTag.get(tag) ?? 0) + 1);
     let topTag: string | null = null; let topTagN = 0;
     for (const [tag, n] of byTag) if (n > topTagN) { topTag = tag; topTagN = n; }
     if (topTag && topTagN >= 2) insights.push({ kind: 'tag', name: topTag, n: topTagN });

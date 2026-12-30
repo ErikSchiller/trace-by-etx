@@ -64,7 +64,13 @@ export interface Trade {
   groupId?: string;
   /** Convenience flag — the trade was logged as part of a multi-account group. */
   isMultiAccount?: boolean;
+  /** Logged in a hurry: mood, plan, setup, exit and mistakes were never given, so
+   *  those fields hold placeholders and must stay out of their statistics. */
+  needsDetails?: true;
 }
+
+/** The trades whose mood, plan, setup, exit and mistakes the trader really gave. */
+export const withDetails = (trades: Trade[]): Trade[] => (trades.some(t => t.needsDetails) ? trades.filter(t => !t.needsDetails) : trades);
 
 export type NewTradeInput = Omit<Trade, 'id' | 'userId' | 'pnl' | 'grossPnl' | 'plannedRR' | 'realRR' | 'createdAt'> & {
   /** When provided (direct mode), pnl is taken as-is instead of computed from prices. */

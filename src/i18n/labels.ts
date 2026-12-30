@@ -6,7 +6,7 @@ import { parseDateKey } from '../utils/dates';
    They only change what is shown, never what is saved. */
 
 const lookup = (t: TFunction, key: string, value: string): string => {
-  const map = t(key, { returnObjects: true }) as unknown as Record<string, string>;
+  const map = t(key, { returnObjects: true, nsSeparator: false }) /* some texts have a colon */ as unknown as Record<string, string>;
   return (map && typeof map === 'object' && map[value]) || value;
 };
 /** Error tags are stored in Spanish; anything unknown is shown as written. */

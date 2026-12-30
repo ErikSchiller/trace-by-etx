@@ -1,10 +1,9 @@
 import type { TFunction } from 'i18next';
 import i18n from '../i18n/i18n';
 import { errorLabel, sessionLabel, weekdayName } from '../i18n/labels';
-import type { Trade } from '../store/tradeStore';
 import { maskMoney } from '../store/privacyStore';
 import { fmtMoney } from '../pages/Dashboard/format';
-import { useTradeStore } from '../store/tradeStore';
+import { useTradeStore, withDetails, type Trade } from '../store/tradeStore';
 import { type PropFirmAccount, getActiveAccounts, computeAccountStatus, effectivePhaseId, getTotalInvested, getNetPnL } from '../store/propFirmStore';
 
 export type InsightSeverity = 'warning' | 'positive' | 'info';
@@ -70,7 +69,7 @@ function sessionInsights(t: TFunction, trades: Trade[]): Insight[] {
 function setupInsights(t: TFunction, trades: Trade[], money: Money): Insight[] {
   const out: Insight[] = [];
   const setups = new Map<string, Trade[]>();
-  for (const x of trades) { const k = x.setup || t('rep.noSetup'); if (!setups.has(k)) setups.set(k, []); setups.get(k)!.push(x); }
+  for (const x of withDetails(trades)) { const k = x.setup || t('rep.noSetup'); if (!setups.has(k)) setups.set(k, []); setups.get(k)!.push(x); }
   for (const [setup, list] of setups) {
     if (list.length < 10) continue;
     const wr = winRate(list); const p = net(list);
@@ -142,7 +141,7 @@ function streakInsights(t: TFunction, trades: Trade[]): Insight[] {
 }
 
 function emotionalInsights(t: TFunction, trades: Trade[]): Insight[] {
-  const bad = trades.filter(t => t.emotionalState <= 2);
+  const bad = withDetails(trades).filter(t => t.emotionalState <= 2);
   if (bad.length < 5) return [];
   const wr = winRate(bad);
   if (wr < 30) return [{ id: 'emotion-bad', category: 'emotional', severity: 'warning',
@@ -151,7 +150,8 @@ function emotionalInsights(t: TFunction, trades: Trade[]): Insight[] {
   return [];
 }
 
-function errorTagInsights(t: TFunction, trades: Trade[]): Insight[] {
+function errorTagInsights(t: TFunction, all: Trade[]): Insight[] {
+  const trades = withDetails(all);
   if (trades.length < 5) return [];
   const out: Insight[] = [];
   const counts = new Map<string, number>();

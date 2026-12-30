@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from '../../i18n/i18n';
-import { useFilteredTrades, usePreviousPeriodTrades, type Trade } from '../../store/tradeStore';
+import { useFilteredTrades, usePreviousPeriodTrades, withDetails, type Trade } from '../../store/tradeStore';
 import { useUserAccounts, getAccountsByFirm, type PropFirmAccount } from '../../store/propFirmStore';
 import { useDateRangeStore, COMPARE_LABEL } from '../../store/dateRangeStore';
 import { useInsightPanel } from '../../store/insightPanelStore';
@@ -34,7 +34,7 @@ function firstPick(tab: SectionId, trades: Trade[], accounts: PropFirmAccount[])
     return days.length ? { type: 'weekday', value: (days[0].pnl < 0 ? days[0] : days[days.length - 1]).day } : null;
   }
   if (tab === 'tecnico') { const s = bySetup(trades)[0]; return s ? { type: 'setup', value: s.setup } : null; }
-  if (tab === 'psicologico') { const e = errorRows(trades)[0]; return e ? { type: 'errortag', value: e.tag } : trades[0] ? { type: 'emotional', value: trades[0].emotionalState } : null; }
+  if (tab === 'psicologico') { const e = errorRows(trades)[0]; const x = withDetails(trades)[0]; return e ? { type: 'errortag', value: e.tag } : x ? { type: 'emotional', value: x.emotionalState } : null; }
   if (tab === 'propfirms') { const f = getAccountsByFirm(accounts)[0]; return f ? { type: 'firm', value: f.firm } : null; }
   return null;
 }

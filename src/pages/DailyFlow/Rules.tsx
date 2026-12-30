@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n/i18n';
 import { relTime, templateLabel } from '../../i18n/labels';
 import { useDailyFlowStore, type DisciplineTask } from '../../store/dailyFlowStore';
 import { Btn, Card, Check } from '../../components/noche/ui';
+import { toggleRule } from './drafts';
 import { AddRow, RemoveBtn, StepHead } from './rows';
 
 export function Rules({ date }: { date: string }) {
@@ -25,7 +26,7 @@ export function Rules({ date }: { date: string }) {
           const label = templateLabel(t, x.label);
           return (
             <div key={x.id} className="flow-check">
-              <button type="button" className="flow-check__full" aria-pressed={x.done} onClick={() => update(tasks.map(y => y.id === x.id ? { ...y, done: !y.done, doneAt: !y.done ? new Date().toISOString() : undefined } : y))}>
+              <button type="button" className="flow-check__full" aria-pressed={x.done} onClick={() => { toggleRule(date, x.id); setTplSaved(false); }}>
                 <Check on={x.done} /><span>{label}</span>
               </button>
               <RemoveBtn what={label} onClick={() => update(tasks.filter(y => y.id !== x.id))} />

@@ -9,6 +9,7 @@
 .tm-result .n-select { width: 78px; flex: none; padding: 0 6px 0 12px; }
 .tm-result__sign.n-btn { width: 78px; flex: none; border-radius: 14px; font-size: 18px; }
 .tm-result__line { margin: 6px 0 0; }
+.td-need { margin: 6px 0 14px; }
 .tm-err { margin: 6px 0 0; font-size: 13px; color: var(--red-text); }
 
 .tm-form { display: grid; gap: 16px; }
@@ -53,7 +54,7 @@
 @keyframes tm-spin { to { transform: rotate(360deg); } }
 
 /* Saved: no backdrop, so the numbers behind can be seen changing */
-.tm-saved { position: fixed; z-index: 150; left: 50%; bottom: calc(var(--float-bottom) + 4px); width: min(440px, calc(100vw - 24px)); padding: 16px 18px; border-radius: var(--radius); background: var(--popover); color: var(--ink); box-shadow: inset 0 1px 0 var(--edge), var(--shadow-modal); transform: translateX(-50%); animation: tm-saved .55s var(--ease) .25s both; }
+.tm-saved { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); position: fixed; z-index: 150; left: 50%; bottom: calc(var(--float-bottom) + 4px); width: min(440px, calc(100vw - 24px)); padding: 16px 18px; border-radius: var(--radius); background: var(--popover); color: var(--ink); box-shadow: inset 0 1px 0 var(--edge), var(--shadow-modal); transform: translateX(-50%); animation: tm-saved .55s var(--ease) .25s both; }
 @keyframes tm-saved { from { opacity: 0; transform: translate(-50%, 40px) scale(.96); } }
 .tm-saved__top { display: flex; align-items: center; gap: 12px; }
 .tm-saved__top > :nth-child(2) { flex: 1; min-width: 0; }

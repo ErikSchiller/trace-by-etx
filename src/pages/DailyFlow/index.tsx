@@ -3,7 +3,7 @@ import { useTranslation } from '../../i18n/i18n';
 import { relTime, decimal1 } from '../../i18n/labels';
 import { useUserTrades } from '../../store/tradeStore';
 import {
-  useDailyFlowStore, useDailyFlowDay, localDateKey, stepComplete, stepHandled, stepSkipped,
+  useDailyFlowDay, localDateKey, stepComplete, stepHandled, stepSkipped,
   STEP_ORDER, type DailyFlowDay, type Grade, type StepId,
 } from '../../store/dailyFlowStore';
 import { Card } from '../../components/noche/ui';
@@ -28,19 +28,10 @@ export function DailyFlow() {
 function FlowDay({ date }: { date: string }) {
   const { t } = useTranslation();
   const day = useDailyFlowDay(date);
-  const template = useDailyFlowStore(s => s.defaultChecklist);
   const trades = useUserTrades();
   const todayTrades = useMemo(() => trades.filter(x => x.date === date).sort((a, b) => a.time.localeCompare(b.time)), [trades, date]);
 
-  const [draft, patch] = useFlowDraft(date, () => {
-    const pre = day.preMarket && !day.preMarket.skipped ? day.preMarket : undefined;
-    return {
-      mood: pre?.mood ?? null,
-      items: pre?.checklist ?? template.map(i => ({ ...i, checked: false })),
-      notes: pre?.notes ?? '',
-      reflection: day.dayWrap?.reflection ?? '', focus: day.dayWrap?.tomorrowFocus ?? '', energy: day.dayWrap?.energyLevel ?? null,
-    };
-  });
+  const [draft, patch] = useFlowDraft(date);
 
   // The radar only uses what the day really records; an axis with nothing yet
   // stays at the centre and is left out of the average.

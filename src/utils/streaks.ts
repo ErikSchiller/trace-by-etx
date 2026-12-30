@@ -142,11 +142,11 @@ export function computeStreaks({ routine, completions, trades, notes, dailyLossL
   }
 
   // Per-day aggregates over trades
-  const byDay = new Map<string, { pnl: number; hasError: boolean }>();
+  const byDay = new Map<string, { pnl: number; hasError: boolean; known: boolean }>();
   for (const t of trades) {
-    const cur = byDay.get(t.date) ?? { pnl: 0, hasError: false };
+    const cur = byDay.get(t.date) ?? { pnl: 0, hasError: false, known: false };
     cur.pnl += t.pnl;
-    if (t.errorTags && t.errorTags.length > 0) cur.hasError = true;
+    if (!t.needsDetails) { cur.known = true; if (t.errorTags && t.errorTags.length > 0) cur.hasError = true; }
     byDay.set(t.date, cur);
   }
   const tradingDaysAsc = [...byDay.keys()].sort();
@@ -156,7 +156,7 @@ export function computeStreaks({ routine, completions, trades, notes, dailyLossL
   for (const [date, agg] of byDay) {
     if (agg.pnl > 0) profitableDays.add(date);
     if (agg.pnl > -dailyLossLimit) noBlowupDays.add(date);
-    if (!agg.hasError) disciplinedDays.add(date);
+    if (agg.known && !agg.hasError) disciplinedDays.add(date);
   }
 
   // Journal — days with a day-note
@@ -167,7 +167,8 @@ export function computeStreaks({ routine, completions, trades, notes, dailyLossL
   const journalS = calendarStreak(journalDays);
   const profitableS = tradingStreak(tradingDaysAsc, profitableDays);
   const noBlowupS = tradingStreak(tradingDaysAsc, noBlowupDays);
-  const disciplinedS = tradingStreak(tradingDaysAsc, disciplinedDays);
+  // A day whose trades are all waiting for their details says nothing about mistakes.
+  const disciplinedS = tradingStreak(tradingDaysAsc.filter(d => byDay.get(d)!.known), disciplinedDays);
 
   return {
     routine: { key: 'routine', ...routineS, last7: last7For(routineDays) },

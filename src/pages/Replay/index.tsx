@@ -119,7 +119,7 @@ export default function Replay() {
                 {tab === 'data' && (
                   <>
                     <dl className="rpl-facts">
-                      {([['setup', sel.setup || '—'], ['session', sessionLabel(t, sel.session)], ['mood', t(`lbl.mood.${sel.emotionalState}`)], ['plan', t(sel.isPlanBased ? 'rpl.yes' : 'rpl.no')], ['exit', t(`lbl.exit.${sel.exitType}`)], ['fee', fmtExact(sel.commission ?? 0, sym)], ['rr', (sel.realRR ?? 0).toFixed(2)], ['size', String(sel.positionSize)]] as [string, string][]).map(([k, v]) => <div key={k}><dt>{t(`rpl.f.${k}`)}</dt><dd>{v}</dd></div>)}
+                      {([['setup', sel.setup || '—'], ['session', sessionLabel(t, sel.session)], ['mood', sel.needsDetails ? '—' : t(`lbl.mood.${sel.emotionalState}`)], ['plan', sel.needsDetails ? '—' : t(sel.isPlanBased ? 'rpl.yes' : 'rpl.no')], ['exit', sel.needsDetails ? '—' : t(`lbl.exit.${sel.exitType}`)], ['fee', fmtExact(sel.commission ?? 0, sym)], ['rr', (sel.realRR ?? 0).toFixed(2)], ['size', String(sel.positionSize)]] as [string, string][]).map(([k, v]) => <div key={k}><dt>{t(`rpl.f.${k}`)}</dt><dd>{v}</dd></div>)}
                     </dl>
                     {sel.errorTags.length > 0 && <div className="n-chips">{sel.errorTags.map(x => <span key={x} className="n-tag" data-tone="loss">{errorLabel(t, x)}</span>)}</div>}
                   </>
