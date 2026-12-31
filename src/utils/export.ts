@@ -46,7 +46,7 @@ export function exportToCSV(trades: Trade[]) {
   download(`trace_operaciones_${todayStamp()}.csv`, csv, 'text/csv');
 }
 
-export function exportToJSON(data: { trades: unknown; notes: unknown; settings: unknown; propFirmAccounts: unknown }) {
+export function exportToJSON(data: { trades: unknown; notes: unknown; settings: unknown; propFirmAccounts: unknown; strategies: unknown }) {
   // Defensive: strip any password-like field if present
   const clean = JSON.parse(JSON.stringify(data, (k, v) =>
     /password|passwordhash/i.test(k) ? undefined : v

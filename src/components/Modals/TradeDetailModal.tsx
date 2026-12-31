@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/i18n';
 import { errorLabel, sessionLabel, shortDate } from '../../i18n/labels';
 import { useTradeStore, useUserTrades, type Trade } from '../../store/tradeStore';
 import { useUserAccounts, getActiveAccounts } from '../../store/propFirmStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { fmtExact } from '../../pages/Dashboard/format';
+import { strategyPath } from '../../hooks/useStrategies';
 import { useToast } from '../UI/ToastProvider';
 import { ConfirmDialog } from '../UI/ConfirmDialog';
 import { ImageLightbox } from '../UI/ImageLightbox';
@@ -77,7 +78,7 @@ function Detail({ trade, open, onClose }: { trade: Trade; open: boolean; onClose
     [t('det.sltp'), direct ? '—' : `${trade.stopLoss} / ${trade.takeProfit}`],
     [t('det.fees'), money(trade.commission)],
     [t('det.exitType'), trade.needsDetails ? '—' : t(`lbl.exit.${trade.exitType}`, { defaultValue: trade.exitType })],
-    [t('det.setup'), trade.setup || '—'],
+    [t('det.setup'), trade.setup?.trim() ? <Link className="td-link" to={strategyPath(trade.setup)} onClick={onClose}>{trade.setup}</Link> : '—'],
     [t('det.mood'), trade.needsDetails ? '—' : t(`lbl.mood.${trade.emotionalState}`)],
     [t('det.plan'), trade.needsDetails ? '—' : t(trade.isPlanBased ? 'tm.planYes' : 'tm.planNo')],
   ];

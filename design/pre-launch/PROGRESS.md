@@ -55,7 +55,7 @@ Branch `feature/pre-launch`, from `redesign/noche` (4b9faf4). Not pushed.
 - The invented charts are gone. Terminal, Bold, Editorial and Dossier draw the real PnL of the month, or of the last 20 trades when the month has fewer than 5, or nothing. `src/components/PnLCard/curve.ts`.
 - The video starts with the background and the logo in place (Terminal has no logo in its design).
 
-## Stage 3 — done, waiting for approval
+## Stage 3 — approved
 
 ### 3A Quick log
 - `src/components/QuickLog/`, `src/utils/quickParse.ts`. Arrow beside "+ Trade", command palette, `Q`. Saves with `addTrade` through `useSaveTrades`, shared with the full form, as is `AccountPicker`.
@@ -81,5 +81,27 @@ Branch `feature/pre-launch`, from `redesign/noche` (4b9faf4). Not pushed.
 - The edit form of a quick trade starts at mood 3 and "Sí" to the plan, like the full form. Saving it without changing them records those values.
 - A quick trade shows R:R 0.00, like any trade logged by its result.
 
+## Stage 4 — done, waiting for approval
+- Routes `/strategies` and `/strategies/:id` (the id is the setup in lower case), "Notebook | Estrategias" control, command palette, titles. `src/pages/Strategies/`.
+- New key `trace-strategies` (`src/store/strategyStore.ts`). Images in IndexedDB under `strategy:<id>`. A record exists only once something is written. In the JSON export and in "delete my data".
+- `useStrategies()` joins Settings, trades and pages by trimmed text without capitals. All trades count, whatever the top bar filters; quick trades without details have no setup and stay out.
+- `src/utils/renameSetup.ts`: trades, saved filter, Settings list, note tables, custom report widgets and the page change together. Undo puts back the exact text of each one.
+- Comparisons use the average result per trade. Under 10 trades in total, or 5 in a group, nothing is concluded.
+- Links from trade detail and Reports. In Reports the rest of the row still selects.
+
+### Different from the brief
+- The add trade window had no setup field at all (it only kept the old value). It now has an optional one, with the rules in a foldable list.
+
+### Checked
+- In the app with test data: write, images, examples, delete and undo, rename and undo (every stored key identical), "see all" gives the same count, names with `/ % ? #`, 0, 1, 3 and 700 trades, hidden money, export, erase all data.
+- Three looks, both languages, 320 to 1920 px (not every combination). Type check, build, no new lint problems. Data from the previous version opens the same.
+
+### Not tested
+- A real phone, Safari and Firefox.
+
+### Known
+- Reports still lists two spellings of a setup as two rows. Renaming the strategy joins them.
+- Undo lasts 6 seconds, like everywhere else in the app.
+
 ## Pending
-- Stage 4: not started.
+- Approval of stage 4. Nothing has been pushed.

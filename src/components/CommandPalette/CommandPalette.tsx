@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent as ReactKey } from 're
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/i18n';
 import { dayMonth } from '../../i18n/labels';
+import { strategyPath, useStrategies } from '../../hooks/useStrategies';
 import { useUserTrades, type Trade } from '../../store/tradeStore';
 import { useUserNotes } from '../../store/notebookStore';
 import { useUserAccounts } from '../../store/propFirmStore';
@@ -90,6 +91,7 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
   const trades = useUserTrades();
   const notes = useUserNotes();
   const accounts = useUserAccounts();
+  const strategies = useStrategies();
   const { compactMode, soundsEnabled, accentColor, currencySymbol: sym, updateSettings } = useSettingsStore();
   const hidden = usePrivacy(s => s.hidden);
   const [query, setQuery] = useState('');
@@ -112,6 +114,7 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
       a('nav-journal', 'day', 'journal', 'diario journal daily', go('/journal'), '2'),
       a('nav-trades', 'day', 'trades', 'trades operaciones lista', go('/trades'), '3'),
       a('nav-notebook', 'note', 'book', 'notas notebook', go('/notebook'), '4'),
+      a('nav-strategies', 'goal', 'strat', 'estrategias setups reglas strategies rules', go('/strategies')),
       a('nav-flow', 'flow', 'flow', 'daily flow rutina premarket', go('/daily-flow')),
       a('nav-calendar', 'calendar', 'cal', 'calendario calendar eventos', go('/calendar')),
       a('nav-reports', 'rep', 'rep', 'reportes analisis', go('/reports')),
@@ -142,10 +145,11 @@ function Body({ close, onTrade }: { close: () => void; onTrade: (t: Trade) => vo
     return [
       { id: 'actions', items: [...actions, ...theme].map(it => ({ it, s: fuzzy(q, `${it.label} ${it.keywords ?? ''}`) })).filter((x): x is { it: CmdItem; s: number } => x.s !== null).sort((x, y) => y.s - x.s).map(x => x.it) },
       { id: 'trades', items: trades.filter(x => has(`${x.asset} ${x.setup} ${x.quickNote ?? ''} ${x.postTradeNotes ?? ''}`)).slice(0, 6).map((x): CmdItem => ({ id: `trade-${x.id}`, icon: 'trend', tone: x.pnl >= 0 ? 'win' : 'loss', label: `${x.asset} ${x.direction === 'long' ? 'Long' : 'Short'} ${fmtMoney(x.pnl, sym)}`, subtitle: [dayMonth(x.date), x.setup].filter(Boolean).join(', '), run: () => { close(); onTrade(x); } })) },
+      { id: 'strategies', items: strategies.filter(s => has(s.name)).slice(0, 6).map((s): CmdItem => ({ id: `strat-${s.key}`, icon: 'goal', label: s.name, subtitle: t('rep.nOps', { count: s.trades.length }), run: go(strategyPath(s.name)) })) },
       { id: 'notes', items: notes.filter(n => has(`${n.title} ${plain(n.content)}`)).slice(0, 6).map((n): CmdItem => ({ id: `note-${n.id}`, icon: 'note', label: n.title || t('cp.noTitle'), subtitle: plain(n.content).slice(0, 60) || undefined, run: then(() => goToNote(navigate, { type: 'open', id: n.id }), 200) })) },
       { id: 'accounts', items: accounts.filter(x => has(`${x.firm} ${Math.round(x.accountSize / 1000)}K`)).slice(0, 6).map((x): CmdItem => ({ id: `acc-${x.id}`, icon: 'prop', label: `${x.firm} ${sizeK(x.accountSize)}`, subtitle: t(`lbl.phaseType.${x.phase}`, { defaultValue: x.phase }), run: go(`/prop-firms/${x.id}`) })) },
     ].filter(g => g.items.length);
-  }, [query, trades, notes, accounts, compactMode, soundsEnabled, hidden, sym, updateSettings, navigate, close, onTrade, t]);
+  }, [query, trades, notes, accounts, strategies, compactMode, soundsEnabled, hidden, sym, updateSettings, navigate, close, onTrade, t]);
 
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const run = (it: CmdItem) => { if (it.recordable) pushRecent(it.id); it.run(); };

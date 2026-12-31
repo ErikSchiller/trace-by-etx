@@ -32,6 +32,8 @@ const Dashboard = app(loadDashboard);
 const Journal = app(() => import('./pages/Journal'));
 const Trades = app(() => import('./pages/Trades'));
 const Notebook = app(() => import('./pages/Notebook'));
+const Strategies = app(() => import('./pages/Strategies'));
+const StrategyDetail = app(() => import('./pages/Strategies/Detail'));
 const Calendar = app(() => import('./pages/Calendar'));
 const DailyFlow = app(() => import('./pages/DailyFlow'));
 const Brokers = app(() => import('./pages/Brokers'));
@@ -121,6 +123,8 @@ export default function App() {
             <Route path="/journal" element={<Journal />} />
             <Route path="/trades" element={<Trades />} />
             <Route path="/notebook" element={<Notebook />} />
+            <Route path="/strategies" element={<Strategies />} />
+            <Route path="/strategies/:id" element={<StrategyDetail />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/daily-flow" element={<DailyFlow />} />
             <Route path="/reports" element={<Reportes />} />

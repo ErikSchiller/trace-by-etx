@@ -1,4 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { strategyPath } from '../../hooks/useStrategies';
 import { useTranslation } from '../../i18n/i18n';
 import { sessionLabel, shortDate, weekdayName } from '../../i18n/labels';
 import { withDetails, type Trade } from '../../store/tradeStore';
@@ -42,7 +44,7 @@ type SetupRow = GroupStats & { setup: string };
 export function SetupRows({ rows }: { rows: SetupRow[] }) {
   const { t } = useTranslation();
   const { money } = useMoney();
-  return <Rows label={t('rep.setups')} data={rows.map(r => ({ id: r.setup || '-', label: r.setup || t('rep.noSetup'), meta: `${t('rep.nOps', { count: r.n })}, ${pct(r.wr)}`, value: r.pnl, text: money(r.pnl), ctx: { type: 'setup', value: r.setup } }))} />;
+  return <Rows label={t('rep.setups')} data={rows.map(r => ({ id: r.setup || '-', label: r.setup || t('rep.noSetup'), meta: `${t('rep.nOps', { count: r.n })}, ${pct(r.wr)}`, value: r.pnl, text: money(r.pnl), to: r.setup.trim() ? strategyPath(r.setup) : undefined, ctx: { type: 'setup', value: r.setup } }))} />;
 }
 
 const SORTS = ['n', 'wr', 'pf', 'pnl', 'exp'] as const;
@@ -67,8 +69,8 @@ function SetupTable({ rows }: { rows: SetupRow[] }) {
               const ctx = { type: 'setup' as const, value: r.setup };
               return (
                 <tr key={r.setup} data-pick data-on={isOn(ctx) || undefined} onClick={() => select(ctx)}>
-                  <th scope="row"><button type="button" aria-pressed={isOn(ctx)}>{r.setup || t('rep.noSetup')}</button></th>
-                  <td>{r.n}</td><td>{pct(r.wr)}</td><td>{ratio(r.pf)}</td><td>{r.aw ? money(r.aw) : '—'}</td><td>{r.al ? money(r.al) : '—'}</td>
+                  <th scope="row">{r.setup.trim() ? <Link className="rep-setups__to" to={strategyPath(r.setup)} onClick={e => e.stopPropagation()}>{r.setup}</Link> : t('rep.noSetup')}</th>
+                  <td><button type="button" className="rep-setups__n" aria-pressed={isOn(ctx)} aria-label={`${r.setup || t('rep.noSetup')}: ${t('rep.nOps', { count: r.n })}`}>{r.n}</button></td><td>{pct(r.wr)}</td><td>{ratio(r.pf)}</td><td>{r.aw ? money(r.aw) : '—'}</td><td>{r.al ? money(r.al) : '—'}</td>
                   <td className={tone(r.pnl)}><b>{money(r.pnl)}</b></td><td className={tone(r.exp)}>{signedR(r.exp)}</td><td>{money(r.best)}</td><td>{money(r.worst)}</td>
                 </tr>
               );

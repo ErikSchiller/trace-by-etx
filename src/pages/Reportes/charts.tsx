@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, type Span } from '../../components/noche/ui';
 import { useEntryAnimation } from '../../components/noche/motion';
 import type { InsightContext } from '../../utils/insightEngine';
@@ -14,6 +15,8 @@ export interface Datum {
   /** Clicking selects it and updates the insight panel. */
   ctx?: InsightContext;
   tone?: 'mut' | 'neg' | 'pos';
+  /** Rows only: page the name links to. */
+  to?: string;
 }
 
 const toneOf = (d: Datum) => d.tone ?? (d.value < 0 ? 'neg' : 'pos');
@@ -57,6 +60,8 @@ export function Rows({ data, label }: { data: Datum[]; label: string }) {
             <span className={`n-bar${neg ? ' n-bar--neg' : ''}`} data-anim={entry && i < 12 ? 'true' : undefined} style={{ ['--i' as string]: i }}><i style={{ width: `${(Math.abs(d.value) / max) * 100}%` }} /></span>
           </>
         );
+        // A row with its own page: the name is the link, the rest still selects.
+        if (d.to && d.ctx) return <div key={d.id} className="rep-rows__two"><button type="button" aria-pressed={isOn(d.ctx)} aria-label={`${d.label}: ${d.text}. ${d.meta ?? ''}`} onClick={() => select(d.ctx!)}>{body}</button><Link to={d.to}>{d.label}</Link></div>;
         return d.ctx ? <button key={d.id} type="button" aria-pressed={isOn(d.ctx)} onClick={() => select(d.ctx!)}>{body}</button> : <div key={d.id}>{body}</div>;
       })}
     </div>

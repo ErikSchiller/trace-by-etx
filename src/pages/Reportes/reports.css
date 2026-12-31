@@ -44,8 +44,16 @@
 .rep-rows { display: grid; gap: 4px; }
 .rep-rows > * { display: grid; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; margin: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; }
 .rep-rows { margin: 0 -10px; }
-.rep-rows > button { cursor: pointer; transition: background .25s; }
-.rep-rows > button:hover, .rep-rows > button[aria-pressed='true'] { background: var(--glass-inner); }
+.rep-rows__two { position: relative; }
+.rep-rows > .rep-rows__two { padding: 0; }
+.rep-rows__two > button { display: grid; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; }
+.rep-rows__two > button .n-ellipsis > b:first-child { visibility: hidden; }
+.rep-rows__two > a { position: absolute; left: 10px; top: 0; max-width: 60%; padding: 8px 0; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-color: rgb(var(--tint) / .3); text-underline-offset: 4px; }
+.rep-rows__two > a:hover, .rep-setups__to:hover { color: var(--blue-text); }
+.rep-setups__to { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-decoration-color: rgb(var(--tint) / .3); text-underline-offset: 4px; }
+.rep-setups__n { min-width: 32px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+.rep-rows button { cursor: pointer; transition: background .25s; }
+.rep-rows button:hover, .rep-rows button[aria-pressed='true'] { background: var(--glass-inner); }
 .rep-rows b { white-space: nowrap; }
 .rep-rows .n-mut { margin-left: 8px; }
 .rep-rows .n-bar { display: block; }

@@ -14,8 +14,10 @@ export function usePageTitle(page?: string | null) {
   useEffect(() => {
     if (page === null) return;
     const prev = document.title;
-    document.title = page ? `${page} — ${BRAND}` : HOME_TITLE;
-    return () => { document.title = prev; };
+    const mine = page ? `${page} — ${BRAND}` : HOME_TITLE;
+    document.title = mine;
+    // A page leaving with a transition must not take the title from the next one.
+    return () => { if (document.title === mine) document.title = prev; };
   }, [page]);
 }
 

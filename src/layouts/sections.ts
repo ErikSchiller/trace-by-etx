@@ -45,6 +45,7 @@ export const ROUTES: RouteMeta[] = [
   { path: '/progress', dock: 'rep', titleKey: 'nav.progress', subtitleKey: 'pages.progress.sub', cam: 'rep' },
   { path: '/simulator', dock: 'rep', titleKey: 'nav.simulator', subtitleKey: 'pages.simulator.sub', cam: 'rep' },
   { path: '/notebook', dock: 'note', titleKey: 'nav.notebook', subtitleKey: 'pages.notebook.sub', cam: 'note' },
+  { path: '/strategies', dock: 'note', titleKey: 'nav.strategies', subtitleKey: 'pages.strategies.sub', cam: 'note' },
   { path: '/replay', dock: 'more', titleKey: 'nav.replay', subtitleKey: 'pages.replay.sub', cam: 'replay' },
   { path: '/gallery', dock: 'more', titleKey: 'nav.pnlCards', subtitleKey: 'pages.gallery.sub', cam: 'gallery' },
   { path: '/brokers', dock: 'more', titleKey: 'nav.brokers', subtitleKey: 'pages.brokers.sub', cam: 'brokers' },
@@ -61,7 +62,7 @@ export const DOCK: DockItem[] = [
   { id: 'day', labelKey: 'nav.diario', to: '/calendar', group: ['/calendar', '/trades', '/journal'] },
   { id: 'prop', labelKey: 'nav.propFirms', to: '/prop-firms' },
   { id: 'rep', labelKey: 'nav.reportsGroup', to: '/reports', group: ['/reports', '/progress', '/simulator'] },
-  { id: 'note', labelKey: 'nav.notebook', to: '/notebook' },
+  { id: 'note', labelKey: 'nav.notebook', to: '/notebook', group: ['/notebook', '/strategies'] },
 ];
 
 /** "Más" popover entries (TRACE IA is an action, not a route). */

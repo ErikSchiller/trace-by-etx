@@ -69,6 +69,15 @@
 .td-grid > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
 .td-grid dt { color: var(--mut-card); font-size: 14px; }
 .td-grid dd { margin: 0; font-weight: 600; font-size: 14px; text-align: right; overflow-wrap: anywhere; }
+.td-link { color: var(--blue-text); text-underline-offset: 3px; }
+.tm-rules { margin-top: 8px; border-radius: 16px; background: var(--glass-inner); }
+.tm-rules summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.tm-rules summary::-webkit-details-marker { display: none; }
+.tm-rules .n-icon { flex: none; color: var(--mut-card); transition: transform .4s var(--ease); }
+.tm-rules[open] .n-icon { transform: rotate(180deg); }
+.tm-rules ol { list-style: decimal; margin: 0; padding: 0 16px 14px 34px; font-size: 14px; line-height: 1.5; max-height: 180px; overflow-y: auto; }
+.tm-rules li { padding: 2px 0; overflow-wrap: anywhere; }
+.tm-rules li::marker { color: var(--mut-card); }
 .td-block { margin-top: 18px; }
 .td-block h3 { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--mut-card); }
 .td-block p { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--glass-inner); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }

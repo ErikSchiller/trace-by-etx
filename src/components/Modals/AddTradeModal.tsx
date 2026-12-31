@@ -19,6 +19,7 @@ import { ImageLightbox } from '../UI/ImageLightbox';
 import { Btn, Input, Modal, ModalHead, Rating, Segmented, Textarea } from '../noche/ui';
 import { Icon } from '../noche/icons';
 import { AccountPicker } from './AccountPicker';
+import { SetupField } from './SetupField';
 import './trade-modals.css';
 
 const MAX_SCREENSHOTS = 5;
@@ -92,6 +93,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
   const [isDragOver, setIsDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<{ trade: Trade; count: number } | null>(null);
+  const [setup, setSetup] = useState('');
   const [groups, setGroups] = useState({ context: false, extras: false });
 
   const fileRef = useRef<HTMLInputElement>(null);
@@ -120,6 +122,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
       const mates = editTrade.groupId ? allTrades.filter(x => x.groupId === editTrade.groupId) : [];
       setEditScope(mates.length > 1 && mates.every(x => x.needsDetails && x.pnl === editTrade.pnl) ? 'group' : 'one');
       setQuickNote(editTrade.quickNote ?? '');
+      setSetup(editTrade.setup ?? '');
       setEmotionalState(editTrade.emotionalState);
       setIsPlanBased(editTrade.isPlanBased);
       setErrorTags(editTrade.errorTags);
@@ -206,7 +209,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
       direction,
       commission: cm,
       session, emotionalState, isPlanBased, errorTags, screenshots,
-      setup: editTrade?.setup ?? '',
+      setup,
       // The form has no fields for these: editing must not wipe what is stored.
       stopLoss: keepStops ? editTrade.stopLoss : 0, takeProfit: keepStops ? editTrade.takeProfit : 0,
       exitType: editTrade?.exitType ?? 'manual' as const,
@@ -279,7 +282,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
     setPositionSize('1'); setCommission(String(defaultCommission ?? 0));
     setMultiplier(String(defaultMultiplier ?? 1));
     setErrorTags([]); setScreenshots([]); setEmotionalState(3); setIsPlanBased(true);
-    setAccountIds([]); setQuickNote('');
+    setAccountIds([]); setQuickNote(''); setSetup('');
   };
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -391,6 +394,7 @@ export function AddTradeModal({ open, onClose, mode = 'create', tradeId }: Props
             </div>
 
             <AccountPicker accounts={pickable} value={accountIds} onChange={setAccountIds} single={!!editTrade} />
+            <SetupField value={setup} onChange={setSetup} />
 
             <div className="tm-groups">
               <Group title={t('tm.context')} line={contextLine} open={groups.context} onToggle={() => setGroups(g => ({ ...g, context: !g.context }))}>
