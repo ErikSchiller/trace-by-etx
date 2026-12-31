@@ -69,6 +69,7 @@
 .st-ex:has(.st-ex__shot) > button:first-child { padding-right: 16px; }
 .st-ex:has(.st-ex__shot) .st-ex__shot { margin-right: -16px; }
 .st-ex__note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
+.st-ex .n-sp > b { white-space: nowrap; }
 .st-pick { margin-top: 8px; }
 .st-pick > div { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .st-pick > div:first-child { border-top: 0; }
@@ -81,6 +82,7 @@
   .st-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .st-bar > .n-seg { width: 100%; } .st-bar .n-seg__btn { flex: 1; justify-content: center; }
   .st-bar > .n-btn { width: 100%; }
+  .st-trades .n-ellipsis { display: none; } /* every line has the same setup */
   .st-nums { grid-template-columns: 1fr 1fr; gap: 16px; }
   .st-nums > :first-child { grid-column: 1 / -1; }
   .st-nums .n-big { font-size: 24px; } .st-nums > :first-child .n-big { font-size: 34px; }
